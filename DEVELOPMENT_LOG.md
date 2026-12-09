@@ -144,3 +144,13 @@ research rows 9/10, rescue window vs Drowner 0.9 s in High Water. These are in B
 - Ice: hand pushes on ice now only nudge momentum (`iceGrip` 0.04 per step), so you build speed and slide.
 - Tests: `sprint_jump`, `ice_run_glides`, `run_jump_into_wall_then_wall_jump`, `slippery_hand_builds_momentum`.
   `tools/check.sh` → 70 passed. Not yet re-tested in Studio.
+
+## 2026-12-09: Audrey review of the movement fixes: 5.4/10; fixes 1 and 2 applied
+- Fix 1 (critical): jumping out of a swing/climb dropped the fling (the sprint-jump change applied there too).
+  Now a jump while (or right after) holding with swing control releases with the full fling plus a half jump,
+  never worse than just letting go; running jumps are unchanged. Test: `jump_while_swinging_keeps_fling`.
+- Fix 2: the wall-jump cooldown test passed even with no cooldown. Rewritten to check both ways (blocked with
+  the cooldown, fires without it). Test: `wall_jump_cooldown`.
+- Open, **⚑ Kai decides**: unlimited wall-jump climbing between two close walls (Audrey fix 3). Options: a
+  wall-jump budget per jump that refills on landing; no jumping off the same wall twice in a row; or keep it.
+- `tools/check.sh` → 72 passed. Not yet re-tested in Studio.

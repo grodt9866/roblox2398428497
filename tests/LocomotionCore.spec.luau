@@ -256,13 +256,36 @@ local function suite(t)
 	end)
 
 	t.test("wall_jump_cooldown", function()
-		local w = world({ { min = Vec.new(1, 0, -5), max = Vec.new(1.5, 20, 5) } })
-		local s = Core.new(Vec.new(1 - Movement.bodyRadius - 0.05, 8, 0))
-		Core.step(s, input(nil, nil, true), w, DT, Movement)
-		s.root = Vec.new(1 - Movement.bodyRadius - 0.05, s.root.Y, 0) -- still against the wall
-		local vy = s.vel.Y
-		Core.step(s, input(nil, nil, true), w, DT, Movement)
-		Expect.lte(s.vel.Y, vy) -- a second press right away does nothing
+		local function secondJumpFires(cfg)
+			local w = world({ { min = Vec.new(1, 0, -5), max = Vec.new(1.5, 20, 5) } })
+			local s = Core.new(Vec.new(1 - cfg.bodyRadius - 0.05, 8, 0))
+			Core.step(s, input(nil, nil, true), w, DT, cfg)
+			-- back against the wall, falling, and press jump again right away
+			s.root = Vec.new(1 - cfg.bodyRadius - 0.05, 8, 0)
+			s.vel = Vec.new(0, -5, 0)
+			Core.step(s, input(nil, nil, true), w, DT, cfg)
+			return s.vel.Y > 0
+		end
+		Expect.truthy(not secondJumpFires(Movement), "cooldown blocks an instant second wall jump")
+		local noCooldown = table.clone(Movement)
+		noCooldown.wallJumpCooldown = 0
+		Expect.truthy(secondJumpFires(noCooldown), "the test can see a second jump when there is no cooldown")
+	end)
+
+	t.test("jump_while_swinging_keeps_fling", function()
+		local function release(jump)
+			local s = Core.new(Vec.new(0, 20, 0))
+			s.vel = Vec.new(10, 40, 0)
+			s.history = { Vec.new(10, 40, 0) }
+			s.wasPlanted = true
+			s.coyote = Movement.coyoteTime
+			Core.step(s, { left = REST_L, right = REST_R, jump = jump, aim = ZERO }, FakeWorld.new({}, MODE), DT, Movement)
+			return s.vel
+		end
+		local letGo, jumped = release(false), release(true)
+		Expect.gte(jumped.Y, letGo.Y - 1) -- jumping out of a swing is never worse than letting go
+		Expect.gte(jumped.Magnitude, letGo.Magnitude - 1)
+		Expect.lte(jumped.Magnitude, Movement.maxFling + 1e-3)
 	end)
 
 	t.test("jump_after_release_capped", function()

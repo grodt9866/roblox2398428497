@@ -274,20 +274,40 @@ function LocomotionCore.step(s: State, input: Input, world: World, dt: number, c
 	s.noGrab = math.max(0, s.noGrab - dt)
 	local anyPlanted = (s.left.planted and input.left.grip) or (s.right.planted and input.right.grip)
 	if input.jump and s.coyote > 0 then
-		-- Jumping lets go of whatever the hands hold (running, climbing) and keeps your speed.
+		-- Jumping lets go of whatever the hands hold and keeps your speed.
+		local dir = UP + input.aim * 0.5
+		dir = if dir.Magnitude > 1e-6 then dir.Unit else UP
+		local swingRelease = (anyPlanted or s.wasPlanted) and not input.noFling
+		local v
+		if swingRelease then
+			-- Swinging or climbing: the release fling, plus a half jump, never worse than letting go.
+			local flung = averageHistory(s.history)
+			if #s.history == 0 then
+				flung = s.vel
+			end
+			local speed = flung.Magnitude
+			if speed > cfg.flingThreshold then
+				local a = math.clamp((speed - cfg.flingThreshold) / 26, 0, 1)
+				flung *= cfg.flingMin + (cfg.flingMax - cfg.flingMin) * a
+			end
+			v = clampMag(flung + dir * (cfg.jumpSpeed * 0.5), cfg.maxFling)
+			if v.Magnitude < math.min(flung.Magnitude, cfg.maxFling) then
+				v = clampMag(flung, cfg.maxFling)
+			end
+		else
+			-- Running or standing: a normal jump that keeps your run speed.
+			v = Vec.new(s.vel.X, 0, s.vel.Z) + dir * cfg.jumpSpeed
+			local flat = Vec.new(v.X, 0, v.Z)
+			if flat.Magnitude > cfg.maxFling then -- keep within what the server guard allows
+				flat = flat.Unit * cfg.maxFling
+			end
+			v = Vec.new(flat.X, v.Y, flat.Z)
+		end
+		s.vel = v
 		s.left.planted, s.right.planted = false, false
 		s.wasPlanted = false
 		s.history = {}
 		s.noGrab = cfg.jumpNoGrab
-		anyPlanted = false
-		local dir = UP + input.aim * 0.5
-		dir = if dir.Magnitude > 1e-6 then dir.Unit else UP
-		local v = Vec.new(s.vel.X, 0, s.vel.Z) + dir * cfg.jumpSpeed
-		local flat = Vec.new(v.X, 0, v.Z)
-		if flat.Magnitude > cfg.maxFling then -- keep within what the server guard allows
-			flat = flat.Unit * cfg.maxFling
-		end
-		s.vel = Vec.new(flat.X, v.Y, flat.Z)
 		s.coyote = 0
 		s.grounded = false
 	end
