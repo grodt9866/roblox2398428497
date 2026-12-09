@@ -1,0 +1,105 @@
+--!strict
+-- Planted-hand control for PC, gamepad and phone: aim at a surface, plant a hand there,
+-- then the stick pulls you toward it, pushes you away or swings you around it.
+local Vec = if script then require(script.Parent.Parent.Util.Vec) else require("../Util/Vec")
+local LocomotionCore = if script then require(script.Parent.LocomotionCore) else require("./LocomotionCore")
+
+type HandIntent = LocomotionCore.HandIntent
+type State = LocomotionCore.State
+type World = LocomotionCore.World
+
+export type SwingHand = { active: boolean, anchor: Vector3?, normal: Vector3? }
+export type SwingState = { L: SwingHand, R: SwingHand }
+
+local UP = Vec.new(0, 1, 0)
+local REST = Vec.new(0, -0.9, 0.3)
+local PRESS = 0.05 -- how far a planted hand presses into its surface
+
+local SwingDriver = {}
+
+function SwingDriver.new(): SwingState
+	return { L = { active = false }, R = { active = false } }
+end
+
+function SwingDriver.plant(
+	sw: SwingState,
+	side: "L" | "R",
+	_s: State,
+	aimFrom: Vector3,
+	aimDir: Vector3,
+	world: World,
+	cfg: any
+): boolean
+	if aimDir.Magnitude < 1e-6 then
+		return false
+	end
+	local hit = world.sphereCast(aimFrom, aimFrom + aimDir.Unit * (cfg.reach + 1.5), cfg.handRadius)
+	if not hit then
+		return false
+	end
+	sw[side] = { active = true, anchor = hit.position, normal = hit.normal }
+	return true
+end
+
+function SwingDriver.release(sw: SwingState, side: "L" | "R")
+	sw[side] = { active = false }
+end
+
+local function handIntent(h: SwingHand, hs: LocomotionCore.HandState, s: State, shoulder: Vector3, d: Vector3): HandIntent
+	if not h.active or h.anchor == nil then
+		return { offset = shoulder + REST, grip = false }
+	end
+	if hs.planted then
+		-- The hand grabbed where it actually touched; that point is the anchor from now on.
+		h.anchor = hs.pos
+		return { offset = hs.pos - s.root - d, grip = true }
+	end
+	local anchor = h.anchor :: Vector3
+	local press = if h.normal then (h.normal :: Vector3) * -PRESS else Vec.new(0, 0, 0)
+	return { offset = anchor + press - s.root, grip = true } -- still reaching: no body motion yet
+end
+
+function SwingDriver.intents(
+	sw: SwingState,
+	s: State,
+	stick: Vector3,
+	camLook: Vector3,
+	dt: number,
+	cfg: any
+): (HandIntent, HandIntent)
+	-- Desired body displacement this frame, toward the anchor(s) and around them.
+	local anchorSum, n = Vec.new(0, 0, 0), 0
+	for _, h in { sw.L, sw.R } do
+		if h.active and h.anchor then
+			anchorSum += h.anchor :: Vector3
+			n += 1
+		end
+	end
+	local d = Vec.new(0, 0, 0)
+	if n > 0 then
+		local toward = anchorSum / n - s.root
+		toward = if toward.Magnitude > 1e-6 then toward.Unit else Vec.new(0, 0, 0)
+		-- Strafe swings around the anchor (tangent), falling back to camera-right when directly above/below it.
+		local right = toward:Cross(UP)
+		if right.Magnitude < 1e-3 then
+			right = camLook:Cross(UP)
+		end
+		right = if right.Magnitude > 1e-6 then right.Unit else Vec.new(1, 0, 0)
+		-- Forward pulls toward an anchor that is straight ahead; otherwise it drives along the
+		-- camera look, so you can push past a pole at your side and keep a chain going.
+		local flatToward = Vec.new(toward.X, 0, toward.Z)
+		local flatLook = Vec.new(camLook.X, 0, camLook.Z)
+		local forward = toward
+		if flatLook.Magnitude > 1e-6 and (flatToward.Magnitude < 1e-6 or flatToward.Unit:Dot(flatLook.Unit) < cfg.swingPullDot) then
+			forward = flatLook.Unit
+		end
+		local dir = forward * stick.Z + right * stick.X
+		if dir.Magnitude > 1 then
+			dir = dir.Unit
+		end
+		d = dir * cfg.chainSpeed * dt
+	end
+	return handIntent(sw.L, s.left, s, cfg.shoulderOffsetL, d), handIntent(sw.R, s.right, s, cfg.shoulderOffsetR, d)
+end
+
+return SwingDriver

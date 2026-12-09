@@ -28,6 +28,7 @@ local Movement = {
 	assistHandDrop = -1.85, -- hand height relative to the shoulder while planted
 	assistLift = 0.4, -- free hand carried this much higher on its way forward
 	assistTurnDot = 0.9, -- below this, a direction change starts a fresh stroke
+	swingPullDot = 0.9, -- forward pulls toward the anchor only when it is this close to straight ahead
 	assistSpeedScale = 1.2, -- the plant frame of each stroke moves nothing; this compensates
 }
 
