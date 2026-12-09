@@ -1,0 +1,177 @@
+--!strict
+-- Runs Salvage rounds on The Depot: RoundSetup → build → RunState loop (4 Hz) → results → back to the lobby.
+-- The Gym stays as the lobby; the Depot is built 300 studs away for each run.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local Movement = require(Shared.Config.Movement)
+local Depot = require(Shared.Config.Maps.Depot)
+local MapConfigSchema = require(Shared.Core.MapConfigSchema)
+local RoundSetup = require(Shared.Core.RoundSetup)
+local RunState = require(Shared.Core.RunState)
+local TokenBucket = require(Shared.Core.TokenBucket)
+local Remotes = require(Shared.Net.Remotes)
+local DepotBuilder = require(script.Parent.DepotBuilder)
+local ItemService = require(script.Parent.ItemService)
+local RecyclerService = require(script.Parent.RecyclerService)
+local CharacterService = require(script.Parent.CharacterService)
+local MovementGuardService = require(script.Parent.MovementGuardService)
+
+local SalvageService = {}
+
+local ORIGIN = Vector3.new(300, 0, 0)
+local LOBBY_SECONDS = 20
+local RESULTS_SECONDS = 10
+local BASE_CAPS = { maxSpeed = Movement.maxFling, terminal = Movement.terminalFall }
+
+local run: RunState.Run? = nil
+local voteLimit = TokenBucket.new(2)
+
+local function userIds(): { number }
+	local ids = {}
+	for _, p in Players:GetPlayers() do
+		table.insert(ids, p.UserId)
+	end
+	return ids
+end
+
+local function atHub(): { number }
+	local ids = {}
+	local hub = ORIGIN + Depot.salvage.hub
+	for _, p in Players:GetPlayers() do
+		local r = p.Character and p.Character.PrimaryPart
+		if r then
+			local d = r.Position - hub
+			if Vector3.new(d.X, 0, d.Z).Magnitude <= Depot.salvage.extractRadius and math.abs(d.Y) < 8 then
+				table.insert(ids, p.UserId)
+			end
+		end
+	end
+	return ids
+end
+
+local function broadcast(phase: string, secondsLeft: number, mutators: { string })
+	local r = run
+	local votes = 0
+	if r then
+		for _ in r.votes do
+			votes += 1
+		end
+	end
+	for _, p in Players:GetPlayers() do
+		Remotes.get("RunState"):FireClient(p, {
+			phase = phase,
+			secondsLeft = math.max(0, math.floor(secondsLeft)),
+			pool = if r then r.pool else 0,
+			share = if r then (r.perPlayer[p.UserId] or 0) else 0,
+			votes = votes,
+			players = #Players:GetPlayers(),
+			mutators = mutators,
+		})
+	end
+end
+
+local function respawnAll()
+	for _, p in Players:GetPlayers() do
+		task.spawn(CharacterService.spawn, p)
+	end
+end
+
+local function playOnce()
+	local round = RoundSetup.build(Depot, "Salvage", os.time(), nil)
+	workspace:SetAttribute("MoveScale", round.moveScale)
+	MovementGuardService.setCaps(round.guardCaps)
+	ItemService.setCaps(round.guardCaps)
+
+	local model = DepotBuilder.build(Depot, round.variantId, ORIGIN)
+	ItemService.spawn(round.lootPlan, ORIGIN)
+	local r = RunState.new(Depot.salvage.runSeconds, os.clock())
+	run = r
+	RecyclerService.setHopper(model:FindFirstChild("Hopper") :: BasePart, function(credits)
+		RunState.credit(r, credits)
+	end)
+
+	local spots = {}
+	for _, p in Depot.spawnSets.Salvage do
+		table.insert(spots, CFrame.new(ORIGIN + p))
+	end
+	CharacterService.spawnAt = spots
+	respawnAll()
+
+	while r.phase ~= "Results" do
+		RunState.tick(r, os.clock(), atHub(), userIds())
+		local left = if r.phase == "Intro" then r.introEndsAt - os.clock() else r.endsAt - os.clock()
+		broadcast(r.phase, left, round.mutators)
+		if #Players:GetPlayers() == 0 then
+			break -- everyone left: end the run
+		end
+		task.wait(0.25)
+	end
+
+	local resultsEnd = os.clock() + RESULTS_SECONDS
+	while os.clock() < resultsEnd do
+		broadcast("Results", resultsEnd - os.clock(), round.mutators)
+		task.wait(0.5)
+	end
+
+	RecyclerService.setHopper(nil, nil)
+	ItemService.clear()
+	CharacterService.spawnAt = nil
+	respawnAll()
+	model:Destroy()
+	run = nil
+	workspace:SetAttribute("MoveScale", 1)
+	MovementGuardService.setCaps(BASE_CAPS)
+	ItemService.setCaps(BASE_CAPS)
+end
+
+local function onVote(player: Player)
+	if not TokenBucket.take(voteLimit, player, os.clock()) then
+		return
+	end
+	if run then
+		RunState.vote(run, player.UserId)
+	end
+end
+
+function SalvageService.init()
+	local ok, why = MapConfigSchema.validate(Depot)
+	if not ok then
+		warn("[Salvage] Depot config invalid: " .. tostring(why))
+		return
+	end
+	Remotes.get("VoteExtract").OnServerEvent:Connect(onVote)
+	Players.PlayerRemoving:Connect(function(p)
+		TokenBucket.forget(voteLimit, p)
+	end)
+	task.spawn(function()
+		while true do
+			if #Players:GetPlayers() == 0 then
+				task.wait(1)
+				continue
+			end
+			local lobbyEnd = os.clock() + LOBBY_SECONDS
+			while os.clock() < lobbyEnd and #Players:GetPlayers() > 0 do
+				broadcast("Lobby", lobbyEnd - os.clock(), {})
+				task.wait(0.5)
+			end
+			if #Players:GetPlayers() > 0 then
+				local okRun, err = pcall(playOnce)
+				if not okRun then
+					warn("[Salvage] run failed: " .. tostring(err))
+					CharacterService.spawnAt = nil
+					RecyclerService.setHopper(nil, nil)
+					ItemService.clear()
+					local leftover = workspace:FindFirstChild("Depot")
+					if leftover then
+						leftover:Destroy()
+					end
+					task.wait(5)
+				end
+			end
+		end
+	end)
+end
+
+return SalvageService

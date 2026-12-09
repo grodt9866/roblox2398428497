@@ -15,7 +15,14 @@ local FURS = { -- ART_DIRECTION default + a few starter colours
 	{ Color3.fromHex("5C5C66"), Color3.fromHex("D8D2C8") },
 }
 
+-- Set by SalvageService during a run: spawn (and fall-respawn) inside the facility instead of the lobby.
+CharacterService.spawnAt = nil :: { CFrame }?
+
 local function spawnPoint(): CFrame
+	local spots = CharacterService.spawnAt
+	if spots and #spots > 0 then
+		return spots[math.random(1, #spots)]
+	end
 	local pad = workspace:FindFirstChild("SpawnPad", true)
 	if pad and pad:IsA("BasePart") then
 		return pad.CFrame * CFrame.new(0, pad.Size.Y / 2 + 1.5, 0)

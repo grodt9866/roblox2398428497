@@ -60,7 +60,8 @@ function TouchControls.init()
 	local hand = button(gui, "Hand", "Hand", UDim2.new(1, -160, 1, -70))
 	local use = button(gui, "Use", "Use", UDim2.new(1, -80, 1, -170))
 	local drop = button(gui, "Drop", "Drop", UDim2.new(1, -170, 1, -160))
-	drop.Visible = false -- shown while carrying (Phase 3)
+	drop.Visible = false -- shown while carrying (CarryController)
+	(TouchControls :: any).dropButton = drop
 
 	jump.Activated:Connect(function()
 		TouchControls.jumpQueued = true

@@ -19,8 +19,12 @@ export type Snapshot = {
 
 local InputController = {}
 
+-- Other controllers (CarryController) see every snapshot the movement loop reads.
+InputController.listeners = {} :: { (Snapshot) -> () }
+
 local jumpQueued, useQueued = false, false
 local dropDownAt: number? = nil
+local touchDropAt: number? = nil
 
 function InputController.init()
 	TouchControls.init()
@@ -91,6 +95,11 @@ function InputController.read(camera: Camera): Snapshot
 	fwd = if fwd.Magnitude > 1e-4 then fwd.Unit else Vector3.new(0, 0, -1)
 	local right = fwd:Cross(Vector3.yAxis)
 
+	if TouchControls.dropDown then
+		touchDropAt = touchDropAt or os.clock()
+	else
+		touchDropAt = nil
+	end
 	local snap: Snapshot = {
 		move = fwd * stick.Z + right * stick.X,
 		stick = stick,
@@ -102,10 +111,14 @@ function InputController.read(camera: Camera): Snapshot
 		jump = jumpQueued or TouchControls.jumpQueued,
 		use = useQueued or TouchControls.useQueued,
 		drop = dropDownAt ~= nil or TouchControls.dropDown,
-		throwHeld = dropDownAt ~= nil and os.clock() - (dropDownAt :: number) > 0.3,
+		throwHeld = (dropDownAt ~= nil and os.clock() - (dropDownAt :: number) > 0.3)
+			or (touchDropAt ~= nil and os.clock() - (touchDropAt :: number) > 0.3),
 	}
 	jumpQueued, useQueued = false, false
 	TouchControls.jumpQueued, TouchControls.useQueued = false, false
+	for _, fn in InputController.listeners do
+		fn(snap)
+	end
 	return snap
 end
 

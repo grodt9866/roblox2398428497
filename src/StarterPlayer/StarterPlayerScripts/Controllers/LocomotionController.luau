@@ -37,11 +37,16 @@ local function applyMoveScale()
 	if typeof(scale) ~= "number" or scale ~= scale or scale < 0.5 or scale > 2 then
 		scale = 1
 	end
-	for k, v in MovementScale.apply(baseMovement, scale :: number) do
+	local slow = Players.LocalPlayer:GetAttribute("CarrySlow") -- one hand on a heavy item
+	if typeof(slow) ~= "number" or slow ~= slow or slow < 0.3 or slow > 1 then
+		slow = 1
+	end
+	for k, v in MovementScale.apply(baseMovement, (scale :: number) * (slow :: number)) do
 		(Movement :: any)[k] = v
 	end
 end
 workspace:GetAttributeChangedSignal("MoveScale"):Connect(applyMoveScale)
+Players.LocalPlayer:GetAttributeChangedSignal("CarrySlow"):Connect(applyMoveScale)
 applyMoveScale()
 local world = RobloxWorld.new({})
 local EYE = Vector3.new(0, 0.85, 0)
