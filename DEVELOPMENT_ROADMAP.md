@@ -37,7 +37,7 @@ Deliverables:
 
 Exit criteria: unit tests pass here. Kai has tested in Studio (solo and a 2-player local server),
 **in VR (required: the game is VR-first; if Kai has no headset available, this must be recorded as
-a waiver in BUGS.md)**, with PC and one touch device (or the emulator, recorded as such), and says
+a waiver in BUGS.md)**, with PC, a gamepad, and one touch device (or the emulator, recorded as such), and says
 the movement direction is right.
 
 Not in Phase 2: meshes, monsters, loot economy, UI beyond the tuning panel and a controls hint.

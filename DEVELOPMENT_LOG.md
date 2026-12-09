@@ -39,3 +39,10 @@ Fixes applied (commit after ee21534):
   controls checklist added to TESTING_GUIDE.
 - Contradictions: Hunt 4–10 everywhere. Power Grid logic corrected (light helps the Warden see you).
   Luau Execution status line made consistent.
+
+## 2026-12-09: Audrey final check, 7.0/10, approved with conditions (nothing blocks Phase 2)
+Cleanup applied after it: ARCH §6 rewritten (co-carry state model, one reach reference = shoulder,
+server grab reach 3.2 studs, fall leeway, misplaced sentences restored). GDD "one job per context"
+rule with Use priority, phone drop/throw. Gamepad added to the Phase 2 exit. Interact row in the controls
+checklist. TESTING_GUIDE Luau status aligned. Remaining deferred polish (Audrey): source URLs and dates in
+research rows 9/10, rescue window vs Drowner 0.9 s in High Water. These are in BUGS.md.

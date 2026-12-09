@@ -10,7 +10,7 @@
 | VR | Studio with a PC VR headset, or a published private place on Quest | Kai |
 | Mobile/tablet/controller | Studio device emulator first, then a real device via the published private place | Kai |
 | Live multiplayer | Private published place, friends | Kai + testers |
-| Engine tests in the cloud (optional) | Open Cloud Luau Execution API (beta). Needs Kai's API key | Claude, if approved |
+| Engine tests in the cloud (optional) | Open Cloud Luau Execution API (status unverified; announced as beta in 2024). Needs Kai's API key | Claude, if approved |
 
 ## First-time setup on Kai's PC (Phase 2)
 1. Install Roblox Studio.
@@ -34,6 +34,7 @@ into DEVELOPMENT_LOG.md and BUGS.md. A short screen recording is the best eviden
 - [ ] Jump and fling while planted go in the expected direction
 - [ ] Assisted run with nothing planted
 - [ ] Use picks up a box. Drop, and throw (hold), work.
+- [ ] Use interacts with a door/switch when one is targeted, in preference to picking up
 - [ ] No action needs three simultaneous touches (phone/tablet)
 - [ ] Buttons are reachable with thumbs and labels are readable (phone/tablet)
 - [ ] VR comfort: vignette, snap/smooth turn and seated mode each work

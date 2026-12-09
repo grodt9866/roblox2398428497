@@ -22,14 +22,17 @@ Re-implementation of the arm-locomotion algorithm described in `docs/research/GI
 One shared **LocomotionCore** module does the physics for every platform. Platforms differ only in how they
 produce the two **hand targets**.
 
-Rule: each input has one job. The camera is never shared with hand control.
+Rule: **one job per input per context**, and the camera is never shared with hand control. The
+contextual **Use** input picks the single most relevant target in this priority order: interact
+(door, card reader, breaker under the crosshair or in reach) → pick up (item in reach) → nothing.
+Dropping always has its own input, so Use never drops.
 
 | Platform | Camera | Body / hands | Actions |
 |---|---|---|---|
 | VR | Your head (first person). Snap turn 30°/45° or smooth turn (right stick, setting). | Real tracked hands (VRService LeftHand/RightHand). Hands push off whatever they touch. | Grip = pick up/carry (release to drop or throw). Trigger = interact (doors, cards, breakers). |
 | PC | Mouse (first person, or a close third person in settings). | Hold **LMB/RMB** to plant the left/right hand on the surface under the crosshair (within reach). While planted, **W** pulls toward the hand, **S** pushes away, **A/D** swing sideways around it. Nothing planted: **WASD** = assisted knuckle-run. | **Space** = jump (planted: fling along camera direction). **E** = Use: picks up an item, or interacts with a door, card reader or breaker under the crosshair. **Q** = drop (hold to throw). |
 | Gamepad | Right stick. | **LT/RT** plant hands at the aim point, then the left stick pulls/pushes/swings as above. Nothing planted: left stick = assisted run. | **A** jump/fling, **X** Use (pick up/interact, same as PC E), **B** drop (hold to throw). |
-| Phone | Right thumb drags on empty screen (always, even while a hand is planted). | Left thumb joystick = assisted run, or pull/push/swing while a hand is planted. **Hand** button is a **toggle**: tap to plant the hand nearer to what you're looking at, tap again to let go. Because it's a toggle, the right thumb is free for the camera and the other buttons while planted. Running into a climbable ledge auto-climbs. | Right-side cluster: **Jump** (planted: fling), **Hand** (toggle), **Use** (contextual: shows the icon for pick up, drop, door, card or breaker). Two thumbs, never three touches. |
+| Phone | Right thumb drags on empty screen (always, even while a hand is planted). | Left thumb joystick = assisted run, or pull/push/swing while a hand is planted. **Hand** button is a **toggle**: tap to plant the hand nearer to what you're looking at, tap again to let go. Because it's a toggle, the right thumb is free for the camera and the other buttons while planted. Running into a climbable ledge auto-climbs. | Right-side cluster: **Jump** (planted: fling), **Hand** (toggle), **Use** (contextual, shows its icon: door, card, breaker or pick up). **Drop** button appears while carrying; tap to drop, hold and release to throw along the camera direction. Two thumbs, never three touches. |
 | Tablet | Same as phone. | Same, plus an option for separate L/R Hand toggles, because tablets have room for them. | Buttons 20% larger and spaced for bigger thumbs. |
 
 VR comfort and safety (settings, all saved): vignette during fast motion (on by default), snap or
@@ -51,10 +54,10 @@ Names below are working names, ours not GILLA's. ⚑ Kai may rename.
 - Abandoned research/industrial facility: lobby → main hall → storage → labs → maintenance →
   security → underground → vault. Each zone has its own palette, sound bed and landmark.
 - Loot tiers: Scrap (common, light), Gold (uncommon), Gems (rare), Artifacts (very rare, heavy, need
-  two hands or two players).
+  two hands or two players). Values are set and checked on the server.
 - Co-carry: an Artifact has two handles. The first grabber becomes its physics owner. A second player
   grabbing the other handle shares the load (both move at normal speed instead of slowed). The server
-  checks each handle is within reach of that player's hand. A deposit credits both carriers equally. Values are set and checked on the server.
+  checks each handle is within reach of that player's shoulder (same rule as ARCH §6). A deposit credits both carriers equally.
 - Carry: grab with a hand. Heavy items need both hands, which slows you and makes your landings loud.
 - **Recycler** at the hub: drop items into the hopper → server validates (exists, unclaimed, not yet
   deposited) → crusher animation and sound → team pool and per-player share → toast with a breakdown.

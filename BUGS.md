@@ -3,6 +3,12 @@
 ## Open bugs
 None yet (no code).
 
+## Open doc issues (Audrey Phase 1, deferred polish)
+- Research rows 9–10 need direct source URLs and dates (currently "per Audrey's search").
+- Row 10: confirm ReservedServerId vs access-code wording in Studio.
+- High Water: the 1 s hand-catch rescue window vs Drowner arrival dropping to 0.9 s by round 7.
+  Rescue becomes impossible late, so decide whether that's intended before Phase 6.
+
 ## Platform limitations (things that can't match GILLA VR exactly)
 | Item | Limitation | Our alternative |
 |---|---|---|

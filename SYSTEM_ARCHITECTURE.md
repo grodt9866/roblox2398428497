@@ -84,23 +84,30 @@ test place. The fork is decided before the locomotion netcode is finalised.
 - High-frequency cosmetic data (eye targets, VR head tilt) goes through UnreliableRemoteEvent at 10 Hz.
 
 ## 6. Items and economy (anti-dupe)
-- The server creates every item with a GUID and a value from `LootRules`. Item state is
-  `World | Held(by) | Deposited`, and transitions happen only on the server.
-- The physics owner of a held item is set to its holder, and released items go back to the server after 2 s at rest.
-- Recycler: the server-side hopper zone checks touching items. It credits **only if** the item
-  is `Held(by P)` or was released by P within 3 s, P's Root is within 12 studs of the hopper,
-  and the item's server-sampled positions over the last 2 s form a plausible path: each 0.1 s
-  step is at most (max fling speed 30 + 5 leeway) × 0.1 = **3.5 studs**, and a thrown item follows a
-  ballistic arc from its release point. While held, every sample must also keep the item within
-  arm reach (2.2) + item radius + 1 stud of the holder's Root.
-- Grab is checked on the server too: a grab request is rejected unless the item is within reach
-  of the requesting player's Root at the time of the request. If all pass, the item is marked Deposited, destroyed, credited once
-  and logged. Failures are logged as suspicious and the item goes back to its last valid position.
-- Edge cases (each gets a test): holder disconnects mid-carry (item drops and becomes server-owned),
-  two players grab the same item (the first server-accepted grab wins), hand-off between players
-  (release then grab, with ownership moved by the server), the item falls out of the map (respawns
-  at its last valid position). The credit goes through `PlayerData:update(fn)`, never
-  directly to DataStore.
+- The server creates every item with a GUID and a value from `LootRules`. Values are set and checked
+  on the server. Item state is `World | Held(holders) | Deposited`. `holders` is one player, or two
+  for a co-carried Artifact (one per handle). Transitions happen only on the server.
+- Physics owner of a held item = its first holder. A second holder on an Artifact's other handle is
+  attached by a server-created constraint, so the item still has a single owner. Released items go
+  back to the server after 2 s at rest.
+- **Reach reference (used everywhere):** distance from the player's **shoulder** point (Root
+  offset), max arm reach 2.2 studs. Server grab check: item surface within 2.2 + 1.0 leeway studs of
+  the requesting player's shoulder, else rejected.
+- Plausible path (server samples items every 0.1 s). Horizontal step ≤ (30 max fling + 5) × 0.1 =
+  3.5 studs. Vertical drop step ≤ (fall speed + 5) × 0.1, where fall speed grows by gravity × dt
+  and is capped at the terminal speed (100 studs/s). A held item stays within 2.2 + item radius +
+  1 studs of a holder's shoulder. A thrown item follows a ballistic arc from its release point.
+- **Recycler:** the server-side hopper zone checks touching items. It credits **only if** the item
+  is `Held` by P (or released by P within 3 s), P's Root is within 12 studs of the hopper, and the
+  item's last 2 s of samples pass the plausible-path rule. If all pass, the item is marked Deposited,
+  destroyed, credited once (split equally between co-carriers) and logged. If not, the attempt is
+  logged as suspicious and the item goes back to its last valid position. Credits go through
+  `PlayerData:update(fn)`, never directly to DataStore.
+- Edge cases (each gets a test): holder disconnects mid-carry (item drops and becomes server-owned;
+  a co-carrier becomes the owner), two players grab the same handle (the first server-accepted grab
+  wins), a second player grabs the free handle of an Artifact (allowed), hand-off between players
+  (release then grab, with ownership moved by the server), item falls out of the map (respawns at its
+  last valid position).
 
 ## 7. Monsters
 `MonsterBrain` (pure FSM): Idle → Patrol → Investigate(noise) → Search → Chase → Capture → Recover.
