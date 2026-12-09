@@ -181,3 +181,14 @@ parts it starts inside, and contacts had no gap (the whole core suite now also r
 (4) Roblox's default touch controls weren't disabled. Minor, deferred: phone Hand-toggle side choice, planted
 hands dragging the body after a snap-back, roadmap still listing deferred spike work. The gate stays open until
 Kai's Studio, 2-player, gamepad and touch tests.
+
+## Phase 3a: Salvage loop (2026-12-09), branch `phase3a-salvage`
+**Score 6.0/10. Gate: pass with conditions once the 4 Important findings are fixed.** Software rubric, one pass,
+no panel. Review Focus: same-handle grab, holder disconnect, double deposit and far throw passed. Fell-out failed (I2).
+| # | Finding | Status |
+|---|---|---|
+| I1 | Running throws rejected by the path check | Fixed: `ItemCore.throwVelocity` caps the throw (`throw_while_running_credits`) |
+| I2 | Item falling off the map respawned in the void forever | Fixed: only held/resting spots are remembered (`falling_item_keeps_last_resting_spot`) |
+| I3 | Co-carry not physical; co-holder could walk off and still get paid | Fixed (leash): holders too far from the item are dropped at 10 Hz (`coholder_walks_away_dropped`). A physical second-hand constraint is deferred to Studio tuning. |
+| I4 | Loot paid out during Intro and Results | Fixed: grabs only while Active; hopper off and loot cleared at Results |
+Minor findings deferred (BUGS.md). Not tested: Studio, multiplayer, devices.

@@ -21,7 +21,6 @@ local COLORS = {
 	Gems = Color3.fromRGB(80, 225, 235),
 	Artifact = Color3.fromRGB(165, 105, 230),
 }
-local THROW_SPEED, THROW_UP = 35, 18
 
 local entries: { [string]: Entry } = {}
 local heldBy: { [Player]: { [string]: string } } = {} -- player -> side ("L"/"R") -> item id
@@ -32,6 +31,7 @@ local nextId = 0
 local grabLimit = TokenBucket.new(8)
 local releaseLimit = TokenBucket.new(8)
 local depositCheck: ((Entry, number) -> ())? = nil
+local enabled = false -- grabs only while a run is Active
 
 ItemService.entries = entries
 
@@ -156,6 +156,9 @@ local function onGrab(player: Player, id: any, side: any)
 	if typeof(id) ~= "string" or (side ~= "L" and side ~= "R") then
 		return
 	end
+	if not enabled then
+		return
+	end
 	local e = entries[id]
 	local shoulder = shoulderOf(player, side)
 	heldBy[player] = heldBy[player] or {}
@@ -201,10 +204,9 @@ local function dropFrom(player: Player, side: string, throw: boolean, credit: bo
 		if throw and e.item.state == "World" then
 			local root = rootOf(player)
 			if root then
-				local look = root.CFrame.LookVector
-				local flat = Vector3.new(look.X, 0, look.Z)
-				flat = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.zero
-				e.part.AssemblyLinearVelocity = root.AssemblyLinearVelocity + flat * THROW_SPEED + Vector3.yAxis * THROW_UP
+				-- capped so an honest running throw always passes the Recycler's path check
+				e.part.AssemblyLinearVelocity =
+					ItemCore.throwVelocity(root.AssemblyLinearVelocity, root.CFrame.LookVector, caps.maxSpeed)
 			end
 		end
 	end
@@ -224,6 +226,45 @@ end
 local function dropAll(player: Player)
 	for _, side in { "L", "R" } do
 		dropFrom(player, side, false, false)
+	end
+end
+
+function ItemService.setEnabled(on: boolean)
+	enabled = on
+end
+
+-- Let go of one item for a player (all hands on it), without throw credit.
+local function dropItemFor(player: Player, id: string)
+	for _, side in { "L", "R" } do
+		local h = heldBy[player]
+		if h and h[side] == id then
+			dropFrom(player, side, false, false)
+		end
+	end
+end
+
+-- Holders who drifted too far from the item (or whose item drifted from their hand) let go.
+local function enforceLeash(e: Entry)
+	local shoulders: { [number]: Vector3 } = {}
+	for player, h in heldBy do
+		for side, id in h do
+			if id == e.item.id then
+				local sh = shoulderOf(player, side)
+				local cur = shoulders[player.UserId]
+				if sh and (cur == nil or (sh - e.part.Position).Magnitude < (cur - e.part.Position).Magnitude) then
+					shoulders[player.UserId] = sh
+				end
+			end
+		end
+	end
+	for _, userId in ItemCore.leash(e.item, shoulders) do
+		local p = Players:GetPlayerByUserId(userId)
+		if p then
+			dropItemFor(p, e.item.id)
+		else
+			ItemCore.playerLeft(e.item, userId, os.clock())
+			attach(e)
+		end
 	end
 end
 
@@ -308,7 +349,10 @@ local function sampleAll()
 			ItemService.returnTo(id, e.item.lastValid)
 		else
 			ItemCore.sample(e.item, now, pos, caps)
-			if depositCheck then
+			if e.item.state == "Held" then
+				enforceLeash(e)
+			end
+			if depositCheck and entries[id] then
 				depositCheck(e, now)
 			end
 		end

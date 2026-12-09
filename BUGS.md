@@ -19,3 +19,11 @@ None yet (no code).
 
 ## Waived issues
 None.
+
+## Phase 3a deferred minors (Audrey, 2026-12-09)
+- A failed live-reach grab rollback uses a crediting release, so it can take over a teammate's throw credit (`ItemService` onGrab).
+- Holding an Artifact with both hands is not slowed; one hand is 0.7. ⚑ Kai: should a two-hand solo carry be slow too?
+- Letting go with one hand of a solo two-hand hold keeps both handles assigned to you.
+- `ItemService` CharacterAdded hook misses players already in the server (Studio Play Solo).
+- `SalvageService` playOnce error path doesn't reset MoveScale or guard caps.
+- HUD: vote text doesn't reset to default; many toasts overflow their frame.

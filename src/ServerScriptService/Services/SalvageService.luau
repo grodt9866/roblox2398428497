@@ -101,6 +101,7 @@ local function playOnce()
 
 	while r.phase ~= "Results" do
 		RunState.tick(r, os.clock(), atHub(), userIds())
+		ItemService.setEnabled(r.phase == "Active")
 		local left = if r.phase == "Intro" then r.introEndsAt - os.clock() else r.endsAt - os.clock()
 		broadcast(r.phase, left, round.mutators)
 		if #Players:GetPlayers() == 0 then
@@ -109,6 +110,10 @@ local function playOnce()
 		task.wait(0.25)
 	end
 
+	-- run over: no more grabs or payouts during the results screen
+	ItemService.setEnabled(false)
+	RecyclerService.setHopper(nil, nil)
+	ItemService.clear()
 	local resultsEnd = os.clock() + RESULTS_SECONDS
 	while os.clock() < resultsEnd do
 		broadcast("Results", resultsEnd - os.clock(), round.mutators)
@@ -161,6 +166,7 @@ function SalvageService.init()
 				if not okRun then
 					warn("[Salvage] run failed: " .. tostring(err))
 					CharacterService.spawnAt = nil
+					ItemService.setEnabled(false)
 					RecyclerService.setHopper(nil, nil)
 					ItemService.clear()
 					local leftover = workspace:FindFirstChild("Depot")
