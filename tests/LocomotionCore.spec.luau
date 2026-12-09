@@ -137,12 +137,13 @@ local function suite(t)
 		Expect.gte((s.root.Y - y0) / (steps * DT), 10)
 	end)
 
-	t.test("slippery_hand_slides", function()
+	t.test("slippery_hand_builds_momentum", function()
 		local w, s = world(nil, true), standing()
 		Core.step(s, input(grip(-0.5, -0.75, 0.2)), w, DT, Movement)
 		local z0 = s.root.Z
 		Core.step(s, input(grip(-0.5, -0.75, -0.2)), w, DT, Movement)
-		Expect.near(s.root.Z - z0, 0.4 * Movement.slipperyFactor, 0.03)
+		Expect.lte(s.root.Z - z0, 0.1) -- a push on ice barely moves you at once...
+		Expect.gte(s.vel.Z, 0.5) -- ...but you start sliding that way
 	end)
 
 	t.test("gravity_when_free", function()

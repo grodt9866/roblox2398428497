@@ -136,3 +136,11 @@ research rows 9/10, rescue window vs Drowner 0.9 s in High Water. These are in B
   kicks you up and away (`wallJumpSpeed` 30, cooldown 0.25 s); no free air jump without a wall.
 - Tests added: `hovering_just_above_floor_still_has_friction`, `ice_floor_glides`, `wall_jump_kicks_off_wall`,
   `no_air_jump_without_wall`, `wall_jump_cooldown`. `tools/check.sh` → 67 passed. Not yet re-tested in Studio.
+
+## 2026-12-09: Kai's third Studio test: no ice glide, no sprint jump, wall jump only from standing
+- Sprint jump was impossible: running always has a hand planted and jump was ignored while planted. Now jump
+  (with coyote time) lets go of everything and keeps your speed; hands can't re-grab for `jumpNoGrab` 0.15 s.
+  This also enables run → jump into a wall → wall jump.
+- Ice: hand pushes on ice now only nudge momentum (`iceGrip` 0.04 per step), so you build speed and slide.
+- Tests: `sprint_jump`, `ice_run_glides`, `run_jump_into_wall_then_wall_jump`, `slippery_hand_builds_momentum`.
+  `tools/check.sh` → 70 passed. Not yet re-tested in Studio.

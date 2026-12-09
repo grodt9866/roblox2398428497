@@ -22,6 +22,7 @@ export type State = {
 	grounded: boolean,
 	groundSlippery: boolean,
 	wallTimer: number, -- wall-jump cooldown left
+	noGrab: number, -- after a jump, hands can't grab for this long
 }
 
 local ZERO = Vec.new(0, 0, 0)
@@ -65,6 +66,7 @@ function LocomotionCore.new(root: Vector3): State
 		grounded = false,
 		groundSlippery = false,
 		wallTimer = 0,
+		noGrab = 0,
 	}
 end
 
@@ -94,6 +96,9 @@ end
 
 -- Updates one hand. Returns the body correction it asks for (nil if it pushes nothing).
 local function stepHand(s: State, hand: HandState, intent: HandIntent, shoulder: Vector3, world: World, cfg: any): Vector3?
+	if s.noGrab > 0 then
+		intent = { offset = intent.offset, grip = false }
+	end
 	local desired = s.root + shoulder + clampMag(intent.offset - shoulder, cfg.reach)
 	if hand.planted and intent.grip then
 		local correction = hand.pos - desired - hand.grab
@@ -142,26 +147,38 @@ local function averageHistory(history: { Vector3 }): Vector3
 end
 
 local function substep(s: State, input: Input, world: World, h: number, cfg: any)
-	local total, count = ZERO, 0
+	local total, count, icy = ZERO, 0, true
 	local cl = stepHand(s, s.left, input.left, cfg.shoulderOffsetL, world, cfg)
 	if cl then
 		total += cl
 		count += 1
+		icy = icy and s.left.slippery
 	end
 	local cr = stepHand(s, s.right, input.right, cfg.shoulderOffsetR, world, cfg)
 	if cr then
 		total += cr
 		count += 1
+		icy = icy and s.right.slippery
 	end
 
 	if count > 0 then
 		local old = s.root
-		s.root = sweepBody(s.root, total / count, world, cfg)
+		local move = total / count
+		if icy then
+			-- On ice, hand pushes only nudge your momentum: you speed up slowly and keep sliding.
+			local target = move / h
+			local v = s.vel + (Vec.new(target.X, 0, target.Z) - Vec.new(s.vel.X, 0, s.vel.Z)) * cfg.iceGrip
+			s.vel = Vec.new(v.X, target.Y, v.Z)
+			move = s.vel * h
+		end
+		s.root = sweepBody(s.root, move, world, cfg)
 		table.insert(s.history, (s.root - old) / h)
 		while #s.history > cfg.historyFrames do
 			table.remove(s.history, 1)
 		end
-		s.vel = averageHistory(s.history)
+		if not icy then
+			s.vel = averageHistory(s.history)
+		end
 		s.wasPlanted = true
 		s.grounded = false
 		s.coyote = cfg.coyoteTime
@@ -254,8 +271,15 @@ function LocomotionCore.step(s: State, input: Input, world: World, dt: number, c
 	end
 	local n = math.min(math.ceil(dt / cfg.maxStepDt), MAX_SUBSTEPS)
 	local h = dt / n
+	s.noGrab = math.max(0, s.noGrab - dt)
 	local anyPlanted = (s.left.planted and input.left.grip) or (s.right.planted and input.right.grip)
-	if input.jump and s.coyote > 0 and not anyPlanted then
+	if input.jump and s.coyote > 0 then
+		-- Jumping lets go of whatever the hands hold (running, climbing) and keeps your speed.
+		s.left.planted, s.right.planted = false, false
+		s.wasPlanted = false
+		s.history = {}
+		s.noGrab = cfg.jumpNoGrab
+		anyPlanted = false
 		local dir = UP + input.aim * 0.5
 		dir = if dir.Magnitude > 1e-6 then dir.Unit else UP
 		local v = Vec.new(s.vel.X, 0, s.vel.Z) + dir * cfg.jumpSpeed
