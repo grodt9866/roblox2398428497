@@ -206,7 +206,8 @@ local function suite(t)
 		local aimed = Core.new(Vec.new(0, 20, 0))
 		aimed.vel = Vec.new(45, 0, 0)
 		aimed.coyote = Movement.coyoteTime
-		Core.step(aimed, { left = REST_L, right = REST_R, jump = true, aim = Vec.new(1, 0, 0) }, FakeWorld.new({}, MODE), DT, Movement)
+		local jumpAimed = { left = REST_L, right = REST_R, jump = true, aim = Vec.new(1, 0, 0) }
+		Core.step(aimed, jumpAimed, FakeWorld.new({}, MODE), DT, Movement)
 		Expect.lte(Vec.new(aimed.vel.X, 0, aimed.vel.Z).Magnitude, Movement.maxFling + 1e-3)
 	end)
 
