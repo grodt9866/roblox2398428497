@@ -1,0 +1,74 @@
+--!strict
+-- Pure server-side movement check (ARCH §4). The server samples each Root at ~10 Hz and
+-- flags steps no legitimate movement could make. Three strikes snap the player back.
+export type Caps = { maxSpeed: number, terminal: number }
+export type Verdict = { ok: boolean, reason: string?, suspicion: number, resetTo: Vector3? }
+export type Guard = {
+	last: Vector3?, -- last accepted position
+	lastT: number,
+	sampleT: number, -- time of the previous sample, accepted or not (for decay)
+	prevFall: number, -- downward speed over the last accepted interval
+	suspicion: number,
+}
+
+local MARGIN = 5 -- studs/s of slack for jitter
+local GRAVITY = 120
+local DECAY = 0.2 -- suspicion per second
+local STRIKES = 3
+
+local MovementGuardCore = {}
+
+function MovementGuardCore.new(): Guard
+	return { last = nil, lastT = 0, sampleT = 0, prevFall = 0, suspicion = 0 }
+end
+
+function MovementGuardCore.reset(g: Guard, pos: Vector3)
+	g.last = pos
+	g.prevFall = 0
+	g.suspicion = 0
+	g.lastT = -math.huge -- the next sample starts the clock from this baseline
+end
+
+function MovementGuardCore.sample(g: Guard, t: number, pos: Vector3, caps: Caps): Verdict
+	local last = g.last
+	if last == nil or g.lastT == -math.huge then
+		g.last, g.lastT, g.sampleT = pos, t, t
+		return { ok = true, suspicion = g.suspicion }
+	end
+	local dt = t - g.lastT
+	if not (dt > 0) then
+		return { ok = true, suspicion = g.suspicion }
+	end
+
+	local d = pos - last
+	local horiz = math.sqrt(d.X * d.X + d.Z * d.Z)
+	local fall = math.min(g.prevFall + GRAVITY * dt, caps.terminal)
+	local reason: string? = nil
+	if horiz > (caps.maxSpeed + MARGIN) * dt then
+		reason = "horizontal"
+	elseif d.Y > (caps.maxSpeed + MARGIN) * dt then
+		reason = "upward"
+	elseif -d.Y > (fall + MARGIN) * dt then
+		reason = "downward"
+	end
+
+	if reason == nil then
+		g.suspicion = math.max(0, g.suspicion - DECAY * (t - g.sampleT))
+		g.prevFall = math.max(0, -d.Y / dt)
+		g.last, g.lastT, g.sampleT = pos, t, t
+		return { ok = true, suspicion = g.suspicion }
+	end
+
+	g.suspicion += 1
+	g.sampleT = t
+	local verdict: Verdict = { ok = false, reason = reason, suspicion = g.suspicion }
+	if g.suspicion >= STRIKES then
+		verdict.resetTo = last
+		g.suspicion = 0
+		g.lastT = t
+		g.prevFall = 0
+	end
+	return verdict
+end
+
+return MovementGuardCore
