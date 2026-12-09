@@ -17,3 +17,16 @@
 - Codename "Project Simian". Mode working names: Salvage, Hunt, High Water. GILLA-specific names
   are deliberately not used.
 - Attached Kai's `grodt9866/audrey` repo so Audrey reviews follow Kai's real rules.
+
+## 2026-12-09: Audrey Phase 1 review 1, 6.3/10, approved with conditions
+Fixes applied (commit after ee21534):
+- P1: removed the voice reward multiplier and aligned GDD, research and BUGS.
+- P2: Server Authority reframed as an architecture fork. Gotham replaced with Builder Sans. Party flow fixed.
+  Light budgets made realistic. "Never through walls" softened and a tunnelling test added. Claims tagged.
+- P3: per-platform camera and input table with no shared bindings. Two-thumb phone layout and tablet notes.
+- P4: deposits check holder proximity and the item's path. MovementGuard covers held items. Edge cases listed.
+- P5: VR comfort and safety, players per mode, audience and maturity, colour-blind keycards, music plan,
+  VR required at Phase 2 exit, effort estimates, docs/BRIEF_TRACEABILITY.md.
+- P6: originality *proposals* for Kai (Power Grid, Echo Sonar plus decoys, storm dock / rising tide /
+  hand-catch rescue, horn-slug Listener). These are marked ⚑ and are not decided.
+- P7: minimal PlayerData moved into Phase 3. P8: units defined, original one-line pitch, source ranking.

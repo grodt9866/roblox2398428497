@@ -22,18 +22,26 @@ Re-implementation of the arm-locomotion algorithm described in `docs/research/GI
 One shared **LocomotionCore** module does the physics for every platform. Platforms differ only in how they
 produce the two **hand targets**.
 
-| Platform | How the hands are driven |
-|---|---|
-| VR | Real tracked hands (VRService LeftHand/RightHand) relative to the head. Grip = grab. |
-| PC | **Swing mode:** hold LMB/RMB to "plant" the left/right hand where the cursor ray hits within reach, then move the mouse to drag yourself (pull and push). WASD gives an assisted knuckle-run (auto alternating hand plants), quieter and slower than skilled swinging. Space = two-hand push jump. E = grab or carry. |
-| Gamepad | Triggers plant the hands, right stick drags. Left stick = assisted knuckle-run. A = push jump. |
-| Mobile / tablet | Left thumb pad = assisted knuckle-run. Two large hand buttons (L/R) plant at screen-centre reach, then drag on screen to pull. Big jump button. Auto-climb when running into climbable ledges. |
+Rule: each input has one job. The camera is never shared with hand control.
+
+| Platform | Camera | Body / hands | Actions |
+|---|---|---|---|
+| VR | Your head (first person). Snap turn 30°/45° or smooth turn (right stick, setting). | Real tracked hands (VRService LeftHand/RightHand). Hands push off whatever they touch. | Grip = grab/carry. Trigger = interact (doors, cards). |
+| PC | Mouse (first person, or a close third person in settings). | Hold **LMB/RMB** to plant the left/right hand on the surface under the crosshair (within reach). While planted, **W** pulls toward the hand, **S** pushes away, **A/D** swing sideways around it. Nothing planted: **WASD** = assisted knuckle-run. | **Space** = two-hand push jump (planted: fling along camera direction). **E** = grab/carry, **Q** = drop/throw. |
+| Gamepad | Right stick. | **LT/RT** plant hands at the aim point, then the left stick pulls/pushes/swings as above. Nothing planted: left stick = assisted run. | **A** jump/fling, **X** grab, **B** drop. |
+| Phone | Right thumb drags on empty screen. | Left thumb joystick = assisted run, or pull/push while a hand is planted. One **Grab** button (right thumb) plants the hand nearer to what you're looking at. Hold Grab while running at a ledge to auto-climb. | **Jump** button by the Grab button. Two thumbs never need three touches. |
+| Tablet | Same as phone. | Same, plus an option for separate L/R hand buttons, because tablets have room for them. | Buttons 20% larger and spaced for bigger thumbs. |
+
+VR comfort and safety (settings, all saved): vignette during fast motion (on by default), snap or
+smooth turn, seated mode (raises virtual height, scales reach), "arm swing intensity" scaling,
+and a reminder on first launch to clear your play space (Roblox/Quest Guardian handles boundaries;
+we don't replace it).
 
 Assisted knuckle-run uses the same hand-plant physics (the code plants the hands for you), so all
 platforms share one simulation. It is deliberately ~25% slower than good manual swinging, so skill
 still pays. ⚑ **Decision for Kai: keep this skill gap, or make all platforms equal speed?**
 
-Tuning targets (initial): max arm reach 1.6 studs-scaled, fling multiplier 1.1–1.4, max fling 30
+Tuning targets (initial; 1 stud ≈ 0.28 m, monkey ≈ 3 studs tall): max arm reach 2.2 studs from shoulder, fling multiplier 1.1–1.4, max fling 30
 studs/s, run ≈ 14 studs/s, climb on any wall with a "grippable" surface, slippery tag on ice/metal.
 
 ## 4. Modes
@@ -47,12 +55,19 @@ Names below are working names, ours not GILLA's. ⚑ Kai may rename.
 - Carry: grab with a hand. Heavy items need both hands, which slows you and makes your landings loud.
 - **Recycler** at the hub: drop items into the hopper → server validates (exists, unclaimed, not yet
   deposited) → crusher animation and sound → team pool and per-player share → toast with a breakdown.
-- Keycards: L1 (green), L2 (yellow), Security (blue), Vault (red). Placement is randomised among
+- Keycards: L1, L2, Security, Vault. Each has a **colour plus a shape plus a number** (green ● 1,
+  yellow ▲ 2, blue ■ S, red ◆ V) so they stay readable for colour-blind players. Placement is randomised among
   authored spawn points each run. Doors are server-validated, with light, sound and animation feedback.
 - Run ends on extraction (team agrees at the hub) or a full team wipe. Captured players can be
   revived at the hub terminal for a cost. ⚑ Revive or no revive.
+- ⚑ **Signature twist (proposal): the Power Grid.** The facility's lights run on breakers. Players
+  can pull breakers to light a zone, which makes it safer from the Warden and easier to loot, but
+  the machinery is loud and draws the Listener. Darkness vs. noise is a choice every run, and a
+  tactic for the team.
 - Monsters (original designs, ART_DIRECTION.md):
-  - **The Listener**: blind and noise-driven. Investigates noise events and searches the area.
+  - **The Listener**: blind and noise-driven. A slug-like body carrying a cluster of old brass
+    listening horns that swivel toward sounds (not an ape, and no grin). Slow but relentless.
+    Investigates noise events and searches the area.
   - **The Warden**: patrols set routes and has a vision cone. Loses interest in darkness.
   - **The Ceiling Thing**: ambush monster. Waits in vents and drops when a player passes under quietly.
     It telegraphs with dripping and creaking first.
@@ -61,29 +76,59 @@ Names below are working names, ours not GILLA's. ⚑ Kai may rename.
 - 6–10 players. Monster chosen by a **fair rotation queue** (whoever waited longest; opt-out allowed).
 - Round: 10 s map vote → 15 s survivor head start (monster blinded) → 120 s hunt (configurable).
 - Monster: larger, faster on the ground, weaker climber, heavy footsteps survivors can hear.
-  Abilities: **Sonar** every 40 s shows a fading pulse at each survivor's approximate position
-  (±6 studs jitter, 2.5 s fade). Plus one short lunge with a cooldown.
+  Abilities: ⚑ **Echo Sonar (proposal, our twist)**: every 30 s a pulse reveals the approximate
+  position (±6 studs jitter, 2.5 s fade) of survivors who **moved or made noise in the last
+  3 seconds**. Players who freeze in time stay hidden, so survivors hear a rising "charge" sound
+  before each pulse and must decide whether to freeze or run. Plus one short lunge with a cooldown.
+- Survivor twist: survivors can bang pipes or throw junk to create **decoy noise**, which shows up
+  on the monster's sonar as a false ping.
 - Capture = touch-grab plus a short non-graphic grab animation, then the player becomes a spectator
   (cycle between survivors or follow the monster camera).
 - Win: monster wins if all are caught, survivors win if anyone is alive at 0:00. Server logs telemetry
   (win rates, time to first catch) for balance.
 
 ### 4.3 High Water (platform survival)
-- Flooded turbine hall. Platforms sink, vanish, drift or rotate. The water hides **the Drowner**,
-  an original eel-like monster (pale lure light, rising bubbles as the warning).
-- Touch the water and the Drowner homes in. It takes 1.5 s to arrive (telegraphed, so a fast climb can
-  escape it). Caught = eliminated (pulled under: splash plus fade, non-graphic).
-- **7 rounds** with rising difficulty: sink speed ×1.15 per round, fewer safe platforms, moving
-  platforms from round 3, Drowner arrival 1.5 s → 0.9 s, "surge" waves from round 5.
+- ⚑ **Setting (proposal):** an outdoor **cargo dock in a storm**. Floating shipping crates, pallets
+  and swinging crane hooks over black sea water, lit by lightning and a lighthouse beam. It is
+  deliberately not an indoor flooded hall.
+- Platforms: crates that sink under weight, pallets that drift, crane hooks you must swing from
+  (uses the arm locomotion), cargo that tips if too many monkeys stand on one side.
+- **Rising tide (our twist):** instead of only speeding up the monster, the **water level rises each
+  round**, so low platforms vanish and the routes move upward onto cranes and stacks.
+- **Hand-catch rescue (our twist):** a monkey that falls in can be **grabbed by a teammate's hand
+  within 1 s** and pulled out before the monster arrives. Saving someone earns rescue points.
+- The water hides **the Drowner**, an eel-like monster (pale lure light, rising bubbles as the
+  warning). After a splash it takes 1.5 s to arrive. Caught = eliminated (pulled under, splash and
+  fade, non-graphic), then spectate.
+- **7 rounds** (as briefed): tide +1 level per round, fewer safe crates, moving pallets from
+  round 3, swinging hooks from round 4, Drowner arrival 1.5 s → 0.9 s, storm gusts from round 5.
 - End: survivors of round 7 win, with standings and rewards.
+
+### 4.4 Players and servers
+| Mode | Players | Notes |
+|---|---|---|
+| Salvage | 1–6 | Solo-playable. Loot values scale gently with team size. |
+| Hunt | 4–10 | Needs at least 4 to start. Bots are not planned. |
+| High Water | 2–12 | Solo practice is allowed but earns no rewards. |
+Server size: 12. Matches run in reserved servers from Phase 7.
+
+### 4.5 Originality table
+| Element | Shared genre convention (OK) | Our signature (not in GILLA, as far as researched) |
+|---|---|---|
+| Movement | Arm locomotion | Platform-specific non-VR control schemes; crane-hook swinging |
+| Salvage | Loot → deposit machine, keycards, noise monsters | Power Grid darkness-vs-noise choice; co-carried artifacts |
+| Hunt | One player is the monster, timer, sonar | Echo Sonar (only movers are revealed); decoy noise |
+| High Water | Sinking platforms, water monster, 7 rounds | Storm dock setting, rising tide, hand-catch rescue |
+| Monsters | Sound hunter, patroller, water monster | Horn-slug Listener, stilt-robot Warden, Ceiling Thing, lure-eel Drowner |
 
 ## 5. Noise system (shared)
 Every noisy action raises a **NoiseEvent {position, loudness 0–1, source}** on the server:
 running, hard landings (scaled by impact speed), dropped loot (by weight), doors, machinery, glass.
 Monsters' hearing turns loudness and distance into an "interest" score.
 ⚑ **Voice as noise:** Roblox lets a client read its *own* mic loudness (AudioAnalyzer.RmsLevel on
-AudioDeviceInput), never content. Proposal: an opt-in "Monsters can hear my voice" setting (bonus
-reward multiplier for brave players). The client reports loudness ≤4×/s, and the server clamps,
+AudioDeviceInput), never content. Proposal: an opt-in "Monsters can hear my voice" setting with
+**no reward attached** (a client can always report silence, so any reward would be free to
+farm). It's purely for atmosphere. The client reports loudness ≤4×/s, and the server clamps,
 rate-limits and turns it into NoiseEvents. Fully playable with it off. See
 docs/research/ROBLOX_TECH_RESEARCH.md #7.
 
@@ -94,9 +139,24 @@ docs/research/ROBLOX_TECH_RESEARCH.md #7.
 - Persistence: DataStore with session locking, versioned schema, retries, autosave every 60 s plus on
   leave and on BindToClose.
 
+## 6b. Audience and safety
+- Target audience: **ages 13+**, played and enjoyed by younger players too. Horror stays
+  "spooky, not gory". Expected Roblox content maturity label: **Mild** (fear, no blood or gore),
+  confirmed through the Maturity & Compliance questionnaire when publishing. ⚑ Kai to confirm.
+- Chat: only Roblox TextChatService (filtered) and Roblox voice (eligibility enforced by Roblox).
+  No custom free-text input anywhere (pet names etc. use presets). Reporting goes through
+  Roblox's standard report menu. Quick-chat pings cover players without chat.
+
+## 6c. Music
+Mostly silence and ambience, because the tension needs quiet. Music cues: lobby theme (warm, playful),
+per-mode intro sting, low dynamic "danger" layer that fades in when a monster is in Investigate,
+chase layer in Chase, round-result stings. Separate Music volume setting.
+
 ## 7. Social
-Lobby hub (a playable space where you can practise movement). Mode portals with ready pads. Parties
-via following friends into reserved servers (TeleportService). Roblox proximity voice where eligible.
+Lobby hub (a playable space where you can practise movement). Mode portals with ready pads. Parties:
+a party leader's group is teleported together with `TeleportService:TeleportAsync` using a
+reserved-server access code. Friends can't "follow" into a reserved server on their own, so a
+late friend joins through the lobby's "Join party" invite. Roblox proximity voice where eligible.
 Text chat fallback with quick-chat pings ("Here!", "Monster!", "Help carry").
 
 ## 8. Onboarding

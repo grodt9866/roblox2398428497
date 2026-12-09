@@ -44,8 +44,10 @@ then all `start`s. No service yields in `init`.
 
 ## 3. Character
 - `Player.Character` = our Monkey model: invisible **Root** (sphere collider), visible body and
-  head meshes welded to Root, and two **Hand** parts (small sphere colliders, physics-driven
-  toward hand targets with AlignPosition, so they never pass through walls).
+  head meshes welded to Root, and two **Hand** parts (small sphere colliders). Hand targets are
+  sphere-swept *before* the hand moves (LocomotionCore step 2), and the parts follow with
+  AlignPosition. Fast swings could still tunnel through thin geometry; the Phase 2 tests include a
+  tunnelling case, and walls must be at least 0.5 studs thick.
 - A Humanoid is kept only as a compatibility shell (name tag, voice/chat attachment, character
   events), held in the Physics state so it does no walking. ⚑ Verified in the Phase 2 spike. The fallback is a
   no-Humanoid character with a custom name tag.
@@ -64,10 +66,14 @@ wraps a fake world of boxes and planes.
 Runs on the client in `RunService.PreSimulation`. The client has network ownership of its Root and
 Hands, so other players see them through normal physics replication.
 
-**MovementGuard (server):** samples each Root at 10 Hz. It checks speed against a cap with leeway for
+**MovementGuard (server):** samples each Root **and each held item** at 10 Hz. It checks speed against a cap with leeway for
 falls and flings, hand distance against reach, and teleport-sized deltas. It raycasts the path to catch wall clipping.
 Violations add to a suspicion score. Small ones rubber-band, repeated ones reset the player.
-⚑ Phase 2 spike compares this with `Workspace.AuthorityMode = Server`.
+⚑ **Server Authority** (`Workspace.AuthorityMode = Server`): per Audrey's check of the DevForum,
+it has a "[Full Release]" post but needs StreamingEnabled, fixed simulation, the Input Action System
+and next-generation replication, and it changes who simulates the character. Adopting it is an
+**architecture fork**, not a small toggle. Phase 2 includes a *paper evaluation* plus a minimal
+test place. The fork is decided before the locomotion netcode is finalised.
 
 ## 5. Networking rules
 - All remotes are declared in `Net/Remotes.luau` with a validator per argument. The server drops calls
@@ -81,8 +87,15 @@ Violations add to a suspicion score. Small ones rubber-band, repeated ones reset
 - The server creates every item with a GUID and a value from `LootRules`. Item state is
   `World | Held(by) | Deposited`, and transitions happen only on the server.
 - The physics owner of a held item is set to its holder, and released items go back to the server after 2 s at rest.
-- Recycler: the server-side hopper zone checks touching items. If the state is not Deposited, it marks Deposited,
-  destroys the item, credits once and logs. The credit goes through `PlayerData:update(fn)`, never
+- Recycler: the server-side hopper zone checks touching items. It credits **only if** the item
+  is `Held(by P)` or was released by P within 3 s, P's Root is within 12 studs of the hopper,
+  and the item's server-sampled positions over the last 2 s form a plausible path (no jump over
+  20 studs between samples). If all pass, the item is marked Deposited, destroyed, credited once
+  and logged. Failures are logged as suspicious and the item goes back to its last valid position.
+- Edge cases (each gets a test): holder disconnects mid-carry (item drops and becomes server-owned),
+  two players grab the same item (the first server-accepted grab wins), hand-off between players
+  (release then grab, with ownership moved by the server), the item falls out of the map (respawns
+  at its last valid position). The credit goes through `PlayerData:update(fn)`, never
   directly to DataStore.
 
 ## 7. Monsters
@@ -103,6 +116,8 @@ DataStore `PlayerData_v1`, one key per user. Session lock {jobId, time} via Upda
 separate store name so tests never touch live data.
 
 ## 10. Performance budgets (initial)
-Under 60k parts per map, under 1.5k on-screen dynamic lights (aim far lower), at most 3 active
+Under 60k parts per map. Lights: at most ~25 shadow-casting lights per zone on PC/VR and ~8 on
+the mobile tier (more lights are non-shadow or baked into textures, and practical lights in
+far zones are disabled by distance). Mobile tier: no shadows on small lights, reduced fog and particles. at most 3 active
 monsters per server, locomotion step under 0.3 ms on the client, no per-frame server loops besides
 physics, remote traffic under 5 KB/s per player.

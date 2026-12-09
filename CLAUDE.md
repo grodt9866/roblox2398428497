@@ -3,10 +3,10 @@
 Codename only. The final game title is the owner's (Kai's) decision and is still open.
 
 ## What this is
-An original Roblox multiplayer game in the "arm-locomotion monkey" genre popularised by VR games
-like Gorilla Tag and GILLA VR: small monkey characters that move by pushing off the world with
+**"Little monkeys, big dark facility, and everything can hear you."** An original Roblox multiplayer
+game in the arm-locomotion genre (Gorilla Tag, GILLA VR): small monkey characters that move by pushing off the world with
 their hands, exploring a dark facility, collecting valuables, and avoiding monsters, with three
-modes (Co-op Exploration, Hunt, Platform Survival). VR first, but fully playable on PC, mobile,
+modes (Salvage, Hunt, High Water). VR first, but fully playable on PC, mobile,
 tablet and controller.
 
 ## Originality rule (non-negotiable)

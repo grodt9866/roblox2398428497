@@ -23,4 +23,8 @@
 For every checklist, write Pass / Fail / Not tested per line, plus any notes. Claude copies them
 into DEVELOPMENT_LOG.md and BUGS.md. A short screen recording is the best evidence for movement feel.
 
+## Known testing quirks
+- Voice loudness: in solo Studio playtests, `AudioDeviceInput.Active` may need to be set manually,
+  and there are DevForum reports of `RmsLevel` stuck at 0. Test with a real voice-enabled account.
+
 Per-phase checklists are added here as each phase is built.

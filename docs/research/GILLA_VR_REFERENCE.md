@@ -5,6 +5,12 @@ directly from the cloud environment (host not allowed), and many sources are fan
 authorship. Confidence: **medium** on confirmed items, **low** on inferred ones.
 No gameplay video was watched; Kai should sanity-check against footage.
 
+Source reliability: (1) Meta Store listing = developer's own text, highest. (2) Official site
+(which of gilla.org / gillavr.com is official is **unconfirmed**). (3) Fan wikis (gillavr.co, .org,
+.dev, *.wiki), unvetted, possibly AI-written SEO sites, lowest. Audrey's independent search
+partly corroborated the 2-min Hunt timer, 45 s sonar and "Don't Splash"; the developer name, rating
+and release date are unconfirmed.
+
 ## Identity
 - **GILLA** by Play Gilla. Free-to-play multiplayer VR horror for Quest 2/3/3S/Pro, with IAP.
   Rated 17+ (violence, blood, gore). Early Access 10 Nov 2026 (v0.1.0). No PC/Steam version.

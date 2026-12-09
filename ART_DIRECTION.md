@@ -18,10 +18,10 @@ The contrast is the identity: warm fur and big eyes against teal-grey concrete a
 ## Monsters (original)
 | Monster | Silhouette | Signature |
 |---|---|---|
-| The Listener | Tall, thin, eyeless. Enormous ears, crawls on knuckles | Clicking breaths. Ears flare when it hears something |
+| The Listener | Low slug-like body carrying a cluster of brass listening horns. Not ape-like | Gramophone crackle. Horns swivel toward noise |
 | The Warden | Boxy security-robot torso on stilt legs, one lamp eye | Searchlight cone and a servo whine |
 | The Ceiling Thing | Hairy bundle with long dangling arms | Dripping and creak before it drops |
-| The Drowner | Pale eel with a lure light | Bubbles and a lure glow rising before it strikes |
+| The Drowner (High Water dock) | Pale eel with a lure light | Bubbles and a lure glow rising before it strikes |
 Rule: each monster is recognisable by shape alone *and* by sound alone.
 
 ## Environment
@@ -29,13 +29,13 @@ Rule: each monster is recognisable by shape alone *and* by sound alone.
   low areas.
 - Lighting: Future lighting tech. Base ambient very dark. Pools of practical light (sodium orange in
   halls, cold fluorescent in labs, red emergency strips underground). Fog/Atmosphere density by zone.
-- Wayfinding: zone colour stripes on walls (green L1, yellow L2, blue Security, red Vault),
+- Wayfinding: zone stripes on walls using colour **plus** shape symbol (● L1, ▲ L2, ■ Security, ◆ Vault),
   big stencilled zone numbers, a lit recycler visible from the main hall.
 - Clutter: pipes, cable trays, crates, shelving, broken lights, warning signs (our own designs).
 
 ## UI
 - Chunky rounded panels, cream `#F3E9D2` on charcoal `#1E1E22`. Accent banana yellow `#FFD23F`,
-  danger red `#E5484D`. Font: Fredoka (Roblox built-in) for headings, Gotham for body text.
+  danger red `#E5484D`. Fonts: Fredoka One for headings, Builder Sans for body text (Gotham has been retired from Roblox).
 - In VR, the HUD is wrist-mounted (look at your left wrist) instead of on the screen.
 - Minimum touch target 56 px, scaled with UIScale and a user UI-scale setting.
 
