@@ -24,3 +24,5 @@ globals:
   PhysicalProperties: {any: true}
   tick: {any: true}
   time: {any: true}
+  warn: {any: true}
+  print: {any: true}

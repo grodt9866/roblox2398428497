@@ -1,0 +1,98 @@
+--!strict
+-- Studio-only live tuning (F2). Edits the client's Movement table, tells the server guard
+-- the new max fling, and prints the values so Kai can paste them back into Config/Movement.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Movement = require(ReplicatedStorage.Shared.Config.Movement) :: any
+local Remotes = require(ReplicatedStorage.Shared.Net.Remotes)
+local CameraController = require(script.Parent.CameraController)
+
+local TuningPanel = {}
+
+type Field = { key: string, step: number, min: number, max: number }
+local FIELDS: { Field } = {
+	{ key = "reach", step = 0.1, min = 1, max = 4 },
+	{ key = "maxFling", step = 1, min = 10, max = 120 },
+	{ key = "flingMax", step = 0.05, min = 1, max = 3 },
+	{ key = "chainSpeed", step = 1, min = 5, max = 80 },
+	{ key = "assistRunSpeed", step = 1, min = 5, max = 60 },
+	{ key = "jumpSpeed", step = 1, min = 5, max = 80 },
+	{ key = "gravityY", step = 5, min = -400, max = -10 },
+}
+
+local function get(key: string): number
+	return if key == "gravityY" then Movement.gravity.Y else Movement[key]
+end
+
+local function set(key: string, v: number)
+	if key == "gravityY" then
+		Movement.gravity = Vector3.new(0, v, 0)
+	else
+		Movement[key] = v
+	end
+end
+
+local function dump()
+	local parts = {}
+	for _, f in FIELDS do
+		table.insert(parts, ("%s = %s"):format(f.key, tostring(get(f.key))))
+	end
+	print("[Tuning] " .. table.concat(parts, ", "))
+	Remotes.get("TuningApplied"):FireServer({ maxFling = Movement.maxFling })
+end
+
+function TuningPanel.init()
+	if not RunService:IsStudio() then
+		return
+	end
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "TuningPanel"
+	gui.ResetOnSpawn = false
+	gui.Enabled = false
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.fromOffset(300, 34 * #FIELDS + 10)
+	frame.Position = UDim2.fromOffset(10, 60)
+	frame.BackgroundColor3 = Color3.fromRGB(30, 30, 34)
+	frame.BackgroundTransparency = 0.2
+	frame.Parent = gui
+	for i, f in FIELDS do
+		local row = Instance.new("TextLabel")
+		row.Size = UDim2.fromOffset(200, 30)
+		row.Position = UDim2.fromOffset(8, 5 + (i - 1) * 34)
+		row.BackgroundTransparency = 1
+		row.TextColor3 = Color3.new(1, 1, 1)
+		row.TextXAlignment = Enum.TextXAlignment.Left
+		row.Font = Enum.Font.BuilderSans
+		row.TextSize = 18
+		row.Parent = frame
+		local function refresh()
+			row.Text = ("%s: %.2f"):format(f.key, get(f.key))
+		end
+		refresh()
+		for j, sign in { -1, 1 } do
+			local b = Instance.new("TextButton")
+			b.Size = UDim2.fromOffset(36, 30)
+			b.Position = UDim2.fromOffset(210 + (j - 1) * 42, 5 + (i - 1) * 34)
+			b.Text = if sign < 0 then "–" else "+"
+			b.TextSize = 22
+			b.Parent = frame
+			b.Activated:Connect(function()
+				set(f.key, math.clamp(get(f.key) + sign * f.step, f.min, f.max))
+				refresh()
+				dump()
+			end)
+		end
+	end
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not processed and input.KeyCode == Enum.KeyCode.F2 then
+			gui.Enabled = not gui.Enabled
+			CameraController.mouseFree = gui.Enabled
+		end
+	end)
+end
+
+return TuningPanel

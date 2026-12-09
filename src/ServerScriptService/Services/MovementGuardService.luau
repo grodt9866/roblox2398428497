@@ -1,0 +1,96 @@
+--!strict
+-- Samples every player's root at 10 Hz and snaps them back after repeated impossible steps
+-- (rules in MovementGuardCore). Also accepts Studio-only tuning so the guard matches the client.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage.Shared
+local Movement = require(Shared.Config.Movement)
+local MovementGuardCore = require(Shared.Core.MovementGuardCore)
+local Remotes = require(Shared.Net.Remotes)
+
+local MovementGuardService = {}
+
+local INTERVAL = 0.1
+local guards: { [Player]: MovementGuardCore.Guard } = {}
+local caps = { maxSpeed = Movement.maxFling, terminal = Movement.terminalFall }
+
+local function track(player: Player, character: Model)
+	local g = MovementGuardCore.new()
+	guards[player] = g
+	local root = character.PrimaryPart or character:WaitForChild("HumanoidRootPart", 5)
+	if root and root:IsA("BasePart") then
+		MovementGuardCore.reset(g, root.Position)
+	end
+end
+
+local function sampleAll()
+	local now = os.clock()
+	for player, g in guards do
+		local character = player.Character
+		local root = character and character.PrimaryPart
+		if character and root then
+			local v = MovementGuardCore.sample(g, now, root.Position, caps)
+			if v.resetTo then
+				warn(("[MovementGuard] %s reset (%s)"):format(player.Name, v.reason or "?"))
+				character:PivotTo(CFrame.new(v.resetTo :: Vector3))
+				root.AssemblyLinearVelocity = Vector3.zero
+				MovementGuardCore.reset(g, v.resetTo :: Vector3)
+			end
+		end
+	end
+end
+
+local lastTuning: { [Player]: number } = {}
+local function onTuning(player: Player, values: any)
+	if not RunService:IsStudio() then
+		return
+	end
+	local now = os.clock()
+	if lastTuning[player] and now - lastTuning[player] < 0.5 then -- rate limit: 2/s
+		return
+	end
+	lastTuning[player] = now
+	if typeof(values) ~= "table" then
+		return
+	end
+	local maxFling = values.maxFling
+	if typeof(maxFling) == "number" and maxFling == maxFling and maxFling >= 10 and maxFling <= 120 then
+		caps.maxSpeed = maxFling
+	end
+end
+
+function MovementGuardService.init()
+	local function hook(player: Player)
+		player.CharacterAdded:Connect(function(c)
+			track(player, c)
+		end)
+		player.CharacterRemoving:Connect(function()
+			guards[player] = nil
+		end)
+		if player.Character then
+			task.spawn(track, player, player.Character)
+		end
+	end
+	Players.PlayerAdded:Connect(hook)
+	for _, p in Players:GetPlayers() do
+		hook(p)
+	end
+	Players.PlayerRemoving:Connect(function(p)
+		guards[p] = nil
+		lastTuning[p] = nil
+	end)
+
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc >= INTERVAL then
+			acc = 0
+			sampleAll()
+		end
+	end)
+	Remotes.get("TuningApplied").OnServerEvent:Connect(onTuning)
+end
+
+return MovementGuardService

@@ -9,6 +9,7 @@ local TouchControls = require(script.Parent.TouchControls)
 
 local CameraController = {
 	thirdPerson = false,
+	mouseFree = false, -- set by the Studio tuning panel
 	yaw = 0,
 	pitch = 0,
 }
@@ -62,7 +63,9 @@ function CameraController.init()
 
 	RunService:BindToRenderStep("SimianCamera", Enum.RenderPriority.Camera.Value, function(dt)
 		if not TouchControls.enabled then
-			UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+			UserInputService.MouseBehavior = if CameraController.mouseFree
+				then Enum.MouseBehavior.Default
+				else Enum.MouseBehavior.LockCenter
 		end
 		for _, state in UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1) do
 			if state.KeyCode == Enum.KeyCode.Thumbstick2 and state.Position.Magnitude > 0.15 then
