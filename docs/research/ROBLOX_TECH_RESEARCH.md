@@ -16,7 +16,7 @@ re-checked in Studio during Phase 2. Rows without a tag are search-verified.
 | 4 | Haptics | Reproduce | `HapticService:SetMotor(Gamepad1, VibrationMotor.LeftHand/RightHand, x)` on Quest. |
 | 5 | Non-VR arm control | **Adapt** | No tracked hands, so mouse, gamepad and touch produce hand targets (see GDD §3). |
 | 6 | Proximity voice | Reproduce where eligible | Age check required for all chat since Jan 2026. Many players won't have voice, so the game must work fully without it. |
-| 7 | Monsters hearing voice | **Adapt** | `AudioAnalyzer.RmsLevel` on the player's `AudioDeviceInput` works **only on the client**. The client reports its *own* loudness, so the value is spoofable (a cheater can only make themselves "quiet", same effect as muting). Loudness only, never content. Opt-in setting. Reports of stuck-at-0 values exist, so needs an early test. |
+| 7 | Monsters hearing voice | **Adapt** | `AudioAnalyzer.RmsLevel` on the player's `AudioDeviceInput` works **only on the client**. The client reports its *own* loudness, so the value is spoofable: a cheater can always report silence. That's why voice-as-noise carries **no reward** (GDD §5). Loudness only, never content. Opt-in setting. Reports of stuck-at-0 values exist, so needs an early test. |
 | 8 | Speech content | **Not used** | A Speech-to-Text API exists, but we won't inspect what players say. |
 | 9 | Cheat-resistant physics | Adapt + **early decision** | Default: client owns its character physics (responsive, exploitable) plus server sanity checks. **Server Authority** mode (`Workspace.AuthorityMode`, prediction/rollback) has a "[Full Release]" DevForum post (2026). Prerequisites per Audrey's search: StreamingEnabled, fixed simulation, Input Action System, next-gen replication. It warns about physics jitter. It is an architecture fork, evaluated in Phase 2. [search-verified, not Studio-verified] |
 | 10 | Matchmaking and parties | Reproduce | `TeleportService:ReserveServer` plus `TeleportAsync` with the access code for groups. Players can't follow friends into reserved servers, so parties are teleported together. MemoryStoreService queues. **[unverified details]** |
@@ -32,7 +32,7 @@ re-checked in Studio during Phase 2. Rows without a tag are search-verified.
   StyLua (format), Selene (lint). Rokit pins versions on Kai's machine.
 - **Not available here:** Roblox Studio (no Linux support), any headset, any second device.
 - **Possible headless engine tests:** Open Cloud **Luau Execution API**
-  (`LuauExecutionSessionTask`, still **beta**) runs Luau on a real Roblox server for a published
+  (`LuauExecutionSessionTask`) runs Luau on a real Roblox server for a published
   place. It needs Kai's API key (universe/place scope). Announced as beta (2024); current status [unverified]. Optional, decide later.
 - Test framework: plain Lune test runner for pure logic (no dependency needed). Jest-Lua only if we
   adopt the Luau Execution API.

@@ -30,3 +30,12 @@ Fixes applied (commit after ee21534):
 - P6: originality *proposals* for Kai (Power Grid, Echo Sonar plus decoys, storm dock / rising tide /
   hand-catch rescue, horn-slug Listener). These are marked ⚑ and are not decided.
 - P7: minimal PlayerData moved into Phase 3. P8: units defined, original one-line pitch, source ranking.
+
+## 2026-12-09: Audrey re-check, 6.8/10, approved with conditions. Fixes applied:
+- P1: research row 7 now matches GDD/BUGS (no reward, because a client can always report silence).
+- P4: deposit path step tied to the movement cap (3.5 studs per 0.1 s), held-item-within-reach check, server-side
+  grab reach check, co-carry defined.
+- P3: phone Hand is a toggle (camera stays free), contextual Use button on every platform, drop/throw,
+  controls checklist added to TESTING_GUIDE.
+- Contradictions: Hunt 4–10 everywhere. Power Grid logic corrected (light helps the Warden see you).
+  Luau Execution status line made consistent.

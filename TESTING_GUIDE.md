@@ -27,4 +27,15 @@ into DEVELOPMENT_LOG.md and BUGS.md. A short screen recording is the best eviden
 - Voice loudness: in solo Studio playtests, `AudioDeviceInput.Active` may need to be set manually,
   and there are DevForum reports of `RmsLevel` stuck at 0. Test with a real voice-enabled account.
 
+## Controls checklist (Phase 2; one row per platform: VR, PC, Gamepad, Phone, Tablet)
+- [ ] Camera turns while a hand is planted
+- [ ] Plant left / plant right (or Hand toggle) works on a wall, floor and ledge
+- [ ] Pull, push and swing while planted
+- [ ] Jump and fling while planted go in the expected direction
+- [ ] Assisted run with nothing planted
+- [ ] Use picks up a box. Drop, and throw (hold), work.
+- [ ] No action needs three simultaneous touches (phone/tablet)
+- [ ] Buttons are reachable with thumbs and labels are readable (phone/tablet)
+- [ ] VR comfort: vignette, snap/smooth turn and seated mode each work
+
 Per-phase checklists are added here as each phase is built.

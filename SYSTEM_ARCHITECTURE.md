@@ -89,8 +89,12 @@ test place. The fork is decided before the locomotion netcode is finalised.
 - The physics owner of a held item is set to its holder, and released items go back to the server after 2 s at rest.
 - Recycler: the server-side hopper zone checks touching items. It credits **only if** the item
   is `Held(by P)` or was released by P within 3 s, P's Root is within 12 studs of the hopper,
-  and the item's server-sampled positions over the last 2 s form a plausible path (no jump over
-  20 studs between samples). If all pass, the item is marked Deposited, destroyed, credited once
+  and the item's server-sampled positions over the last 2 s form a plausible path: each 0.1 s
+  step is at most (max fling speed 30 + 5 leeway) × 0.1 = **3.5 studs**, and a thrown item follows a
+  ballistic arc from its release point. While held, every sample must also keep the item within
+  arm reach (2.2) + item radius + 1 stud of the holder's Root.
+- Grab is checked on the server too: a grab request is rejected unless the item is within reach
+  of the requesting player's Root at the time of the request. If all pass, the item is marked Deposited, destroyed, credited once
   and logged. Failures are logged as suspicious and the item goes back to its last valid position.
 - Edge cases (each gets a test): holder disconnects mid-carry (item drops and becomes server-owned),
   two players grab the same item (the first server-accepted grab wins), hand-off between players
