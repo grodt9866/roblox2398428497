@@ -27,3 +27,8 @@ None.
 - `ItemService` CharacterAdded hook misses players already in the server (Studio Play Solo).
 - `SalvageService` playOnce error path doesn't reset MoveScale or guard caps.
 - HUD: vote text doesn't reset to default; many toasts overflow their frame.
+
+## Open (2026-12-09, Kai's Studio test)
+- **"The arms still don't grab what I click."** Not diagnosed yet. Clicking (left/right mouse) currently plants a hand
+  for climbing; loot is grabbed with E. Kai expects clicking on loot to grab it. Next session: make a click on a
+  highlighted loot item grab it with that hand, and check that the hand visibly reaches for what you clicked.

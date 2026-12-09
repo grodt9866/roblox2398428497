@@ -46,6 +46,9 @@ An original Roblox multiplayer game in the arm-locomotion genre (Gorilla Tag, GI
 - Nothing has been tested in Studio, multiplayer or on devices.
 
 ### What's left (next steps, in order)
+0. **Resume here (paused 2026-12-09).** Branch `phase3a-salvage` holds Phase 3a (Salvage loop), Audrey's fixes,
+   grab range 6, reach 3 and 3 wall jumps. Kai's open bug: "the arms still don't grab what I click" (BUGS.md, Open).
+   Fix that first, then Kai re-tests the Phase 3a Salvage checklist in TESTING_GUIDE.md.
 1. **Kai's Studio test.** Kai fills in "Phase 2 movement checklist" in TESTING_GUIDE.md. Fix what fails: expect
    some runtime bugs, since the Roblox-side code has never run. Copy results into DEVELOPMENT_LOG and BUGS.
 2. **Deferred minor findings** from Audrey (listed in AUDREY_REPORTS.md):
