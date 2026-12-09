@@ -1,0 +1,26 @@
+# Minimal Roblox std for Selene (generate-roblox-std cannot reach its API dump from the cloud container).
+base: luau
+name: roblox_min
+globals:
+  game: {any: true}
+  workspace: {any: true}
+  script: {any: true}
+  plugin: {any: true}
+  Vector3: {any: true}
+  Vector2: {any: true}
+  CFrame: {any: true}
+  Instance: {any: true}
+  Enum: {any: true}
+  task: {any: true}
+  Color3: {any: true}
+  UDim: {any: true}
+  UDim2: {any: true}
+  RaycastParams: {any: true}
+  OverlapParams: {any: true}
+  TweenInfo: {any: true}
+  NumberRange: {any: true}
+  ColorSequence: {any: true}
+  NumberSequence: {any: true}
+  PhysicalProperties: {any: true}
+  tick: {any: true}
+  time: {any: true}
