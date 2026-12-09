@@ -166,3 +166,19 @@ research rows 9/10, rescue window vs Drowner 0.9 s in High Water. These are in B
 - Loot values (Scrap 5, Gold 20, Gems 60, Artifact 200) are placeholders ⚑ Kai.
 - Rulings made while building are listed in the commit history and Kai's summary.
 
+
+### 2026-12-09: Kai's first Salvage test (Studio)
+Kai reported (Tested in Studio, PC):
+- "basically impossible to pick anything up";
+- arms "can't reach very far";
+- "sometimes it just spins the item around";
+- being moved to "a different map with some shelves".
+
+Causes and fixes:
+- Pickup range was 3.2 studs from the shoulder, which is almost at your feet, and there was no target feedback.
+  The new `Movement.grabRange` is 6 (the server allows 7). The item you'd grab is now outlined, with an "E: grab" hint.
+  This replaces the plan's 3.2 constraint at Kai's request.
+- Held items were welded to the hand ball, which rolls. They are now welded to the upright body, in front on the
+  holding side, or centred when held with both hands.
+- The other map is The Depot: the run starts 20 s after joining. A "Salvage run starting!" toast now shows first.
+- Not yet re-tested in Studio. `tools/check.sh` → 114 passed.

@@ -2,6 +2,7 @@
 -- Pure loot-item rules (ARCH §6): who holds what, reach checks, co-carry, and whether the item's
 -- recent movement was physically possible (anti-teleport). The server is the only caller.
 local Vec = if script then require(script.Parent.Parent.Util.Vec) else require("../Util/Vec")
+local Movement = if script then require(script.Parent.Parent.Config.Movement) else require("../Config/Movement")
 local MovementGuardCore = if script then require(script.Parent.MovementGuardCore) else require("./MovementGuardCore")
 
 export type Item = {
@@ -20,9 +21,9 @@ export type Item = {
 	releasedAt: number?,
 }
 
-local GRAB_RANGE = 3.2 -- Movement.reach 2.2 + 1.0 leeway, shoulder to item surface
+local GRAB_RANGE = Movement.grabRange + 1 -- shoulder to item surface, +1 leeway for lag
 local KEEP = 2 -- seconds of samples kept
-local OWNER_LEASH = GRAB_RANGE + 1 -- owner's hand drives the item: it must stay close
+local OWNER_LEASH = 4 -- carried items sit in front of the owner: they must stay close
 local COHOLDER_LEASH = 8 -- the other holder is a different client: allow for lag
 local SETTLED_VY = 2 -- studs/s: slower than this vertically counts as resting (a safe respawn spot)
 local THROW_SPEED, THROW_UP = 35, 18

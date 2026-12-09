@@ -1,6 +1,8 @@
 local Vec = require("../src/ReplicatedStorage/Shared/Util/Vec")
 local Item = require("../src/ReplicatedStorage/Shared/Core/ItemCore")
 local Loot = require("../src/ReplicatedStorage/Shared/Config/Loot")
+local Movement = require("../src/ReplicatedStorage/Shared/Config/Movement")
+local SERVER_RANGE = Movement.grabRange + 1
 local Expect = require("./helpers/Expect")
 
 local CAPS = { maxSpeed = 45, terminal = 100 }
@@ -20,14 +22,15 @@ end
 return function(t)
 	t.test("grab_in_reach_ok", function()
 		local it = scrap()
-		local ok = Item.tryGrab(it, 1, at(it, 3.0), "A", 0)
+		Expect.gte(Movement.grabRange, 6) -- Kai: arms must reach farther for loot
+		local ok = Item.tryGrab(it, 1, at(it, SERVER_RANGE - 0.1), "A", 0)
 		Expect.truthy(ok, "grab ok")
 		Expect.truthy(it.state == "Held" and it.owner == 1 and it.holders.A == 1, "held by 1")
 	end)
 
 	t.test("grab_out_of_reach_rejected", function()
 		local it = scrap()
-		local ok, why = Item.tryGrab(it, 1, at(it, 3.3), "A", 0)
+		local ok, why = Item.tryGrab(it, 1, at(it, SERVER_RANGE + 0.1), "A", 0)
 		Expect.truthy(not ok and why == "reach", tostring(why))
 	end)
 

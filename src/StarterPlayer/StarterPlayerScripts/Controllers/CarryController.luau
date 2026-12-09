@@ -3,6 +3,8 @@
 -- Use (E / X / Use button): grab the nearest item in reach that you are looking at, with a free hand
 -- (both free hands for heavy items). Drop (Q / B / Drop button): tap to drop, hold to throw.
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
@@ -13,7 +15,8 @@ local TouchControls = require(script.Parent.TouchControls)
 
 local CarryController = {}
 
-local GRAB_RANGE = 3.0 -- a little under the server's 3.2 so lag doesn't cause rejections
+local GRAB_RANGE = Movement.grabRange -- the server allows +1 for lag
+local AIM_COS = 0.8 -- the item must be within ~37° of where you look
 
 local player = Players.LocalPlayer
 local wasDropping, wasThrow = false, false
@@ -33,12 +36,15 @@ local function freeSides(): { string }
 	return sides
 end
 
-local function bestItem(root: BasePart, look: Vector3): BasePart?
+-- The loot item in reach that is closest to the centre of your view.
+local function bestItem(root: BasePart, camera: Camera): BasePart?
 	local folder = workspace:FindFirstChild("SalvageItems")
 	if not folder then
 		return nil
 	end
-	local best, bestScore = nil, math.huge
+	local eye = camera.CFrame.Position
+	local look = camera.CFrame.LookVector
+	local best, bestCos = nil, AIM_COS
 	for _, p in folder:GetChildren() do
 		if p:IsA("BasePart") and p:GetAttribute("ItemId") then
 			local radius = (p:GetAttribute("Radius") :: number?) or 0.6
@@ -46,13 +52,10 @@ local function bestItem(root: BasePart, look: Vector3): BasePart?
 				(p.Position - shoulder(root, "L")).Magnitude,
 				(p.Position - shoulder(root, "R")).Magnitude
 			) - radius
-			local dir = p.Position - root.Position
-			local facing = if dir.Magnitude > 1e-3 then look:Dot(dir.Unit) else 1
-			if near <= GRAB_RANGE and facing > 0.2 then
-				local score = near - facing * 2
-				if score < bestScore then
-					best, bestScore = p, score
-				end
+			local dir = p.Position - eye
+			local cos = if dir.Magnitude > 1e-3 then look:Dot(dir.Unit) else 1
+			if near <= GRAB_RANGE and cos > bestCos then
+				best, bestCos = p, cos
 			end
 		end
 	end
@@ -66,7 +69,7 @@ local function tryGrab()
 	if not root or not camera then
 		return
 	end
-	local item = bestItem(root, camera.CFrame.LookVector)
+	local item = bestItem(root, camera)
 	local sides = freeSides()
 	if not item or #sides == 0 then
 		return
@@ -104,7 +107,48 @@ local function updateDropButton()
 	end
 end
 
+-- Show which item Use would grab: an outline plus a hint.
+local highlight = Instance.new("Highlight")
+highlight.FillTransparency = 0.6
+highlight.OutlineColor = Color3.fromRGB(255, 214, 80)
+highlight.FillColor = Color3.fromRGB(255, 214, 80)
+local hintGui = Instance.new("BillboardGui")
+hintGui.Size = UDim2.fromOffset(140, 36)
+hintGui.StudsOffset = Vector3.new(0, 1.8, 0)
+hintGui.AlwaysOnTop = true
+local hint = Instance.new("TextLabel")
+hint.Size = UDim2.fromScale(1, 1)
+hint.BackgroundColor3 = Color3.fromRGB(255, 250, 240)
+hint.BackgroundTransparency = 0.15
+hint.TextColor3 = Color3.fromRGB(43, 29, 22)
+hint.Font = Enum.Font.FredokaOne
+hint.TextScaled = true
+hint.Parent = hintGui
+Instance.new("UICorner", hint).CornerRadius = UDim.new(0, 8)
+
+local function updateTarget()
+	local char = player.Character
+	local root = char and char.PrimaryPart
+	local camera = workspace.CurrentCamera
+	local item = if root and camera and #freeSides() > 0 then bestItem(root, camera) else nil
+	if item then
+		highlight.Adornee = item
+		highlight.Parent = item
+		hintGui.Adornee = item
+		hintGui.Parent = player:FindFirstChild("PlayerGui")
+		local key = if UserInputService.TouchEnabled
+			then "Use"
+			elseif UserInputService.GamepadEnabled then "X"
+			else "E"
+		hint.Text = key .. ": grab " .. item.Name
+	else
+		highlight.Parent = nil
+		hintGui.Parent = nil
+	end
+end
+
 function CarryController.init()
+	RunService.RenderStepped:Connect(updateTarget)
 	table.insert(InputController.listeners, onSnap)
 	player:GetAttributeChangedSignal("HeldL"):Connect(updateDropButton)
 	player:GetAttributeChangedSignal("HeldR"):Connect(updateDropButton)

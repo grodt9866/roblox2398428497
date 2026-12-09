@@ -70,12 +70,6 @@ local function rootOf(player: Player): BasePart?
 	return r
 end
 
-local function handOf(player: Player, side: string): BasePart?
-	local c = player.Character
-	local h = c and c:FindFirstChild("Hand" .. side)
-	return if h and h:IsA("BasePart") then h else nil
-end
-
 local function shoulderOf(player: Player, side: string): Vector3?
 	local root = rootOf(player)
 	if not root then
@@ -117,13 +111,19 @@ local function attach(e: Entry)
 				side = s
 			end
 		end
-		local hand = side and handOf(owner, side)
-		if hand then
+		local root = side and rootOf(owner)
+		if root then
+			-- Held steady in front of the body on the holding side (the hand ball rolls, the root stays upright).
+			-- Heavy items held with both hands sit in the middle.
+			local both = heldBy[owner].L == e.item.id and heldBy[owner].R == e.item.id
+			local x = if both or e.item.hands >= 2 then 0 elseif side == "L" then -0.8 else 0.8
 			e.part.Massless = true
 			e.part.CanCollide = false
-			e.part.CFrame = hand.CFrame * CFrame.new(0, 0, -(e.item.radius + Movement.handRadius))
+			e.part.AssemblyLinearVelocity = Vector3.zero
+			e.part.AssemblyAngularVelocity = Vector3.zero
+			e.part.CFrame = root.CFrame * CFrame.new(x, 0.3, -(Movement.bodyRadius + e.item.radius + 0.3))
 			local w = Instance.new("WeldConstraint")
-			w.Part0, w.Part1 = hand, e.part
+			w.Part0, w.Part1 = root, e.part
 			w.Parent = e.part
 			e.weld = w
 			e.part:SetNetworkOwner(owner)
@@ -168,7 +168,7 @@ local function onGrab(player: Player, id: any, side: any)
 	local handle = if e.item.holders.A == nil then "A" else "B"
 	local ok = ItemCore.tryGrab(e.item, player.UserId, shoulder, handle, os.clock())
 	-- tryGrab measures from the item's last sample; re-check against the live part position
-	if ok and (e.part.Position - shoulder).Magnitude - e.item.radius > 3.2 then
+	if ok and (e.part.Position - shoulder).Magnitude - e.item.radius > Movement.grabRange + 1 then
 		ItemCore.release(e.item, player.UserId, os.clock())
 		ok = false
 	end

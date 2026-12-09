@@ -97,6 +97,8 @@ local function playOnce()
 		table.insert(spots, CFrame.new(ORIGIN + p))
 	end
 	CharacterService.spawnAt = spots
+	Remotes.get("Toast"):FireAllClients("Salvage run starting! Grab loot (E) and throw it in the Recycler.")
+	task.wait(1)
 	respawnAll()
 
 	while r.phase ~= "Results" do
