@@ -27,16 +27,43 @@ into DEVELOPMENT_LOG.md and BUGS.md. A short screen recording is the best eviden
 - Voice loudness: in solo Studio playtests, `AudioDeviceInput.Active` may need to be set manually,
   and there are DevForum reports of `RmsLevel` stuck at 0. Test with a real voice-enabled account.
 
-## Controls checklist (Phase 2; one row per platform: VR, PC, Gamepad, Phone, Tablet)
+## Controls checklist (one row per platform: PC, Gamepad, Phone, Tablet. No VR in v1)
 - [ ] Camera turns while a hand is planted
 - [ ] Plant left / plant right (or Hand toggle) works on a wall, floor and ledge
 - [ ] Pull, push and swing while planted
 - [ ] Jump and fling while planted go in the expected direction
 - [ ] Assisted run with nothing planted
-- [ ] Use picks up a box. Drop, and throw (hold), work.
-- [ ] Use interacts with a door/switch when one is targeted, in preference to picking up
+- [ ] (Phase 3) Use picks up a box. Drop, and throw (hold), work.
+- [ ] (Phase 3) Use interacts with a door/switch when one is targeted, in preference to picking up
 - [ ] No action needs three simultaneous touches (phone/tablet)
 - [ ] Buttons are reachable with thumbs and labels are readable (phone/tablet)
-- [ ] VR comfort: vignette, snap/smooth turn and seated mode each work
 
 Per-phase checklists are added here as each phase is built.
+
+## Phase 2 movement checklist
+Open `build/Simian.rbxl` (or `rojo serve`) and press Play. You spawn on the yellow pad in the gym.
+Mark each cell Pass / Fail / Not tested. Phone = a real phone or Studio's device emulator.
+
+| Gym element (sign) | What to try | PC | Gamepad | Phone |
+|---|---|---|---|---|
+| Spawn | Monkey appears, camera is first person, name tag shows, nothing falls apart | | | |
+| Steps (1-stud rises) | Assisted run up them; plant hands on the edges and push up | | | |
+| Ramp 20° | Run up and down without sliding back or bouncing | | | |
+| Climb wall (12 tall) | Plant high, pull down, alternate hands, reach the top | | | |
+| Ledge (3 studs) | Grab the top edge and pull up onto it | | | |
+| Fling gap 8 / 14 / 20 | Pull and release (or jump while planted) to clear each gap | | | |
+| Slippery panel | Hands slide when pushing; still possible to cross | | | |
+| Low tunnel (2.5 tall) | Fit through without getting stuck | | | |
+| Pole chain | Grab pole to pole without touching the floor; feels fast | | | |
+| Loose boxes | Bump them around; they don't launch you | | | |
+| Jump | Space / A / Jump button; also right after running off an edge | | | |
+| Camera | Turns freely while a hand is planted; never moves when only planting | | | |
+
+| Multiplayer (Studio: Test → Clients and Servers, 2 players) | Result |
+|---|---|
+| Each player sees the other's arms move smoothly | |
+| No rubber-banding for the moving player | |
+| Movement guard: flinging at max speed and long falls never snap you back (watch Output for `[MovementGuard]`) | |
+
+Tuning: in Studio press **F2**. Use −/+ to change reach, max fling, chain speed, run speed, jump and gravity.
+The values are printed in Output; paste the line into your report and Claude updates `Config/Movement.luau`.

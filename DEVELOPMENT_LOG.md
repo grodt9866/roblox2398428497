@@ -91,3 +91,30 @@ research rows 9/10, rescue window vs Drowner 0.9 s in High Water. These are in B
   (e.g. reset) respawns after 3 s at the SpawnPad; nothing falls apart on spawn.
 - Selene: `selene generate-roblox-std` cannot reach its API dump from the cloud container (TLS), so
   `roblox_min.yml` (Luau std + the Roblox globals we use) is checked in instead.
+
+## 2026-12-09: Phase 2 spike (b): Server Authority (paper evaluation)
+- What it is: `Workspace.AuthorityMode = Server`, where the server simulates physics and the client predicts and
+  rolls back. Prerequisites (DevForum, search-verified only): StreamingEnabled, fixed-rate simulation, the Input
+  Action System, and next-gen replication. The DevForum post warns about physics jitter.
+- Fit with our design: LocomotionCore is already pure, deterministic per step, and driven by a small input
+  snapshot (hand intents, jump, aim). That is the shape prediction/rollback needs. The cost is porting input to
+  the Input Action System and running the core on the server for every player at a fixed rate.
+- Recommendation: **ship Phase 2–3 on client-owned physics with the MovementGuard** (built, unit-tested). Revisit
+  Server Authority in Phase 7 (hardening), when Hunt/High Water make cheating matter more, with a Studio
+  prototype first. **⚑ Kai decides.**
+
+## 2026-12-09: Phase 2 spike (c): voice loudness: deferred
+- Voice-as-noise is not needed for movement, and Kai's priorities (fast movement, maps, no VR) moved it later.
+  Deferred to the Salvage noise work (Phase 4).
+
+## 2026-12-09: Phase 2 built (movement prototype)
+- Pure Luau core: LocomotionCore (arm locomotion), AssistDriver (auto knuckle-run), SwingDriver (aim, plant,
+  pull, push, swing), MovementGuardCore (server checks). Roblox side: MonkeyRig, CharacterService,
+  MovementGuardService, GymBuilder, client controllers (input, camera, touch, locomotion, arm IK), Studio
+  tuning panel (F2).
+- Rulings made during the build are listed in the Phase 2 summary to Kai (hand slide and grip skin for climbing,
+  assist speed compensation, swing forward-along-camera, root named HumanoidRootPart).
+- **Verification:** `tools/check.sh` → StyLua clean, Selene 0 errors / 0 warnings, Lune `31 passed, 0 failed`.
+  `tools/build.sh` → `build/Simian.rbxl` built (27,119 bytes). Levels: pure core = Unit-tested (Lune);
+  Roblox-side code = Implemented · Lint clean · Builds with Rojo. **Not tested: needs Studio on Kai's machine**
+  (feel, controls on each platform, multiplayer arms, guard false positives).

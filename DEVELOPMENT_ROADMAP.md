@@ -6,7 +6,7 @@ Verification levels as defined in CLAUDE.md.
 | Phase | Status |
 |---|---|
 | 1 Research & planning | **Done**: Audrey 7.0 (approved with conditions), Kai approved 2026-12-09 |
-| 2 Character & movement prototype | **Next**: planning |
+| 2 Character & movement prototype | **Built**: awaiting Audrey + Kai's Studio test |
 | 3 First playable facility (vertical slice + art milestone) | Not started |
 | 4 Salvage expansion | Not started |
 | 5 Hunt | Not started |
