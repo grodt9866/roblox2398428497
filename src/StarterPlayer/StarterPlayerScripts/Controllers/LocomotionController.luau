@@ -1,0 +1,164 @@
+--!strict
+-- Runs the pure movement core on the client every physics step and applies the result to
+-- the local character: Root velocity toward the stepped position, AlignPosition targets for hands.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage.Shared
+local Movement = require(Shared.Config.Movement)
+local LocomotionCore = require(Shared.Core.LocomotionCore)
+local AssistDriver = require(Shared.Core.AssistDriver)
+local SwingDriver = require(Shared.Core.SwingDriver)
+local RobloxWorld = require(Shared.Adapters.RobloxWorld)
+local InputController = require(script.Parent.InputController)
+local CameraController = require(script.Parent.CameraController)
+
+local LocomotionController = {}
+
+type Rig = {
+	model: Model,
+	root: BasePart,
+	handL: BasePart,
+	handR: BasePart,
+	orient: AlignOrientation,
+	state: LocomotionCore.State,
+	assist: AssistDriver.AssistState,
+	swing: SwingDriver.SwingState,
+}
+
+local rig: Rig? = nil
+local world = RobloxWorld.new({})
+local EYE = Vector3.new(0, 0.85, 0)
+
+local function characterList(): { Instance }
+	local list = {}
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(list, p.Character)
+		end
+	end
+	return list
+end
+
+local function setup(model: Model)
+	local root = model:WaitForChild("HumanoidRootPart") :: BasePart
+	local humanoid = model:WaitForChild("Humanoid") :: Humanoid
+	humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+	humanoid.AutoRotate = false
+	root.CustomPhysicalProperties = PhysicalProperties.new(1, 0, 0, 100, 100) -- no friction: the core moves us
+
+	-- Cancel Roblox gravity on the root: the core applies its own.
+	local att = Instance.new("Attachment")
+	att.Name = "CoreAttachment"
+	att.Parent = root
+	local antiGravity = Instance.new("VectorForce")
+	antiGravity.Attachment0 = att
+	antiGravity.RelativeTo = Enum.ActuatorRelativeTo.World
+	antiGravity.ApplyAtCenterOfMass = true
+	antiGravity.Force = Vector3.new(0, root.AssemblyMass * workspace.Gravity, 0)
+	antiGravity.Parent = root
+	local orient = Instance.new("AlignOrientation")
+	orient.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	orient.Attachment0 = att
+	orient.RigidityEnabled = true
+	orient.Parent = root
+
+	rig = {
+		model = model,
+		root = root,
+		handL = model:WaitForChild("HandL") :: BasePart,
+		handR = model:WaitForChild("HandR") :: BasePart,
+		orient = orient,
+		state = LocomotionCore.new(root.Position),
+		assist = AssistDriver.new(),
+		swing = SwingDriver.new(),
+	}
+	world.setIgnore(characterList())
+end
+
+local function updatePlant(r: Rig, side: "L" | "R", want: boolean, aimFrom: Vector3, aim: Vector3)
+	local active = r.swing[side].active
+	if want and not active then
+		SwingDriver.plant(r.swing, side, r.state, aimFrom, aim, world, Movement) -- retried each frame while held
+	elseif not want and active then
+		SwingDriver.release(r.swing, side)
+	end
+end
+
+local function onStep(dt: number)
+	local r = rig
+	if not r or not r.model.Parent then
+		return
+	end
+	local camera = workspace.CurrentCamera
+	local snap = InputController.read(camera)
+	local look = CameraController.lookVector()
+	local s = r.state
+	s.root = r.root.Position -- accept what Roblox physics did (pushed by boxes, etc.)
+	local aimFrom = s.root + EYE
+
+	local wantL, wantR = snap.plantL, snap.plantR
+	if snap.handToggle and not wantL and not wantR then
+		-- phone Hand toggle: keep whichever hand is already planted, else pick the side you're looking toward
+		if r.swing.L.active then
+			wantL = true
+		elseif r.swing.R.active then
+			wantR = true
+		else
+			local right = camera.CFrame.RightVector
+			if look:Dot(right) >= 0 then
+				wantR = true
+			else
+				wantL = true
+			end
+		end
+	end
+	local jump = snap.jump
+	if jump and (r.swing.L.active or r.swing.R.active) then
+		-- Jump while planted = let go and fling along the camera (GDD §3).
+		wantL, wantR = false, false
+	end
+	updatePlant(r, "L", wantL, aimFrom, look)
+	updatePlant(r, "R", wantR, aimFrom, look)
+
+	local left, right
+	if r.swing.L.active or r.swing.R.active then
+		left, right = SwingDriver.intents(r.swing, s, snap.stick, look, dt, Movement)
+	else
+		left, right = AssistDriver.intents(r.assist, s, snap.move, dt, Movement)
+	end
+	local before = s.root
+	LocomotionCore.step(s, { left = left, right = right, jump = jump, aim = look }, world, dt, Movement)
+
+	if dt > 0 then
+		r.root.AssemblyLinearVelocity = (s.root - before) / dt
+	end
+	local yaw = math.atan2(-look.X, -look.Z)
+	r.orient.CFrame = CFrame.Angles(0, yaw, 0)
+	local driveL = r.handL:FindFirstChild("Drive") :: AlignPosition
+	local driveR = r.handR:FindFirstChild("Drive") :: AlignPosition
+	driveL.Position = s.left.pos
+	driveR.Position = s.right.pos
+end
+
+function LocomotionController.init()
+	local player = Players.LocalPlayer
+	player.CharacterAdded:Connect(setup)
+	if player.Character then
+		task.spawn(setup, player.Character)
+	end
+	Players.PlayerAdded:Connect(function(p)
+		p.CharacterAdded:Connect(function()
+			world.setIgnore(characterList())
+		end)
+	end)
+	for _, p in Players:GetPlayers() do
+		p.CharacterAdded:Connect(function()
+			world.setIgnore(characterList())
+		end)
+	end
+	RunService.PreSimulation:Connect(onStep)
+end
+
+return LocomotionController

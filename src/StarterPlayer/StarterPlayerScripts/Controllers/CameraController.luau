@@ -1,0 +1,92 @@
+--!strict
+-- First-person camera by default (close third person as a setting). Driven only by the mouse,
+-- the right stick, or a touch drag that is not the joystick or a button: never by hand control.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local TouchControls = require(script.Parent.TouchControls)
+
+local CameraController = {
+	thirdPerson = false,
+	yaw = 0,
+	pitch = 0,
+}
+
+local MOUSE_SENS = 0.0035
+local PAD_SENS = 3.2 -- rad/s at full stick
+local TOUCH_SENS = 0.006
+local EYE = Vector3.new(0, 0.85, 0) -- eye height above the root centre
+local THIRD_BACK = 7
+
+local HEAD_PARTS =
+	{ "Head", "Mask", "Muzzle", "EarL", "EarR", "EyeL", "EyeR", "PupilL", "PupilR", "Body", "Belly" }
+
+local function setLocalHidden(character: Model, hidden: boolean)
+	for _, name in HEAD_PARTS do
+		local p = character:FindFirstChild(name, true)
+		if p and p:IsA("BasePart") then
+			p.LocalTransparencyModifier = if hidden then 1 else 0
+		end
+	end
+end
+
+function CameraController.lookVector(): Vector3
+	return CFrame.fromEulerAnglesYXZ(CameraController.pitch, CameraController.yaw, 0).LookVector
+end
+
+function CameraController.init()
+	local camera = workspace.CurrentCamera
+	camera.CameraType = Enum.CameraType.Scriptable
+	local dragTouch: InputObject? = nil
+
+	UserInputService.InputChanged:Connect(function(input, processed)
+		if input.UserInputType == Enum.UserInputType.MouseMovement then
+			CameraController.yaw -= input.Delta.X * MOUSE_SENS
+			CameraController.pitch -= input.Delta.Y * MOUSE_SENS
+		elseif input == dragTouch and not processed then
+			CameraController.yaw -= input.Delta.X * TOUCH_SENS
+			CameraController.pitch -= input.Delta.Y * TOUCH_SENS
+		end
+	end)
+	UserInputService.TouchStarted:Connect(function(input, processed)
+		if not processed and dragTouch == nil and not TouchControls.isStickTouch(input) then
+			dragTouch = input
+		end
+	end)
+	UserInputService.TouchEnded:Connect(function(input)
+		if input == dragTouch then
+			dragTouch = nil
+		end
+	end)
+
+	RunService:BindToRenderStep("SimianCamera", Enum.RenderPriority.Camera.Value, function(dt)
+		if not TouchControls.enabled then
+			UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+		end
+		for _, state in UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1) do
+			if state.KeyCode == Enum.KeyCode.Thumbstick2 and state.Position.Magnitude > 0.15 then
+				CameraController.yaw -= state.Position.X * PAD_SENS * dt
+				CameraController.pitch += state.Position.Y * PAD_SENS * dt
+			end
+		end
+		CameraController.pitch = math.clamp(CameraController.pitch, -1.45, 1.45)
+
+		local character = Players.LocalPlayer.Character
+		local root = character and character.PrimaryPart
+		if not root then
+			return
+		end
+		local rot = CFrame.fromEulerAnglesYXZ(CameraController.pitch, CameraController.yaw, 0)
+		local eye = root.Position + EYE
+		if CameraController.thirdPerson then
+			camera.CFrame = rot + eye - rot.LookVector * THIRD_BACK + Vector3.new(0, 1, 0)
+			setLocalHidden(character :: Model, false)
+		else
+			camera.CFrame = rot + eye
+			setLocalHidden(character :: Model, true)
+		end
+	end)
+end
+
+return CameraController
