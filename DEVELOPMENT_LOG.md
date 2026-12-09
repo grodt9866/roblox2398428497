@@ -155,3 +155,14 @@ research rows 9/10, rescue window vs Drowner 0.9 s in High Water. These are in B
   `maxWallJumps = 3` wall jumps per air time, refilled by landing or grabbing with a hand. Tests: `wall_jumps_run_out`,
   `landing_resets_wall`. `tools/check.sh` → 76 passed; builds. Unit-tested (Lune); not tested in Studio.
 - `tools/check.sh` → 72 passed. Not yet re-tested in Studio.
+
+### 2026-12-09: Phase 3a built (Salvage loop), branch `phase3a-salvage`
+- Kai chose Native execution for the Phase 3a plan.
+- Pure core, Unit-tested (Lune): MapConfigSchema + Depot/Loot/Mutators data, RoundSetup, MovementScale, ItemCore
+  (with `MovementGuardCore.stepOk` shared), RecyclerCore, PlayerDataStub, RunState, TokenBucket.
+- Roblox side, Implemented · Lint clean · Builds (not tested in Studio): DepotBuilder, ItemService, RecyclerService,
+  SalvageService, CarryController, SalvageHud, remotes GrabItem/ReleaseItem/VoteExtract/RunState/Toast.
+- `tools/check.sh` → 111 passed, 0 failed; StyLua and Selene clean. `tools/build.sh` builds.
+- Loot values (Scrap 5, Gold 20, Gems 60, Artifact 200) are placeholders ⚑ Kai.
+- Rulings made while building are listed in the commit history and Kai's summary.
+

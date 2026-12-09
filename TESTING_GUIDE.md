@@ -67,3 +67,22 @@ Mark each cell Pass / Fail / Not tested. Phone = a real phone or Studio's device
 
 Tuning: in Studio press **F2**. Use −/+ to change reach, max fling, chain speed, run speed, jump and gravity.
 The values are printed in Output; paste the line into your report and Claude updates `Config/Movement.luau`.
+
+## Phase 3a Salvage checklist
+A run starts 20 s after you join (timer at the top). You spawn in **The Depot**. Grab loot with **Use** (E / X / Use
+button), drop with **Drop** (tap Q / B / Drop button), throw by **holding** Drop. Recycle loot in the glass **Recycler**
+box near the spawn. Vote to extract on the green **Hub** pad (V / Y / Vote button). Write OK, or what went wrong.
+
+| Check | PC | Gamepad | Phone |
+|---|---|---|---|
+| Grab a small item with one hand, carry it, drop it | | | |
+| Heavy purple Artifact: grab with both hands; with one hand you move slower | | | |
+| Co-carry an Artifact with 2 players (one on each knob), recycle it: each gets half | | | |
+| Throw an item into the Recycler from close by: bananas go up, toast shows | | | |
+| Throw from far away (more than ~12 studs): it must be spat back out | | | |
+| Knock an item off the map: it comes back where it was | | | |
+| Everyone on the hub + everyone votes: the run ends early | | | |
+| Turbo round (timer shows [Turbo]): everything faster, no snap-backs | | | |
+| Double Loot round (timer shows [DoubleLoot]): about twice the loot | | | |
+
+Mutators are random (0 or 1 per run); keep playing runs to see both.
