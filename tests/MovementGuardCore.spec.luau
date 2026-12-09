@@ -38,16 +38,16 @@ return function(t)
 
 	t.test("long_fall_ok", function()
 		local g = Guard.new()
-		local t, pos, vy = 0, Vec.new(0, 200, 0), 0
-		Guard.sample(g, t, pos, CAPS)
+		local now, pos, vy = 0, Vec.new(0, 200, 0), 0
+		Guard.sample(g, now, pos, CAPS)
 		local bad = 0
 		while pos.Y > 0 do
 			for _ = 1, 6 do -- 60 Hz physics between 10 Hz samples
 				vy = math.max(vy - 120 / 60, -100)
 				pos += Vec.new(0, vy / 60, 0)
 			end
-			t += 0.1
-			if not Guard.sample(g, t, pos, CAPS).ok then
+			now += 0.1
+			if not Guard.sample(g, now, pos, CAPS).ok then
 				bad += 1
 			end
 		end
