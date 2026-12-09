@@ -272,6 +272,43 @@ local function suite(t)
 		Expect.truthy(secondJumpFires(noCooldown), "the test can see a second jump when there is no cooldown")
 	end)
 
+	t.test("wall_jumps_run_out", function()
+		local w = world({ { min = Vec.new(1, 0, -5), max = Vec.new(1.5, 40, 5) } })
+		local s = Core.new(Vec.new(1 - Movement.bodyRadius - 0.05, 20, 0))
+		s.coyote = 0
+		s.wallJumps = Movement.maxWallJumps
+		for i = 1, Movement.maxWallJumps + 1 do
+			s.wallTimer = 0
+			s.root = Vec.new(1 - Movement.bodyRadius - 0.05, 20, 0)
+			s.vel = Vec.new(0, -5, 0)
+			Core.step(s, input(nil, nil, true), w, DT, Movement)
+			if i <= Movement.maxWallJumps then
+				Expect.gte(s.vel.Y, 10)
+			else
+				Expect.lte(s.vel.Y, 0) -- out of wall jumps until you land or grab
+			end
+		end
+	end)
+
+	t.test("landing_resets_wall", function()
+		local w = world({ { min = Vec.new(1, 0, -5), max = Vec.new(1.5, 20, 5) } })
+		local s = Core.new(Vec.new(1 - Movement.bodyRadius - 0.05, 10, 0))
+		Core.step(s, input(nil, nil, true), w, DT, Movement)
+		for _ = 1, 120 do -- fall back to the floor and stand
+			Core.step(s, input(), w, DT, Movement)
+		end
+		s.wallJumps = 0 -- pretend they were used up; landing above should refill
+		for _ = 1, 5 do
+			Core.step(s, input(), w, DT, Movement)
+		end
+		s.root = Vec.new(1 - Movement.bodyRadius - 0.05, 10, 0)
+		s.vel = Vec.new(0, -5, 0)
+		s.coyote = 0
+		s.wallTimer = 0
+		Core.step(s, input(nil, nil, true), w, DT, Movement)
+		Expect.gte(s.vel.Y, 10)
+	end)
+
 	t.test("jump_while_swinging_keeps_fling", function()
 		local function release(jump)
 			local s = Core.new(Vec.new(0, 20, 0))

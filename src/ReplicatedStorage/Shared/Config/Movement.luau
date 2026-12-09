@@ -29,6 +29,7 @@ local Movement = {
 	wallJumpSpeed = 30,
 	wallJumpPush = 0.9, -- how much of a wall jump pushes away from the wall (vs up)
 	wallJumpCooldown = 0.25,
+	maxWallJumps = 3, -- wall jumps per air time; refilled by landing or grabbing (Kai chose option a)
 	terminalFall = 100, -- studs/s, matches the server guard's terminal
 	historyFrames = 6,
 	maxStepDt = 1 / 60,

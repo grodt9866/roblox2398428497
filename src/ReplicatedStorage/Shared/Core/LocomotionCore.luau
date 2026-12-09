@@ -22,6 +22,7 @@ export type State = {
 	grounded: boolean,
 	groundSlippery: boolean,
 	wallTimer: number, -- wall-jump cooldown left
+	wallJumps: number, -- wall jumps left before you must land or grab
 	noGrab: number, -- after a jump, hands can't grab for this long
 }
 
@@ -66,6 +67,7 @@ function LocomotionCore.new(root: Vector3): State
 		grounded = false,
 		groundSlippery = false,
 		wallTimer = 0,
+		wallJumps = math.huge, -- refilled from cfg on first ground/grab
 		noGrab = 0,
 	}
 end
@@ -162,6 +164,7 @@ local function substep(s: State, input: Input, world: World, h: number, cfg: any
 	end
 
 	if count > 0 then
+		s.wallJumps = cfg.maxWallJumps
 		local old = s.root
 		local move = total / count
 		if icy then
@@ -220,6 +223,7 @@ local function substep(s: State, input: Input, world: World, h: number, cfg: any
 		end
 	end
 	if s.grounded then
+		s.wallJumps = cfg.maxWallJumps
 		-- Ground friction: sliding on the floor with no hand planted slows to a stop.
 		local flat = Vec.new(s.vel.X, 0, s.vel.Z)
 		local speed = flat.Magnitude
@@ -258,6 +262,7 @@ function LocomotionCore.tryWallJump(s: State, aim: Vector3, world: World, cfg: a
 				end
 				s.vel = Vec.new(flat.X, v.Y, flat.Z)
 				s.wallTimer = cfg.wallJumpCooldown
+				s.wallJumps = math.min(s.wallJumps, cfg.maxWallJumps) - 1
 				return true
 			end
 		end
@@ -312,7 +317,7 @@ function LocomotionCore.step(s: State, input: Input, world: World, dt: number, c
 		s.grounded = false
 	end
 	s.wallTimer = math.max(0, s.wallTimer - dt)
-	if input.jump and s.coyote <= 0 and not anyPlanted and s.wallTimer <= 0 then
+	if input.jump and s.coyote <= 0 and not anyPlanted and s.wallTimer <= 0 and s.wallJumps > 0 then
 		LocomotionCore.tryWallJump(s, input.aim, world, cfg)
 	end
 	for _ = 1, n do

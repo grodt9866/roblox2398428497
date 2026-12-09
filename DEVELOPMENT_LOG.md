@@ -151,6 +151,7 @@ research rows 9/10, rescue window vs Drowner 0.9 s in High Water. These are in B
   never worse than just letting go; running jumps are unchanged. Test: `jump_while_swinging_keeps_fling`.
 - Fix 2: the wall-jump cooldown test passed even with no cooldown. Rewritten to check both ways (blocked with
   the cooldown, fires without it). Test: `wall_jump_cooldown`.
-- Open, **⚑ Kai decides**: unlimited wall-jump climbing between two close walls (Audrey fix 3). Options: a
-  wall-jump budget per jump that refills on landing; no jumping off the same wall twice in a row; or keep it.
+- **Kai decided (2026-12-09): option (a).** Kai first answered "b" (no same wall twice), then changed it to "a": up to
+  `maxWallJumps = 3` wall jumps per air time, refilled by landing or grabbing with a hand. Tests: `wall_jumps_run_out`,
+  `landing_resets_wall`. `tools/check.sh` → 76 passed; builds. Unit-tested (Lune); not tested in Studio.
 - `tools/check.sh` → 72 passed. Not yet re-tested in Studio.
