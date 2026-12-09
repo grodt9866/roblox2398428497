@@ -127,3 +127,12 @@ research rows 9/10, rescue window vs Drowner 0.9 s in High Water. These are in B
   (`groundDecel` 90 below run speed, `groundDecelFast` 25 above); assisted-run releases don't fling (`noFling`);
   server respawns anyone below y = −40. New tests: `plant_injects_no_velocity`, `ground_friction_stops_slide`,
   `assist_stops_quickly`. `tools/check.sh` → 57 passed, 0 failed. Not yet re-tested in Studio.
+
+## 2026-12-09: Kai's second Studio test: still sliding; ice slows; wants wall jumps
+- Cause of sliding: Roblox can hold the body a hair above the floor, so the core never saw ground and never
+  applied friction. Fix: a short downward ground probe (`groundProbe` 0.15); friction raised (150 / 60).
+- Ice: now glides (`iceDecel` 4) and a hand push on ice keeps 60% (`slipperyFactor` 0.6, was 0.35).
+- New: **wall jump** (Kai: "jump off of walls … just like Gilla"). Jump in the air within 0.4 studs of a wall
+  kicks you up and away (`wallJumpSpeed` 30, cooldown 0.25 s); no free air jump without a wall.
+- Tests added: `hovering_just_above_floor_still_has_friction`, `ice_floor_glides`, `wall_jump_kicks_off_wall`,
+  `no_air_jump_without_wall`, `wall_jump_cooldown`. `tools/check.sh` → 67 passed. Not yet re-tested in Studio.

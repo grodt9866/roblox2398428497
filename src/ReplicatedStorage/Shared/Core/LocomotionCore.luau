@@ -20,6 +20,8 @@ export type State = {
 	coyote: number,
 	wasPlanted: boolean,
 	grounded: boolean,
+	groundSlippery: boolean,
+	wallTimer: number, -- wall-jump cooldown left
 }
 
 local ZERO = Vec.new(0, 0, 0)
@@ -61,6 +63,8 @@ function LocomotionCore.new(root: Vector3): State
 		coyote = 0,
 		wasPlanted = false,
 		grounded = false,
+		groundSlippery = false,
+		wallTimer = 0,
 	}
 end
 
@@ -188,6 +192,15 @@ local function substep(s: State, input: Input, world: World, h: number, cfg: any
 			s.vel -= hit.normal * into
 		end
 		s.grounded = hit.normal.Y > 0.5
+		s.groundSlippery = hit.slippery
+	end
+	if not s.grounded then
+		-- Roblox can hold the body a hair above the floor; look a little way down for it.
+		local probe = world.sphereCast(s.root, s.root + Vec.new(0, -cfg.groundProbe, 0), cfg.bodyRadius - SKIN)
+		if probe and probe.normal.Y > 0.5 then
+			s.grounded = true
+			s.groundSlippery = probe.slippery
+		end
 	end
 	if s.grounded then
 		-- Ground friction: sliding on the floor with no hand planted slows to a stop.
@@ -195,7 +208,10 @@ local function substep(s: State, input: Input, world: World, h: number, cfg: any
 		local speed = flat.Magnitude
 		if speed > 0 then
 			-- Fast skids (flings landing on the floor) bleed off gently; below run speed you stop quickly.
-			local decel = if speed > cfg.assistRunSpeed then cfg.groundDecelFast else cfg.groundDecel
+			local decel = if s.groundSlippery
+				then cfg.iceDecel
+				elseif speed > cfg.assistRunSpeed then cfg.groundDecelFast
+				else cfg.groundDecel
 			local slowed = math.max(0, speed - decel * h)
 			s.vel = Vec.new(0, s.vel.Y, 0) + flat * (slowed / speed)
 		end
@@ -205,6 +221,31 @@ local function substep(s: State, input: Input, world: World, h: number, cfg: any
 	else
 		s.coyote = math.max(0, s.coyote - h)
 	end
+end
+
+-- Jump off a wall you are next to while in the air. Returns true if it fired.
+function LocomotionCore.tryWallJump(s: State, aim: Vector3, world: World, cfg: any): boolean
+	local aimFlat = Vec.new(aim.X, 0, aim.Z)
+	aimFlat = if aimFlat.Magnitude > 1e-6 then aimFlat.Unit else ZERO
+	local dirs = { aimFlat, Vec.new(1, 0, 0), Vec.new(-1, 0, 0), Vec.new(0, 0, 1), Vec.new(0, 0, -1) }
+	for _, d in dirs do
+		if d.Magnitude > 0.5 then
+			local hit = world.sphereCast(s.root, s.root + d * cfg.wallProbe, cfg.bodyRadius - SKIN)
+			if hit and math.abs(hit.normal.Y) < 0.7 then
+				local away = Vec.new(hit.normal.X, 0, hit.normal.Z).Unit
+				local dir = (away * cfg.wallJumpPush + UP + aimFlat * 0.3).Unit
+				local v = dir * cfg.wallJumpSpeed
+				local flat = Vec.new(v.X, 0, v.Z)
+				if flat.Magnitude > cfg.maxFling then
+					flat = flat.Unit * cfg.maxFling
+				end
+				s.vel = Vec.new(flat.X, v.Y, flat.Z)
+				s.wallTimer = cfg.wallJumpCooldown
+				return true
+			end
+		end
+	end
+	return false
 end
 
 function LocomotionCore.step(s: State, input: Input, world: World, dt: number, cfg: any): State
@@ -225,6 +266,10 @@ function LocomotionCore.step(s: State, input: Input, world: World, dt: number, c
 		s.vel = Vec.new(flat.X, v.Y, flat.Z)
 		s.coyote = 0
 		s.grounded = false
+	end
+	s.wallTimer = math.max(0, s.wallTimer - dt)
+	if input.jump and s.coyote <= 0 and not anyPlanted and s.wallTimer <= 0 then
+		LocomotionCore.tryWallJump(s, input.aim, world, cfg)
 	end
 	for _ = 1, n do
 		substep(s, input, world, h, cfg)

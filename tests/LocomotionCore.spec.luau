@@ -94,7 +94,7 @@ local function suite(t)
 	t.test("fling_on_release_capped", function()
 		local s = pullAndRelease(0.25, 6) -- 15 studs/s pull
 		local h = Vec.new(s.vel.X, 0, s.vel.Z).Magnitude
-		Expect.gte(h, 15 * 1.3 - 0.5)
+		Expect.gte(h, 15 * 1.3 - 0.5 - Movement.groundDecelFast * DT) -- one frame of ground friction
 		Expect.lte(s.vel.Magnitude, 45 + 1e-3)
 		local fast = Core.new(Vec.new(0, 0.9, 0))
 		fast.vel = Vec.new(0, 0, -200)
@@ -213,6 +213,55 @@ local function suite(t)
 		end
 		Expect.lte(Vec.new(s.vel.X, 0, s.vel.Z).Magnitude, 0.1)
 		Expect.lte(s.root.X - x0, 15) -- skids at first (above run speed), then stops
+	end)
+
+	t.test("hovering_just_above_floor_still_has_friction", function()
+		local w = world()
+		local s = Core.new(Vec.new(0, Movement.bodyRadius + 0.06, 0)) -- a contact gap, as Roblox leaves it
+		s.vel = Vec.new(20, 0, 0)
+		for _ = 1, 30 do
+			s.vel = Vec.new(s.vel.X, 0, s.vel.Z) -- Roblox holds it up; the core must still see the floor
+			s.root = Vec.new(s.root.X, Movement.bodyRadius + 0.06, s.root.Z)
+			Core.step(s, input(), w, DT, Movement)
+		end
+		Expect.lte(Vec.new(s.vel.X, 0, s.vel.Z).Magnitude, 0.1)
+	end)
+
+	t.test("ice_floor_glides", function()
+		local w = world(nil, true)
+		local s = standing()
+		s.vel = Vec.new(20, 0, 0)
+		for _ = 1, 30 do
+			Core.step(s, input(), w, DT, Movement)
+		end
+		Expect.gte(Vec.new(s.vel.X, 0, s.vel.Z).Magnitude, 15) -- ice keeps your speed
+	end)
+
+	t.test("wall_jump_kicks_off_wall", function()
+		local w = world({ { min = Vec.new(1, 0, -5), max = Vec.new(1.5, 20, 5) } })
+		local s = Core.new(Vec.new(1 - Movement.bodyRadius - 0.05, 8, 0))
+		s.vel = Vec.new(0, -10, 0)
+		Core.step(s, input(nil, nil, true), w, DT, Movement)
+		Expect.lte(s.vel.X, -5) -- away from the wall
+		Expect.gte(s.vel.Y, 10) -- and up
+	end)
+
+	t.test("no_air_jump_without_wall", function()
+		local w = world()
+		local s = Core.new(Vec.new(0, 8, 0))
+		s.vel = Vec.new(0, -10, 0)
+		Core.step(s, input(nil, nil, true), w, DT, Movement)
+		Expect.lte(s.vel.Y, 0)
+	end)
+
+	t.test("wall_jump_cooldown", function()
+		local w = world({ { min = Vec.new(1, 0, -5), max = Vec.new(1.5, 20, 5) } })
+		local s = Core.new(Vec.new(1 - Movement.bodyRadius - 0.05, 8, 0))
+		Core.step(s, input(nil, nil, true), w, DT, Movement)
+		s.root = Vec.new(1 - Movement.bodyRadius - 0.05, s.root.Y, 0) -- still against the wall
+		local vy = s.vel.Y
+		Core.step(s, input(nil, nil, true), w, DT, Movement)
+		Expect.lte(s.vel.Y, vy) -- a second press right away does nothing
 	end)
 
 	t.test("jump_after_release_capped", function()
