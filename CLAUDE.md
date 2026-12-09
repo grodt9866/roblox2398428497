@@ -4,9 +4,9 @@ Codename only. Kai wants the title "Grilla". Claude declined to build the game u
 one-letter variant of the existing game GILLA (see DEVELOPMENT_LOG). The title is still open.
 
 ## What this is
-**"Little monkeys, big dark facility, and everything can hear you."** An original Roblox multiplayer
+**"Fast little monkeys, bright places, gross monsters that want your arms."** An original Roblox multiplayer
 game in the arm-locomotion genre (Gorilla Tag, GILLA VR): small monkey characters that move by pushing off the world with
-their hands, exploring a dark facility, collecting valuables, and avoiding monsters, with three
+their hands, racing through bright maps, collecting valuables, and avoiding monsters, with three
 modes (Salvage, Hunt, High Water). Made for Roblox on PC, phone, tablet and console. **No VR in v1** (Kai). Fast-paced movement and gameplay.
 
 ## Originality rule (non-negotiable)
