@@ -1,0 +1,198 @@
+local Vec = require("../src/ReplicatedStorage/Shared/Util/Vec")
+local Movement = require("../src/ReplicatedStorage/Shared/Config/Movement")
+local Core = require("../src/ReplicatedStorage/Shared/Core/LocomotionCore")
+local FakeWorld = require("./helpers/FakeWorld")
+local Expect = require("./helpers/Expect")
+
+local DT = 1 / 60
+local FLOOR = { min = Vec.new(-50, -1, -50), max = Vec.new(50, 0, 50) }
+local REST_R = { offset = Vec.new(0.5, 0.6, 0.5), grip = false }
+local REST_L = { offset = Vec.new(-0.5, 0.6, 0.5), grip = false }
+local ZERO = Vec.new(0, 0, 0)
+
+local function input(l, r, jump)
+	return { left = l or REST_L, right = r or REST_R, jump = jump == true, aim = ZERO }
+end
+local function grip(x, y, z)
+	return { offset = Vec.new(x, y, z), grip = true }
+end
+local function world(extra, slippery)
+	local boxes = { { min = FLOOR.min, max = FLOOR.max, slippery = slippery } }
+	for _, b in extra or {} do
+		table.insert(boxes, b)
+	end
+	return FakeWorld.new(boxes)
+end
+local function standing()
+	return Core.new(Vec.new(0, Movement.bodyRadius, 0))
+end
+
+return function(t)
+	t.test("push_down_lifts_body", function()
+		local w, s = world(), standing()
+		Core.step(s, input(grip(-0.5, -0.75, 0)), w, DT, Movement)
+		Expect.truthy(s.left.planted, "left should plant")
+		local y0 = s.root.Y
+		Core.step(s, input(grip(-0.5, -1.05, 0)), w, DT, Movement)
+		Expect.near(s.root.Y - y0, 0.3, 0.02)
+	end)
+
+	t.test("push_back_moves_forward", function()
+		local w, s = world(), standing()
+		Core.step(s, input(grip(-0.5, -0.75, 0.2)), w, DT, Movement)
+		local z0 = s.root.Z
+		Core.step(s, input(grip(-0.5, -0.75, -0.2)), w, DT, Movement)
+		Expect.near(s.root.Z - z0, 0.4, 0.02)
+	end)
+
+	t.test("two_hands_average", function()
+		local w, s = world(), standing()
+		Core.step(s, input(grip(-0.5, -0.75, 0.2), grip(0.5, -0.75, 0.2)), w, DT, Movement)
+		local z0 = s.root.Z
+		Core.step(s, input(grip(-0.5, -0.75, -0.2), grip(0.5, -0.75, 0.0)), w, DT, Movement)
+		Expect.near(s.root.Z - z0, 0.3, 0.02)
+	end)
+
+	t.test("resting_hand_no_drift", function()
+		local w, s = world(), standing()
+		Core.step(s, input(grip(-0.5, -0.75, 0)), w, DT, Movement)
+		local r0 = s.root
+		for _ = 1, 120 do
+			Core.step(s, input(grip(-0.5, -0.75, 0)), w, DT, Movement)
+		end
+		Expect.vecNear(s.root, r0, 0.01)
+	end)
+
+	local WALL = { min = Vec.new(2, 0, -5), max = Vec.new(2.5, 10, 5) }
+
+	t.test("hand_stops_at_wall", function()
+		local w, s = world({ WALL }), standing()
+		Core.step(s, input(nil, { offset = Vec.new(3, 1.1, 0), grip = false }), w, DT, Movement)
+		Expect.lte(s.right.pos.X, 2 - Movement.handRadius + 0.05)
+	end)
+
+	t.test("fast_swing_does_not_tunnel", function()
+		local w, s = world({ WALL }), standing()
+		s.right.pos = Vec.new(1, 2, 0)
+		Core.step(s, input(nil, { offset = Vec.new(6, 1.1, 0), grip = false }), w, DT, Movement)
+		Expect.lte(s.right.pos.X, 2)
+	end)
+
+	local function pullAndRelease(perStep, steps)
+		local w, s = world(), standing()
+		local z = -0.5
+		Core.step(s, input(grip(-0.5, -0.75, z)), w, DT, Movement)
+		for _ = 1, steps do
+			z += perStep
+			Core.step(s, input(grip(-0.5, -0.75, z)), w, DT, Movement)
+		end
+		Core.step(s, input(), w, DT, Movement)
+		return s
+	end
+
+	t.test("fling_on_release_capped", function()
+		local s = pullAndRelease(0.25, 6) -- 15 studs/s pull
+		local h = Vec.new(s.vel.X, 0, s.vel.Z).Magnitude
+		Expect.gte(h, 15 * 1.3 - 0.5)
+		Expect.lte(s.vel.Magnitude, 45 + 1e-3)
+		local fast = Core.new(Vec.new(0, 0.9, 0))
+		fast.vel = Vec.new(0, 0, -200)
+		fast.wasPlanted = true
+		fast.history = { Vec.new(0, 0, -200) }
+		Core.step(fast, input(), FakeWorld.new({}), DT, Movement)
+		local fh = Vec.new(fast.vel.X, 0, fast.vel.Z).Magnitude -- gravity may add Y after release
+		Expect.lte(fh, 45 + 1e-3)
+		Expect.gte(fh, 40)
+	end)
+
+	t.test("small_release_no_fling", function()
+		local s = pullAndRelease(0.05, 6) -- 3 studs/s
+		local h = Vec.new(s.vel.X, 0, s.vel.Z).Magnitude
+		Expect.near(h, 3, 0.5)
+	end)
+
+	t.test("wall_climb", function()
+		local w = world({ { min = Vec.new(-5, 0, 1), max = Vec.new(5, 100, 1.5) } })
+		local s = standing()
+		local y0 = s.root.Y
+		local steps = 180
+		for k = 0, steps - 1 do
+			local phase = math.floor(k / 8) % 2
+			local i = k % 8
+			local active = grip(0, 3.0 - 0.4 * i, 1.2)
+			local reaching = { offset = Vec.new(0, 3.0, 1.2), grip = false }
+			if phase == 0 then
+				Core.step(s, input({ offset = active.offset + Vec.new(-0.5, 0, 0), grip = true }, {
+					offset = reaching.offset + Vec.new(0.5, 0, 0),
+					grip = false,
+				}), w, DT, Movement)
+			else
+				Core.step(s, input({ offset = reaching.offset + Vec.new(-0.5, 0, 0), grip = false }, {
+					offset = active.offset + Vec.new(0.5, 0, 0),
+					grip = true,
+				}), w, DT, Movement)
+			end
+		end
+		Expect.gte((s.root.Y - y0) / (steps * DT), 10)
+	end)
+
+	t.test("slippery_hand_slides", function()
+		local w, s = world(nil, true), standing()
+		Core.step(s, input(grip(-0.5, -0.75, 0.2)), w, DT, Movement)
+		local z0 = s.root.Z
+		Core.step(s, input(grip(-0.5, -0.75, -0.2)), w, DT, Movement)
+		Expect.near(s.root.Z - z0, 0.4 * Movement.slipperyFactor, 0.03)
+	end)
+
+	t.test("gravity_when_free", function()
+		local w = world()
+		local s = Core.new(Vec.new(0, 50, 0))
+		for _ = 1, 60 do
+			Core.step(s, input(), w, DT, Movement)
+		end
+		Expect.gte(50 - s.root.Y, 40)
+		Expect.gte(s.root.Y, Movement.bodyRadius - 0.05)
+	end)
+
+	t.test("coyote_jump", function()
+		local w = world()
+		local s = Core.new(Vec.new(0, 40, 0))
+		s.coyote = Movement.coyoteTime
+		for _ = 1, 6 do
+			Core.step(s, input(), w, DT, Movement)
+		end
+		Core.step(s, input(nil, nil, true), w, DT, Movement)
+		Expect.near(s.vel.Y, Movement.jumpSpeed, 2.5)
+		local late = Core.new(Vec.new(0, 40, 0))
+		late.coyote = Movement.coyoteTime
+		for _ = 1, 12 do
+			Core.step(late, input(), w, DT, Movement)
+		end
+		Core.step(late, input(nil, nil, true), w, DT, Movement)
+		Expect.lte(late.vel.Y, 0)
+	end)
+
+	t.test("dt_robustness", function()
+		local w = world({ { min = Vec.new(3, 0, -5), max = Vec.new(3.5, 20, 5) } })
+		local s = Core.new(Vec.new(0, 5, 0))
+		s.vel = Vec.new(60, 0, 0)
+		local before = s.root
+		Core.step(s, input(), w, 0, Movement)
+		Expect.vecNear(s.root, before, 0)
+		Expect.truthy(s.vel.X == s.vel.X and s.root.X == s.root.X, "no NaN")
+		Core.step(s, input(), w, 0.5, Movement)
+		Expect.lte(s.root.X, 3 - Movement.bodyRadius + 0.01)
+		Expect.truthy(s.root.Y == s.root.Y, "no NaN")
+	end)
+
+	t.test("ceiling_contact_no_penetration", function()
+		local w = world({ { min = Vec.new(-10, 4, -10), max = Vec.new(10, 5, 10) } })
+		local s = standing()
+		Core.step(s, input(grip(-0.5, 3.4, 0)), w, DT, Movement)
+		Expect.truthy(s.left.planted, "planted on ceiling")
+		for k = 1, 40 do
+			Core.step(s, input(grip(-0.5, 3.4 - 0.1 * k, 0)), w, DT, Movement)
+		end
+		Expect.lte(s.root.Y + Movement.bodyRadius, 4 + 1e-3)
+	end)
+end

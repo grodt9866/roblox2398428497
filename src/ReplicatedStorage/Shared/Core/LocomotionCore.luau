@@ -1,0 +1,201 @@
+--!strict
+-- Pure arm-locomotion physics (no Instances). Adapted from the Gorilla Locomotion idea:
+-- a planted hand stays put, so moving the hand target moves the body the opposite way.
+local Vec = if script then require(script.Parent.Parent.Util.Vec) else require("../Util/Vec")
+
+export type Hit = { position: Vector3, normal: Vector3, slippery: boolean } -- position = sphere CENTER at contact
+export type World = { sphereCast: (from: Vector3, to: Vector3, radius: number) -> Hit? }
+export type HandIntent = { offset: Vector3, grip: boolean } -- desired hand position relative to the root, world axes
+export type Input = { left: HandIntent, right: HandIntent, jump: boolean, aim: Vector3 }
+export type HandState = { pos: Vector3, planted: boolean, slippery: boolean }
+export type State = {
+	root: Vector3,
+	vel: Vector3,
+	left: HandState,
+	right: HandState,
+	history: { Vector3 },
+	coyote: number,
+	wasPlanted: boolean,
+	grounded: boolean,
+}
+
+local ZERO = Vec.new(0, 0, 0)
+local UP = Vec.new(0, 1, 0)
+local MAX_SUBSTEPS = 60
+
+local LocomotionCore = {}
+
+local function clampMag(v: Vector3, m: number): Vector3
+	local mag = v.Magnitude
+	if mag > m then
+		return v * (m / mag)
+	end
+	return v
+end
+
+function LocomotionCore.new(root: Vector3): State
+	return {
+		root = root,
+		vel = ZERO,
+		left = { pos = root, planted = false, slippery = false },
+		right = { pos = root, planted = false, slippery = false },
+		history = {},
+		coyote = 0,
+		wasPlanted = false,
+		grounded = false,
+	}
+end
+
+-- Moves a sphere by `delta`; on contact it slides along the surface once.
+-- Returns the new centre and the first hit, if any.
+local function sweep(from: Vector3, delta: Vector3, radius: number, world: World): (Vector3, Hit?)
+	if delta.Magnitude < 1e-9 then
+		return from, nil
+	end
+	local hit = world.sphereCast(from, from + delta, radius)
+	if not hit then
+		return from + delta, nil
+	end
+	local rest = from + delta - hit.position
+	local slide = rest - hit.normal * rest:Dot(hit.normal)
+	if slide.Magnitude < 1e-6 then
+		return hit.position, hit
+	end
+	local second = world.sphereCast(hit.position, hit.position + slide, radius)
+	return if second then second.position else hit.position + slide, hit
+end
+
+local function sweepBody(root: Vector3, delta: Vector3, world: World, cfg: any): (Vector3, Hit?)
+	return sweep(root, delta, cfg.bodyRadius, world)
+end
+
+-- Updates one hand. Returns the body correction it asks for (nil if it pushes nothing).
+local function stepHand(s: State, hand: HandState, intent: HandIntent, shoulder: Vector3, world: World, cfg: any): Vector3?
+	local desired = s.root + shoulder + clampMag(intent.offset - shoulder, cfg.reach)
+	if hand.planted and intent.grip then
+		local correction = hand.pos - desired
+		if hand.slippery then
+			hand.pos -= correction * (1 - cfg.slipperyFactor)
+			correction *= cfg.slipperyFactor
+		end
+		return correction
+	end
+	hand.planted = false
+	local probe = desired
+	if intent.grip then
+		-- Grip skin: a gripping hand that just touches a surface still grabs it.
+		local arm = desired - (s.root + shoulder)
+		if arm.Magnitude > 1e-6 then
+			probe = desired + arm.Unit * cfg.gripSkin
+		end
+	end
+	local hit = world.sphereCast(hand.pos, probe, cfg.handRadius)
+	if not hit then
+		hand.pos = desired
+		return nil
+	end
+	if not intent.grip then
+		hand.pos = sweep(hand.pos, desired - hand.pos, cfg.handRadius, world)
+		return nil
+	end
+	hand.pos = hit.position
+	hand.planted = true
+	hand.slippery = hit.slippery
+	local correction = hit.position - desired
+	if hit.slippery then
+		correction *= cfg.slipperyFactor
+	end
+	return correction
+end
+
+local function averageHistory(history: { Vector3 }): Vector3
+	if #history == 0 then
+		return ZERO
+	end
+	local sum = ZERO
+	for _, v in history do
+		sum += v
+	end
+	return sum / #history
+end
+
+local function substep(s: State, input: Input, world: World, h: number, cfg: any)
+	local total, count = ZERO, 0
+	local cl = stepHand(s, s.left, input.left, cfg.shoulderOffsetL, world, cfg)
+	if cl then
+		total += cl
+		count += 1
+	end
+	local cr = stepHand(s, s.right, input.right, cfg.shoulderOffsetR, world, cfg)
+	if cr then
+		total += cr
+		count += 1
+	end
+
+	if count > 0 then
+		local old = s.root
+		s.root = sweepBody(s.root, total / count, world, cfg)
+		table.insert(s.history, (s.root - old) / h)
+		while #s.history > cfg.historyFrames do
+			table.remove(s.history, 1)
+		end
+		s.vel = averageHistory(s.history)
+		s.wasPlanted = true
+		s.grounded = false
+		s.coyote = cfg.coyoteTime
+		return
+	end
+
+	if s.wasPlanted then
+		s.wasPlanted = false
+		s.history = {}
+		local speed = s.vel.Magnitude
+		if speed > cfg.flingThreshold then
+			local a = math.clamp((speed - cfg.flingThreshold) / 26, 0, 1)
+			s.vel *= cfg.flingMin + (cfg.flingMax - cfg.flingMin) * a
+		end
+		s.vel = clampMag(s.vel, cfg.maxFling)
+	end
+
+	s.vel += cfg.gravity * h
+	if s.vel.Y < -cfg.terminalFall then
+		s.vel = Vec.new(s.vel.X, -cfg.terminalFall, s.vel.Z)
+	end
+	local newRoot, hit = sweepBody(s.root, s.vel * h, world, cfg)
+	s.root = newRoot
+	s.grounded = false
+	if hit then
+		local into = s.vel:Dot(hit.normal)
+		if into < 0 then
+			s.vel -= hit.normal * into
+		end
+		s.grounded = hit.normal.Y > 0.5
+	end
+	if s.grounded then
+		s.coyote = cfg.coyoteTime
+	else
+		s.coyote = math.max(0, s.coyote - h)
+	end
+end
+
+function LocomotionCore.step(s: State, input: Input, world: World, dt: number, cfg: any): State
+	if not (dt > 0) then
+		return s
+	end
+	local n = math.min(math.ceil(dt / cfg.maxStepDt), MAX_SUBSTEPS)
+	local h = dt / n
+	local anyPlanted = (s.left.planted and input.left.grip) or (s.right.planted and input.right.grip)
+	if input.jump and s.coyote > 0 and not anyPlanted then
+		local dir = UP + input.aim * 0.5
+		dir = if dir.Magnitude > 1e-6 then dir.Unit else UP
+		s.vel = Vec.new(s.vel.X, 0, s.vel.Z) + dir * cfg.jumpSpeed
+		s.coyote = 0
+		s.grounded = false
+	end
+	for _ = 1, n do
+		substep(s, input, world, h, cfg)
+	end
+	return s
+end
+
+return LocomotionCore

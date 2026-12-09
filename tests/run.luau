@@ -13,9 +13,14 @@ end
 table.sort(files)
 
 for _, file in files do
-	local mod = require("./" .. string.sub(file, 1, -6)) :: any
+	local okLoad, mod = pcall(require, "./" .. string.sub(file, 1, -6))
+	if not okLoad then
+		failed += 1
+		print("FAIL " .. file .. " (load): " .. tostring(mod))
+		continue
+	end
 	local cases = {}
-	mod({
+	(mod :: any)({
 		test = function(name: string, fn: () -> ())
 			table.insert(cases, { name = name, fn = fn })
 		end,
