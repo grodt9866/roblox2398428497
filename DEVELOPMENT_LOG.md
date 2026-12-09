@@ -55,3 +55,11 @@ research rows 9/10, rescue window vs Drowner 0.9 s in High Water. These are in B
 - Verification: rendered in headless Chromium (SwiftShader) at 1280×760 and 390×844. No script errors.
   Not a Roblox render: the in-game look depends on our meshes and Roblox lighting.
 - Self-noted weakness: the recycler doesn't read as a landmark from the hall entrance yet.
+
+## 2026-12-09: Kai feedback on look samples
+- Kai: change how the lights flicker, make the monsters scarier, "as much gore as allowed", and rename to "Grilla".
+- Done in the sketch: lights now have steady/stutter/dying-with-sparks behaviours plus a far-to-near dimming
+  wave ("something passed"). Scarier monsters: toothed maws (Listener), red eye and torn cables (Warden),
+  upside-down face with a jaw and claws (Ceiling Thing), lamprey teeth (Drowner). No blood yet.
+- Pending Kai decisions: (1) maturity label, which decides the gore ceiling and the audience (see GDD §6b);
+  (2) name. "Grilla" was flagged as confusingly close to the existing game GILLA, so a rename is not applied yet.
