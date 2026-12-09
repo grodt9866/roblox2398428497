@@ -46,3 +46,12 @@ server grab reach 3.2 studs, fall leeway, misplaced sentences restored). GDD "on
 rule with Use priority, phone drop/throw. Gamepad added to the Phase 2 exit. Interact row in the controls
 checklist. TESTING_GUIDE Luau status aligned. Remaining deferred polish (Audrey): source URLs and dates in
 research rows 9/10, rescue window vs Drowner 0.9 s in High Water. These are in BUGS.md.
+
+## 2026-12-09: Look samples (concept sketch, not game code)
+- Repo moved to GitHub `grodt9866/roblox2398428497`.
+- Kai asked to see samples. Built `docs/concepts/look-samples.html`: a three.js browser sketch of the monkeys
+  (3 variants, IK arms, eyes that track the pointer), the 4 monsters, a facility hallway with the recycler, and
+  a HUD mock-up with the phone layout. It is published as a private artifact.
+- Verification: rendered in headless Chromium (SwiftShader) at 1280×760 and 390×844. No script errors.
+  Not a Roblox render: the in-game look depends on our meshes and Roblox lighting.
+- Self-noted weakness: the recycler doesn't read as a landmark from the hall entrance yet.

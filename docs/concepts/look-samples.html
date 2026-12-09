@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simian Look Samples</title>
+<meta name="claude:search" content="Interactive 3D concept samples for a monkey arm-locomotion horror game: three cute low-poly monkeys, four original monsters, a dark industrial facility hallway with a loot recycler, and an in-game HUD mock-up with a phone control layout. Drag to orbit each scene. Looks like a game art direction board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a game's art-direction board, spooky but cute
+   IDEA a studio "look-dev" turntable: one lit stage, four scenes to flip through
+   PICTURE the live 3D stage, full width, the thing itself
+   COLOUR charcoal #1e1e22 night, cream #f3e9d2 panels, banana #ffd23f accent, danger #e5484d
+   TYPE Fredoka 700 display + Figtree text (game uses Builder Sans in Roblox)
+   LAYOUT tabs over a full-bleed stage; notes panel bottom-left on laptop, under the stage on phone */
+:root{color-scheme:dark;--bg:#141417;--panel:#1e1e22;--cream:#f3e9d2;--ink:#f3e9d2;--mute:#b9b1a0;--banana:#ffd23f;--red:#e5484d;--line:#34343b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding:12px max(16px,3vw);background:var(--panel);border-bottom:1px solid var(--line)}
+h1{font:700 clamp(22px,3vw,30px)/1.05 Fredoka,Figtree,sans-serif;margin:0;letter-spacing:-.01em}
+h1 small{font:500 14px Figtree,sans-serif;color:var(--mute);margin-left:8px;letter-spacing:0}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+nav button{font:600 15px Figtree,sans-serif;color:var(--cream);background:#2a2a30;border:1px solid var(--line);border-radius:999px;padding:9px 16px;min-height:44px;cursor:pointer}
+nav button:hover{border-color:var(--banana)}
+nav button[aria-selected=true]{background:var(--banana);color:#1e1e22;border-color:var(--banana)}
+nav button:focus-visible,.tog:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
+main{position:relative;flex:1;min-height:420px}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px}
+.lbl{position:absolute;transform:translate(-50%,-100%);pointer-events:none;font:700 14px Fredoka,sans-serif;color:var(--cream);background:#1e1e22cc;border:1px solid var(--line);border-radius:10px;padding:3px 10px;white-space:nowrap}
+.lbl span{display:block;font:400 12px Figtree,sans-serif;color:var(--mute)}
+#notes{position:fixed;left:16px;bottom:16px;z-index:3;width:min(380px,calc(100% - 32px));background:#1e1e22ee;border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+#notes h2{font:700 18px Fredoka,sans-serif;margin:0 0 6px}
+#notes ul{margin:0;padding-left:18px;font-size:14px;color:var(--cream)}
+#notes li{margin:2px 0}
+#notes p{margin:8px 0 0;font-size:13px;color:var(--mute)}
+#notes .x{float:right;font:600 13px Figtree,sans-serif;background:none;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+#notes.min ul,#notes.min p{display:none}
+#notes.min h2{margin:0}
+body.hudmode #notes{left:auto;right:16px;top:200px;bottom:auto;width:auto}
+body.hudmode .hint{display:none}
+.hint{position:absolute;right:16px;top:14px;font-size:13px;color:var(--mute);background:#1e1e22cc;padding:4px 10px;border-radius:999px}
+/* HUD mock */
+#hud{position:absolute;inset:0;pointer-events:none;display:none;font-family:Figtree,sans-serif}
+#hud.on{display:block}
+.hp{position:absolute;background:#1e1e22e6;border:2px solid #3a3a42;border-radius:16px;color:var(--cream)}
+.obj{top:16px;left:16px;padding:10px 14px;max-width:270px}
+.obj b{font:700 15px Fredoka,sans-serif;display:block}
+.obj .bar{height:8px;background:#34343b;border-radius:8px;margin-top:6px;overflow:hidden}
+.obj .bar i{display:block;height:100%;width:40%;background:var(--banana)}
+.cash{top:16px;right:16px;padding:8px 14px;font:700 22px Fredoka,sans-serif;display:flex;align-items:center;gap:8px}
+.cash svg{width:26px;height:26px}
+.toast{top:76px;right:16px;padding:8px 14px;font-weight:600;font-size:14px;border-color:var(--banana);animation:pop 3.2s ease-in-out infinite}
+@keyframes pop{0%,8%{opacity:0;transform:translateY(-6px)}14%,80%{opacity:1;transform:none}100%{opacity:0}}
+.noise{left:16px;bottom:16px;padding:8px 12px;width:200px;font-size:13px}
+.noise .m{display:flex;gap:3px;margin-top:5px}
+.noise .m i{flex:1;height:12px;border-radius:3px;background:#34343b}
+.noise .m i.a{background:var(--banana)}.noise .m i.r{background:var(--red)}
+.cards{left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:8px;padding:8px 10px}
+.card{width:46px;height:58px;border-radius:8px;display:grid;place-items:center;font:700 18px Fredoka,sans-serif;border:2px dashed #4a4a52;color:#6a6a72}
+.card.have{border-style:solid;color:#111}
+.sub{left:50%;bottom:96px;transform:translateX(-50%);padding:6px 14px;font-size:15px;font-style:italic;background:#000c;border:0}
+.crosshair{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;border:2px solid #f3e9d2cc}
+#phone{display:none}
+#hud.phone #phone{display:block}
+#hud.phone .noise,#hud.phone .cards{display:none}
+.joy{position:absolute;left:28px;bottom:28px;width:130px;height:130px;border-radius:50%;background:#ffffff14;border:2px solid #ffffff40}
+.joy i{position:absolute;left:38px;top:38px;width:54px;height:54px;border-radius:50%;background:#f3e9d2aa}
+.pb{position:absolute;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font:700 14px Fredoka,sans-serif;color:#1e1e22;background:#f3e9d2dd;border:3px solid #fff8}
+.pb.j{right:28px;bottom:36px;width:84px;height:84px}
+.pb.h{right:124px;bottom:28px;background:var(--banana)}
+.pb.u{right:40px;bottom:136px}
+.pb.d{right:130px;bottom:116px;width:56px;height:56px;font-size:12px;background:#e5484dcc;color:#fff}
+.tog{position:absolute;right:16px;bottom:16px;pointer-events:auto;font:600 14px Figtree,sans-serif;background:var(--cream);color:#1e1e22;border:0;border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer;z-index:2}
+#hud.phone .tog{bottom:auto;top:132px}
+@media(max-width:700px){
+  main{flex:none;height:64svh;min-height:380px}
+  #notes{position:static;width:auto;margin:12px 16px 20px;border-radius:14px}
+  body.hudmode #notes{position:static}
+  nav button{font-size:14px;padding:8px 12px}
+  nav{margin-left:0}
+  .hint{display:none}
+  .noise{width:150px}
+  .obj{max-width:200px;font-size:13px}
+  .sub{bottom:90px;font-size:13px;white-space:nowrap}
+}
+@media(prefers-reduced-motion:reduce){.toast{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Look samples <small>Project Simian · concept sketch</small></h1>
+  <nav role="tablist" aria-label="Scenes">
+    <button role="tab" id="t-monkeys" data-s="monkeys" aria-selected="true">Monkeys</button>
+    <button role="tab" id="t-monsters" data-s="monsters" aria-selected="false">Monsters</button>
+    <button role="tab" id="t-facility" data-s="facility" aria-selected="false">Facility</button>
+    <button role="tab" id="t-hud" data-s="hud" aria-selected="false">HUD</button>
+  </nav>
+</header>
+<main>
+  <canvas id="stage" aria-label="3D concept scene"></canvas>
+  <div id="loading">Loading the 3D stage…</div>
+  <div id="labels"></div>
+  <div class="hint">Drag to orbit · scroll or pinch to zoom</div>
+  <div id="hud" aria-label="HUD mock-up">
+    <div class="crosshair"></div>
+    <div class="hp obj"><b>Salvage: storage wing</b>Bring loot to the recycler · 2 of 5<div class="bar"><i></i></div></div>
+    <div class="hp cash"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M5 18c6 4 14 2 17-6 1-3 0-6-1-8-1 6-5 11-12 12-2 0-3 1-4 2z" fill="#ffd23f" stroke="#7a5a10" stroke-width="1.5"/></svg>1,240</div>
+    <div class="hp toast">+120 bananas · gold bar</div>
+    <div class="hp sub">[distant metal creaking]</div>
+    <div class="hp noise">Your noise<div class="m"><i class="a"></i><i class="a"></i><i class="a"></i><i class="r"></i><i></i><i></i></div></div>
+    <div class="hp cards" aria-label="Keycards">
+      <div class="card have" style="background:#3fbf6f">● 1</div>
+      <div class="card">▲ 2</div><div class="card">■ S</div><div class="card">◆ V</div>
+    </div>
+    <div id="phone">
+      <div class="joy"><i></i></div>
+      <div class="pb u">Use</div><div class="pb d">Drop</div>
+      <div class="pb h">Hand</div><div class="pb j">Jump</div>
+    </div>
+    <button class="tog" id="tog" type="button">Show phone layout</button>
+  </div>
+</main>
+<section id="notes" aria-live="polite"></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const NOTES = {
+  monkeys: ["The monkeys", ["Head is about 40% of their height, the body is short and the arms are long", "Big mitt hands are the only things touching the world", "Pupils follow your pointer; fur colour and hats are cosmetic only", "Left to right: knuckle-walking idle, default brown, waving with a beanie"]],
+  monsters: ["Original monsters", ["Listener: blind slug whose brass horns swing toward noise (yellow ring)", "Warden: stilt robot with a searchlight eye that sweeps the room", "Ceiling Thing: hangs in a vent and drips before it drops", "Drowner: pale eel whose lure light rises before it strikes", "A monkey is there for scale"]],
+  facility: ["Facility hallway", ["Sodium-orange practical lights pool on a dark floor, with one flickering", "The green ● 1 zone stripe helps you find your way, using shape as well as colour", "The recycler glows at the end of the hall, so it's a landmark you can see from far off", "A monkey carries a gold bar toward it"]],
+  hud: ["In-game HUD", ["Objective, bananas, a deposit toast and a subtitle for an important sound", "The noise meter is your main survival readout", "Keycards are shown by shape plus colour: ● ▲ ■ ◆", "The phone layout has a joystick and Hand/Use/Jump/Drop buttons, and the right thumb is free for the camera"]]
+};
+const notesEl = document.getElementById('notes');
+function renderNotes(k){ const [h, items] = NOTES[k];
+  notesEl.innerHTML = '<button class="x" type="button" id="nx">' + (notesEl.classList.contains('min') ? 'Show notes' : 'Hide') + '</button><h2>' + h + '</h2><ul>' + items.map(i => '<li>' + i + '</li>').join('') + '</ul><p>This is a browser sketch built from basic shapes. In Roblox these become our own meshes, materials and lighting.</p>'; }
+renderNotes('monkeys');
+notesEl.addEventListener('click', e => { if (e.target.id !== 'nx') return; notesEl.classList.toggle('min'); e.target.textContent = notesEl.classList.contains('min') ? 'Show notes' : 'Hide'; });
+
+if (!window.THREE) { document.getElementById('loading').textContent = 'The 3D library could not load. Check your connection and reload.'; }
+else {
+const T = THREE, canvas = document.getElementById('stage'), main = canvas.parentElement;
+const R = new T.WebGLRenderer({canvas, antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.outputEncoding = T.sRGBEncoding;
+R.toneMapping = T.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+const cam = new T.PerspectiveCamera(42, 1, 0.05, 200);
+const ctl = new T.OrbitControls(cam, canvas); ctl.enableDamping = true; ctl.dampingFactor = 0.08;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+
+const M = (c, o={}) => new T.MeshStandardMaterial(Object.assign({color:c, roughness:.8, flatShading:true}, o));
+const mesh = (g, m, p) => { const x = new T.Mesh(g, m); if (p) x.position.set(...p); x.castShadow = true; x.receiveShadow = true; return x; };
+const UP = new T.Vector3(0,1,0);
+function seg(m, a, b){ const d = new T.Vector3().subVectors(b, a); m.position.copy(a).addScaledVector(d, .5); m.scale.set(1, d.length(), 1); m.quaternion.setFromUnitVectors(UP, d.normalize()); }
+function canvasTex(w, h, draw, rep){ const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; if (rep){ t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(...rep); } return t; }
+
+/* ---------- monkey ---------- */
+function monkey(fur, face, opts={}){
+  const g = new T.Group(), F = M(fur), FA = M(face), D = M(0x2b1d16), W = M(0xfaf7f0, {roughness:.4});
+  const body = mesh(new T.SphereGeometry(.55, 14, 10), F, [0, .78, 0]); body.scale.set(1, 1.05, .9); g.add(body);
+  const belly = mesh(new T.SphereGeometry(.38, 12, 8), FA, [0, .82, .24]); belly.scale.set(1, .95, .6); g.add(belly);
+  const head = new T.Group(); head.position.set(0, 1.62, 0); g.add(head);
+  head.add(mesh(new T.SphereGeometry(.62, 16, 12), F));
+  const mask = mesh(new T.SphereGeometry(.5, 16, 12), FA, [0, .06, .2]); mask.scale.set(1.05, .8, .85); head.add(mask);
+  const muz = mesh(new T.SphereGeometry(.3, 14, 10), FA, [0, -.2, .46]); muz.scale.set(1.25, .85, .8); head.add(muz);
+  const mouth = mesh(new T.TorusGeometry(.12, .025, 6, 16, Math.PI), D, [0, -.2, .69]); mouth.rotation.z = Math.PI; head.add(mouth);
+  [[-.06], [.06]].forEach(([x]) => head.add(mesh(new T.SphereGeometry(.03, 8, 6), D, [x, -.08, .7])));
+  const eyes = [];
+  [-1, 1].forEach(s => {
+    const ear = mesh(new T.SphereGeometry(.2, 12, 8), F, [s*.6, .08, 0]); ear.scale.set(.5, 1, 1); head.add(ear);
+    const inner = mesh(new T.SphereGeometry(.13, 10, 8), FA, [s*.66, .08, .02]); inner.scale.set(.3, 1, 1); head.add(inner);
+    const e = mesh(new T.SphereGeometry(.15, 14, 10), W, [s*.2, .12, .5]); e.scale.z = .7; head.add(e);
+    const p = mesh(new T.SphereGeometry(.07, 10, 8), D); p.position.set(s*.2, .12, .61); head.add(p);
+    const brow = mesh(new T.BoxGeometry(.2, .04, .05), D, [s*.2, .32, .54]); brow.rotation.z = -s*.15; head.add(brow);
+    eyes.push({e, p, base: p.position.clone()});
+  });
+  if (opts.hat){ const h = mesh(new T.SphereGeometry(.64, 16, 8, 0, Math.PI*2, 0, Math.PI/2), M(opts.hat), [0, .18, 0]); h.scale.y = .8; head.add(h);
+    head.add(mesh(new T.SphereGeometry(.14, 10, 8), M(0xf3e9d2), [0, .72, 0])); }
+  const arms = [-1, 1].map(s => {
+    const up = mesh(new T.CylinderGeometry(.13, .11, 1, 10), F), lo = mesh(new T.CylinderGeometry(.11, .1, 1, 10), F);
+    const el = mesh(new T.SphereGeometry(.12, 10, 8), F), hand = mesh(new T.SphereGeometry(.2, 12, 10), FA);
+    hand.scale.set(1, .8, 1.1); g.add(up, lo, el, hand);
+    for (let i = 0; i < 3; i++){ const f = mesh(new T.SphereGeometry(.07, 8, 6), FA, [(i-1)*.1, -.05, .17]); hand.add(f); }
+    return {s, up, lo, el, hand};
+  });
+  [-1, 1].forEach(s => { const l = mesh(new T.SphereGeometry(.2, 10, 8), F, [s*.28, .25, .1]); l.scale.set(1, .7, 1.4); g.add(l); });
+  return {g, head, body, eyes, arms, pose: opts.pose || 'idle', t0: opts.t0 || 0, carry: opts.carry};
+}
+const L = .62;
+function solveArm(a, S, H, s){
+  const d = S.distanceTo(H), mid = S.clone().lerp(H, .5), dir = H.clone().sub(S).normalize();
+  let bend = new T.Vector3(s, -.2, -.5).normalize(); bend.addScaledVector(dir, -bend.dot(dir)).normalize();
+  const E = mid.addScaledVector(bend, Math.sqrt(Math.max(0, L*L - (d/2)**2)));
+  seg(a.up, S, E); seg(a.lo, E, H); a.el.position.copy(E); a.hand.position.copy(H);
+}
+const ptr = new T.Vector2(0, 0), tmp = new T.Vector3();
+function animMonkey(m, t){
+  t += m.t0; const g = m.g;
+  m.body.position.y = .78 + Math.sin(t*2)*.02; m.head.position.y = 1.62 + Math.sin(t*2 - .4)*.025;
+  m.head.rotation.z = Math.sin(t*.7)*.06;
+  const blink = (t % 4) < .12 ? .1 : 1;
+  const look = tmp.set(ptr.x, ptr.y, .5).unproject(cam).sub(cam.position).normalize().multiplyScalar(6).add(cam.position);
+  const lp = m.head.worldToLocal(look.clone());
+  m.eyes.forEach(o => { o.e.scale.y = blink; o.p.scale.y = blink;
+    const v = lp.clone().sub(o.base).normalize(); o.p.position.set(o.base.x + v.x*.06, o.base.y + v.y*.05, o.base.z); });
+  m.arms.forEach(a => {
+    const S = new T.Vector3(a.s*.5, 1.1, .02); let H;
+    if (m.carry){ H = new T.Vector3(a.s*.32, .78 + Math.sin(t*2)*.03, .6); }
+    else if (m.pose === 'wave' && a.s > 0){ H = new T.Vector3(.85, 1.95 + Math.sin(t*6)*.06, .2 + Math.sin(t*6)*.15); }
+    else { const ph = a.s > 0 ? 0 : Math.PI, lift = m.pose === 'walk' ? Math.max(0, Math.sin(t*2.6 + ph)) : Math.max(0, Math.sin(t*1.1 + ph)) * .25;
+      H = new T.Vector3(a.s*.78, .2 + lift*.35, .35 + (m.pose === 'walk' ? Math.sin(t*2.6 + ph)*.2 : 0)); }
+    solveArm(a, S, H, a.s);
+  });
+}
+
+/* ---------- scenes ---------- */
+const scenes = {}, anims = [];
+function stageFloor(sc, col){ const f = mesh(new T.CircleGeometry(14, 48), M(col, {flatShading:false, roughness:.95})); f.rotation.x = -Math.PI/2; f.castShadow = false; sc.add(f); }
+
+// Monkeys
+{ const sc = new T.Scene(); sc.background = new T.Color(0x24242a); sc.fog = new T.Fog(0x24242a, 9, 22);
+  sc.add(new T.HemisphereLight(0xfff1dc, 0x2a2a35, .55));
+  const key = new T.DirectionalLight(0xffe2b8, 1.6); key.position.set(4, 7, 5); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); sc.add(key);
+  const rim = new T.DirectionalLight(0x7fb6ff, .7); rim.position.set(-5, 3, -4); sc.add(rim);
+  stageFloor(sc, 0x3a3a42);
+  const ms = [monkey(0x5e6470, 0xd8d2c8, {pose:'walk', t0:1}), monkey(0x7a4e2d, 0xe8c9a0, {t0:0}), monkey(0xc8733a, 0xf3dcb8, {pose:'wave', hat:0x2f8f83, t0:2})];
+  ms.forEach((m, i) => { m.g.position.set((i-1)*2.2, 0, i === 1 ? .4 : 0); m.g.rotation.y = (1-i)*.25; sc.add(m.g); anims.push(t => animMonkey(m, t)); });
+  scenes.monkeys = {sc, pos:[0, 2.2, 6.4], tgt:[0, 1.1, 0], labels:[]}; }
+
+// Monsters
+{ const sc = new T.Scene(); sc.background = new T.Color(0x101014); sc.fog = new T.Fog(0x101014, 12, 30);
+  sc.add(new T.HemisphereLight(0x9aa3b5, 0x1a1a20, .45));
+  const key = new T.DirectionalLight(0xffffff, .8); key.position.set(3, 8, 6); key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
+  key.shadow.camera.left = -10; key.shadow.camera.right = 10; key.shadow.camera.top = 8; key.shadow.camera.bottom = -4; sc.add(key);
+  stageFloor(sc, 0x2a2a30);
+  // Listener
+  const li = new T.Group(); li.position.set(-5.4, 0, .6); sc.add(li);
+  const slug = M(0x9aa69a, {roughness:.5});
+  for (let i = 0; i < 6; i++){ const r = .75 - i*.09, b = mesh(new T.SphereGeometry(r, 14, 10), slug, [0, r*.7, -i*.55]); b.scale.y = .75; li.add(b); }
+  const horns = new T.Group(); horns.position.set(0, 1, .05); li.add(horns);
+  const brass = M(0xb5853a, {metalness:.85, roughness:.3, side:T.DoubleSide, flatShading:false});
+  for (let i = 0; i < 7; i++){ const a = i/7*Math.PI*2, dir = new T.Vector3(Math.cos(a)*.8, .55 + (i%2)*.35, Math.sin(a)*.6 + .5).normalize();
+    const h = mesh(new T.ConeGeometry(.28, .9, 18, 1, true), brass); h.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), dir); h.position.copy(dir.clone().multiplyScalar(.7)); horns.add(h);
+    const st = mesh(new T.CylinderGeometry(.04, .04, 1, 6), brass); seg(st, new T.Vector3(), dir.clone().multiplyScalar(.3)); horns.add(st); }
+  const ring = new T.Mesh(new T.RingGeometry(.3, .38, 32), new T.MeshBasicMaterial({color:0xffd23f, transparent:true, side:T.DoubleSide})); ring.rotation.x = -Math.PI/2; sc.add(ring);
+  anims.push(t => { const a = t*.6, nx = -5.4 + Math.cos(a)*2.2, nz = 2 + Math.sin(a)*1.2; ring.position.set(nx, .03, nz);
+    const k = (t*1.5) % 1; ring.scale.setScalar(1 + k*3); ring.material.opacity = 1 - k;
+    const want = Math.atan2(nx - li.position.x, nz - li.position.z); horns.rotation.y += (want - horns.rotation.y)*.05; });
+  // Warden
+  const wa = new T.Group(); wa.position.set(-2, 0, -.5); sc.add(wa);
+  const haz = canvasTex(128, 32, (c, w, h) => { c.fillStyle = '#e0b52c'; c.fillRect(0, 0, w, h); c.fillStyle = '#1b1b1b'; for (let x = -h; x < w; x += 24){ c.beginPath(); c.moveTo(x, h); c.lineTo(x+12, h); c.lineTo(x+12+h, 0); c.lineTo(x+h, 0); c.fill(); } });
+  const torso = new T.Group(); torso.position.y = 3.1; wa.add(torso);
+  torso.add(mesh(new T.BoxGeometry(1.5, 1.1, 1.1), M(0x5d6470, {metalness:.4, roughness:.6})));
+  torso.add(mesh(new T.BoxGeometry(1.52, .25, 1.12), new T.MeshStandardMaterial({map:haz, roughness:.7}), [0, -.42, 0]));
+  const lamp = mesh(new T.CylinderGeometry(.28, .32, .3, 20), M(0x2a2d33, {flatShading:false}), [0, .1, .6]); lamp.rotation.x = Math.PI/2; torso.add(lamp);
+  torso.add(mesh(new T.CircleGeometry(.24, 20), new T.MeshBasicMaterial({color:0xfff2c0}), [0, .1, .76]));
+  const spot = new T.SpotLight(0xfff0c0, 6, 14, .35, .5, 1.2); spot.position.set(0, .1, .7); torso.add(spot); const st = new T.Object3D(); st.position.set(0, -3, 5); torso.add(st); spot.target = st;
+  const beam = new T.Mesh(new T.ConeGeometry(1.6, 5.5, 24, 1, true), new T.MeshBasicMaterial({color:0xfff0c0, transparent:true, opacity:.07, depthWrite:false, side:T.DoubleSide}));
+  beam.position.set(0, -1.1, 2.9); beam.rotation.x = Math.PI/2 + .55; torso.add(beam);
+  const legM = M(0x3a3e45, {metalness:.5});
+  [[-.5, -.3], [.5, -.3], [0, .45]].forEach(([x, z]) => { const knee = new T.Vector3(x*1.6, 1.6, z*1.6 - .1), hip = new T.Vector3(x*.6, 2.6, z*.5), foot = new T.Vector3(x*1.1, 0, z*1.1);
+    const a = mesh(new T.CylinderGeometry(.06, .06, 1, 8), legM), b = mesh(new T.CylinderGeometry(.05, .04, 1, 8), legM); seg(a, hip, knee); seg(b, knee, foot);
+    wa.add(a, b, mesh(new T.SphereGeometry(.1, 8, 6), legM, [knee.x, knee.y, knee.z])); });
+  anims.push(t => { torso.rotation.y = Math.sin(t*.5)*.7; });
+  const kid = monkey(0x7a4e2d, 0xe8c9a0, {t0:3}); kid.g.position.set(.2, 0, 1.6); kid.g.scale.setScalar(.95); sc.add(kid.g); anims.push(t => animMonkey(kid, t));
+  // Ceiling Thing
+  const ce = new T.Group(); ce.position.set(2.2, 0, 0); sc.add(ce);
+  ce.add(mesh(new T.BoxGeometry(3.2, .3, 2.4), M(0x34343a), [0, 4.4, 0]));
+  ce.add(mesh(new T.BoxGeometry(1.2, .1, 1.2), M(0x15151a), [0, 4.24, 0]));
+  const blob = new T.Group(); blob.position.y = 3.7; ce.add(blob);
+  const fur = M(0x3b2a22); blob.add(mesh(new T.SphereGeometry(.55, 12, 10), fur));
+  for (let i = 0; i < 70; i++){ const d = new T.Vector3(rnd()-.5, rnd()-.7, rnd()-.5).normalize(), h = mesh(new T.ConeGeometry(.05, .35 + rnd()*.3, 4), fur);
+    h.quaternion.setFromUnitVectors(UP, d); h.position.copy(d.clone().multiplyScalar(.6)); blob.add(h); }
+  [-.14, .14].forEach(x => blob.add(new T.Mesh(new T.SphereGeometry(.05, 8, 6), new T.MeshBasicMaterial({color:0xd8e86a})).translateX(x).translateY(-.2).translateZ(.5)));
+  const cArms = [-1, 1].map(s => { const parts = []; for (let i = 0; i < 6; i++){ const p = mesh(new T.CylinderGeometry(.06, .05, 1, 6), fur); ce.add(p); parts.push(p); }
+    const hand = mesh(new T.SphereGeometry(.14, 8, 6), fur); ce.add(hand); return {s, parts, hand}; });
+  const drop = new T.Mesh(new T.SphereGeometry(.05, 8, 6), new T.MeshStandardMaterial({color:0x9fd0ff, roughness:.1, metalness:.2})); ce.add(drop);
+  anims.push(t => { blob.position.y = 3.7 + Math.sin(t*1.3)*.05;
+    cArms.forEach(a => { let p = new T.Vector3(a.s*.35, 3.5, .1); a.parts.forEach((m, i) => { const sw = Math.sin(t*1.4 + i*.5 + a.s)*.05*(i+1);
+      const q = new T.Vector3(a.s*.35 + sw + a.s*i*.03, p.y - .42, .1 + Math.cos(t*1.1 + i*.4)*.03*i); seg(m, p, q); p = q; }); a.hand.position.copy(p); });
+    const k = (t*.8) % 1; drop.position.set(.05, 3.2 - k*k*3.1, .2); });
+  // Drowner
+  const dr = new T.Group(); dr.position.set(6.2, 0, .4); sc.add(dr);
+  const pool = mesh(new T.CylinderGeometry(2.4, 2.4, .5, 40), new T.MeshStandardMaterial({color:0x0b2a33, roughness:.15, metalness:.3, transparent:true, opacity:.88}), [0, .25, 0]); pool.castShadow = false; dr.add(pool);
+  const eelM = M(0xcfd6cf, {roughness:.35}), eel = [];
+  for (let i = 0; i < 14; i++){ const b = mesh(new T.SphereGeometry(.32 - i*.018, 12, 8), eelM); dr.add(b); eel.push(b); }
+  const lure = new T.Mesh(new T.SphereGeometry(.1, 12, 8), new T.MeshBasicMaterial({color:0xb8ffd6})), lureL = new T.PointLight(0x9dffc8, 2.2, 4, 2);
+  const stalk = mesh(new T.CylinderGeometry(.025, .02, 1, 6), eelM); dr.add(lure, lureL, stalk);
+  const bub = []; for (let i = 0; i < 8; i++){ const b = new T.Mesh(new T.SphereGeometry(.05 + rnd()*.04, 8, 6), new T.MeshStandardMaterial({color:0xcff6ff, transparent:true, opacity:.6})); dr.add(b); bub.push({b, o:rnd(), x:(rnd()-.5)*2, z:(rnd()-.5)*2}); }
+  anims.push(t => { eel.forEach((b, i) => { const a = t*.8 - i*.33; b.position.set(Math.cos(a)*1.3, .45 + Math.sin(t*2 - i*.5)*.18 - i*.02, Math.sin(a)*1.3); });
+    const h = eel[0].position, top = new T.Vector3(h.x*.85, 1.45 + Math.sin(t*3)*.08, h.z*.85); seg(stalk, h, top); lure.position.copy(top); lureL.position.copy(top);
+    bub.forEach(o => { const k = (t*.5 + o.o) % 1; o.b.position.set(o.x, .5 + k*.6, o.z); o.b.material.opacity = .6*(1-k); }); });
+  scenes.monsters = {sc, pos:[-2.2, 4.6, 13.8], tgt:[-1.2, 1.6, 0], labels:[["The Listener", "hunts by sound", li, 2.1], ["The Warden", "searchlight patrol", wa, 4.1], ["The Ceiling Thing", "ambush", ce, 4.8], ["The Drowner", "High Water", dr, 1.9]]}; }
+
+// Facility
+{ const sc = new T.Scene(); sc.background = new T.Color(0x07080a); sc.fog = new T.FogExp2(0x07080a, .038);
+  sc.add(new T.HemisphereLight(0x2c3840, 0x050506, .18));
+  const conc = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#3e403e'; c.fillRect(0, 0, w, h); for (let i = 0; i < 4000; i++){ const v = 50 + rnd()*40 | 0; c.fillStyle = `rgba(${v},${v},${v-4},.35)`; c.fillRect(rnd()*w, rnd()*h, 2, 2); }
+    c.strokeStyle = 'rgba(30,30,30,.5)'; c.lineWidth = 2; c.strokeRect(0, 0, w, h); for (let i = 0; i < 5; i++){ c.fillStyle = 'rgba(25,30,30,.18)'; c.beginPath(); c.arc(rnd()*w, rnd()*h, 10 + rnd()*40, 0, 7); c.fill(); } }, [2, 10]);
+  const floor = mesh(new T.PlaneGeometry(7, 44), new T.MeshStandardMaterial({map:conc, roughness:.6, metalness:.1})); floor.rotation.x = -Math.PI/2; floor.position.z = -18; sc.add(floor);
+  const wallTex = canvasTex(512, 256, (c, w, h) => { c.fillStyle = '#2c3a3c'; c.fillRect(0, h*.45, w, h*.55); c.fillStyle = '#4a4c4a'; c.fillRect(0, 0, w, h*.45);
+    c.fillStyle = '#3fbf6f'; c.fillRect(0, h*.47, w, h*.09); c.fillStyle = '#0d1a12'; c.font = 'bold 22px sans-serif'; c.fillText('●  ZONE 1  STORAGE', 24, h*.535);
+    for (let i = 0; i < 1500; i++){ c.fillStyle = `rgba(20,20,20,${rnd()*.15})`; c.fillRect(rnd()*w, rnd()*h, 3, 3); } c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(0, h*.95, w, h*.05); }, [6, 1]);
+  const wm = new T.MeshStandardMaterial({map:wallTex, roughness:.85});
+  [-1, 1].forEach(s => { const w = mesh(new T.PlaneGeometry(44, 4.6), wm); w.rotation.y = -s*Math.PI/2; w.position.set(s*3.5, 2.3, -18); sc.add(w); });
+  const ceil = mesh(new T.PlaneGeometry(7, 44), M(0x1d1f22)); ceil.rotation.x = Math.PI/2; ceil.position.set(0, 4.6, -18); sc.add(ceil);
+  const pipeM = M(0x6b5a48, {metalness:.6, roughness:.5, flatShading:false});
+  [[-3.2, 4.1, .14], [-3.2, 3.75, .1], [3.25, 4.2, .18]].forEach(([x, y, r]) => { const p = mesh(new T.CylinderGeometry(r, r, 44, 12), pipeM, [x, y, -18]); p.rotation.x = Math.PI/2; sc.add(p); });
+  const flick = [];
+  for (let i = 0; i < 4; i++){ const z = -1 - i*6.5; sc.add(mesh(new T.BoxGeometry(.9, .12, .35), new T.MeshBasicMaterial({color:0xffb25c}), [0, 4.5, z]));
+    const l = new T.PointLight(0xff8a2c, 3.2, 8, 2); l.position.set(0, 4.2, z); if (i === 0){ l.castShadow = true; l.shadow.mapSize.set(512, 512); } sc.add(l); flick.push(l); }
+  const wood = M(0x6e4f2e); [[-2.4, -7, 1.1], [-2.6, -8.2, .8], [2.5, -13, 1.2], [2.3, -11.8, .7], [-2.5, -19, 1]].forEach(([x, z, s]) => { const c = mesh(new T.BoxGeometry(s, s, s), wood, [x, s/2, z]); c.rotation.y = rnd(); sc.add(c); });
+  const shelf = mesh(new T.BoxGeometry(.6, 3, 3), M(0x3b4046, {metalness:.5}), [3.15, 1.5, -16]); sc.add(shelf);
+  const gold = M(0xf2c14e, {metalness:.9, roughness:.25, emissive:0x6a4200, flatShading:false});
+  const g2 = mesh(new T.BoxGeometry(.5, .18, .24), gold, [1.4, .09, -9.5]); g2.rotation.y = .6; sc.add(g2);
+  const rec = new T.Group(); rec.position.set(0, 0, -25); sc.add(rec);
+  const haz2 = canvasTex(256, 32, (c, w, h) => { c.fillStyle = '#e0b52c'; c.fillRect(0, 0, w, h); c.fillStyle = '#1b1b1b'; for (let x = -h; x < w; x += 24){ c.beginPath(); c.moveTo(x, h); c.lineTo(x+12, h); c.lineTo(x+12+h, 0); c.lineTo(x+h, 0); c.fill(); } });
+  rec.add(mesh(new T.BoxGeometry(4.4, 3, 2.6), M(0x3f5f57, {metalness:.5, roughness:.55, emissive:0x0c1a16}), [0, 1.5, 0]));
+  rec.add(mesh(new T.BoxGeometry(4.42, .35, 2.62), new T.MeshStandardMaterial({map:haz2}), [0, .3, 0]));
+  const hop = mesh(new T.CylinderGeometry(1.3, .6, 1.1, 20, 1, true), M(0x8a9290, {metalness:.7, side:T.DoubleSide, flatShading:false}), [0, 3.55, -.2]); rec.add(hop);
+  rec.add(mesh(new T.CircleGeometry(.6, 20), new T.MeshBasicMaterial({color:0xffd23f, fog:false}), [0, 3.02, -.2])).rotation.x = -Math.PI/2;
+  const rl = new T.PointLight(0xffd23f, 6, 10, 2); rl.position.set(0, 3.6, .8); rec.add(rl);
+  const gear = new T.Group(); gear.position.set(-1.2, 1.6, 1.32); rec.add(gear);
+  gear.add(mesh(new T.TorusGeometry(.45, .12, 8, 20), M(0x9a8f70, {metalness:.8})));
+  for (let i = 0; i < 8; i++){ const tth = mesh(new T.BoxGeometry(.16, .22, .16), M(0x9a8f70, {metalness:.8})); const a = i/8*Math.PI*2; tth.position.set(Math.cos(a)*.6, Math.sin(a)*.6, 0); tth.rotation.z = a; gear.add(tth); }
+  const sign = canvasTex(512, 96, (c, w, h) => { c.fillStyle = '#16181a'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd23f'; c.font = 'bold 58px sans-serif'; c.textAlign = 'center'; c.fillText('RECYCLER', w/2, 70); });
+  rec.add(mesh(new T.PlaneGeometry(3.2, .6), new T.MeshBasicMaterial({map:sign, fog:false}), [0, 3.45, 1.31]));
+  rec.add(mesh(new T.BoxGeometry(.9, .6, .2), new T.MeshBasicMaterial({color:0x3fbf6f, fog:false}), [1.3, 1.7, 1.32]));
+  const runner = monkey(0x7a4e2d, 0xe8c9a0, {carry:true}); runner.g.position.set(1.1, 0, -3.6); runner.g.rotation.y = Math.PI; sc.add(runner.g);
+  const bar = mesh(new T.BoxGeometry(.55, .2, .26), gold, [0, .86, .72]); runner.g.add(bar);
+  anims.push(t => { animMonkey(runner, t); gear.rotation.z = -t*1.2; rl.intensity = 6 + Math.sin(t*3)*1.5;
+    flick[2].intensity = (Math.sin(t*17) + Math.sin(t*7.3)) > 1.2 ? .2 : 3.2; });
+  scenes.facility = {sc, pos:[-.4, 3.2, 1.6], tgt:[.4, 1.3, -14], labels:[]}; }
+scenes.hud = Object.assign({}, scenes.facility, {pos:[.6, 2.1, -4.2], tgt:[0, 1.8, -20]});
+
+/* ---------- switching, labels, loop ---------- */
+const lblBox = document.getElementById('labels'), hud = document.getElementById('hud');
+let cur = 'monkeys', labels = [];
+function show(k){
+  cur = k; const s = scenes[k]; ctl.target.set(...s.tgt); cam.position.set(...s.pos);
+  if (main.clientWidth < 600 && k !== 'facility' && k !== 'hud') cam.position.sub(ctl.target).multiplyScalar(1.7).add(ctl.target);
+  ctl.update(); document.body.classList.toggle('hudmode', k === 'hud');
+  if (k === 'hud' && innerWidth > 700) notesEl.classList.add('min');
+  ctl.minDistance = 2; ctl.maxDistance = k === 'monsters' ? 30 : 20; ctl.maxPolarAngle = Math.PI*.49;
+  ctl.enabled = k !== 'hud';
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.s === k));
+  hud.classList.toggle('on', k === 'hud'); renderNotes(k);
+  lblBox.innerHTML = ''; labels = (s.labels || []).map(([n, sub, obj, h]) => { const d = document.createElement('div'); d.className = 'lbl'; d.innerHTML = n + '<span>' + sub + '</span>'; lblBox.appendChild(d); return {d, obj, h}; });
+  try { location.hash = k === 'monkeys' ? '' : k; } catch(e){}
+}
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => show(b.dataset.s)));
+document.querySelector('nav').addEventListener('keydown', e => { const ks = Object.keys(NOTES); let i = ks.indexOf(cur);
+  if (e.key === 'ArrowRight') i = (i+1) % ks.length; else if (e.key === 'ArrowLeft') i = (i+ks.length-1) % ks.length; else return;
+  show(ks[i]); document.getElementById('t-' + ks[i]).focus(); });
+document.getElementById('tog').addEventListener('click', e => { const on = hud.classList.toggle('phone'); e.target.textContent = on ? 'Show desktop layout' : 'Show phone layout'; });
+canvas.addEventListener('pointermove', e => { const r = canvas.getBoundingClientRect(); ptr.set((e.clientX - r.left)/r.width*2 - 1, -(e.clientY - r.top)/r.height*2 + 1); });
+function size(){ const w = main.clientWidth, h = main.clientHeight; R.setSize(w, h, false); cam.aspect = w/h; cam.fov = w < 600 ? 55 : 42; cam.updateProjectionMatrix(); }
+const ro = new ResizeObserver(size); ro.observe(main);
+const start = ['monsters', 'facility', 'hud'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'monkeys';
+show(start); size(); document.getElementById('loading').remove();
+const clock = new T.Clock(); let frozen = 0;
+const v = new T.Vector3();
+function loop(){
+  const t = reduce ? 1.5 : clock.getElapsedTime();
+  anims.forEach(f => f(t)); ctl.update(); R.render(scenes[cur].sc, cam);
+  const w = main.clientWidth, h = main.clientHeight;
+  labels.forEach(l => { l.obj.getWorldPosition(v); v.y += l.h; v.project(cam); const vis = v.z < 1;
+    l.d.style.display = vis ? '' : 'none'; l.d.style.left = (v.x*.5 + .5)*w + 'px'; l.d.style.top = (-v.y*.5 + .5)*h + 'px'; });
+  requestAnimationFrame(loop);
+}
+loop();
+}
+}
+</script>
+</body>
+</html>
