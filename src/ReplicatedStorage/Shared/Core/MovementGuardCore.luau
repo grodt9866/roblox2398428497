@@ -18,6 +18,20 @@ local STRIKES = 3
 
 local MovementGuardCore = {}
 
+-- Could anything legitimate move by d in dt? Shared with item path checks (ItemCore).
+function MovementGuardCore.stepOk(d: Vector3, dt: number, prevFall: number, caps: Caps): (boolean, string?)
+	local horiz = math.sqrt(d.X * d.X + d.Z * d.Z)
+	local fall = math.min(prevFall + GRAVITY * dt, caps.terminal)
+	if horiz > (caps.maxSpeed + MARGIN) * dt then
+		return false, "horizontal"
+	elseif d.Y > (caps.maxSpeed + MARGIN) * dt then
+		return false, "upward"
+	elseif -d.Y > (fall + MARGIN) * dt then
+		return false, "downward"
+	end
+	return true, nil
+end
+
 function MovementGuardCore.new(): Guard
 	return { last = nil, lastT = 0, sampleT = 0, prevFall = 0, suspicion = 0 }
 end
@@ -41,16 +55,7 @@ function MovementGuardCore.sample(g: Guard, t: number, pos: Vector3, caps: Caps)
 	end
 
 	local d = pos - last
-	local horiz = math.sqrt(d.X * d.X + d.Z * d.Z)
-	local fall = math.min(g.prevFall + GRAVITY * dt, caps.terminal)
-	local reason: string? = nil
-	if horiz > (caps.maxSpeed + MARGIN) * dt then
-		reason = "horizontal"
-	elseif d.Y > (caps.maxSpeed + MARGIN) * dt then
-		reason = "upward"
-	elseif -d.Y > (fall + MARGIN) * dt then
-		reason = "downward"
-	end
+	local _, reason = MovementGuardCore.stepOk(d, dt, g.prevFall, caps)
 
 	if reason == nil then
 		g.suspicion = math.max(0, g.suspicion - DECAY * (t - g.sampleT))
