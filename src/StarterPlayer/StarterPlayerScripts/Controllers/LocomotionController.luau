@@ -123,13 +123,20 @@ local function onStep(dt: number)
 	updatePlant(r, "R", wantR, aimFrom, look)
 
 	local left, right
-	if r.swing.L.active or r.swing.R.active then
+	local swinging = r.swing.L.active or r.swing.R.active
+	if swinging then
 		left, right = SwingDriver.intents(r.swing, s, snap.stick, look, dt, Movement)
 	else
 		left, right = AssistDriver.intents(r.assist, s, snap.move, dt, Movement)
 	end
 	local before = s.root
-	LocomotionCore.step(s, { left = left, right = right, jump = jump, aim = look }, world, dt, Movement)
+	LocomotionCore.step(
+		s,
+		{ left = left, right = right, jump = jump, aim = look, noFling = not swinging },
+		world,
+		dt,
+		Movement
+	)
 
 	if dt > 0 then
 		r.root.AssemblyLinearVelocity = (s.root - before) / dt

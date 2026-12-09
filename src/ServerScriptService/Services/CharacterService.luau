@@ -50,8 +50,21 @@ function CharacterService.spawn(player: Player)
 	end)
 end
 
+local FALL_LIMIT_Y = -40 -- below this you have fallen off the map: respawn on the pad
+
 function CharacterService.init()
 	Players.CharacterAutoLoads = false
+	task.spawn(function()
+		while true do
+			task.wait(0.5)
+			for _, player in Players:GetPlayers() do
+				local root = player.Character and player.Character.PrimaryPart
+				if root and root.Position.Y < FALL_LIMIT_Y then
+					CharacterService.spawn(player)
+				end
+			end
+		end
+	end)
 	Players.PlayerAdded:Connect(CharacterService.spawn)
 	for _, p in Players:GetPlayers() do
 		task.spawn(CharacterService.spawn, p)

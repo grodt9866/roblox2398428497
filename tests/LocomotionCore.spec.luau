@@ -109,7 +109,7 @@ local function suite(t)
 	t.test("small_release_no_fling", function()
 		local s = pullAndRelease(0.05, 6) -- 3 studs/s
 		local h = Vec.new(s.vel.X, 0, s.vel.Z).Magnitude
-		Expect.near(h, 3, 0.5)
+		Expect.near(h, 3 - Movement.groundDecel * DT, 0.5) -- no multiplier; one frame of ground friction
 	end)
 
 	t.test("wall_climb", function()
@@ -195,6 +195,24 @@ local function suite(t)
 			Core.step(s, input(grip(-0.5, 3.4 - 0.1 * k, 0)), w, DT, Movement)
 		end
 		Expect.lte(s.root.Y + Movement.bodyRadius, 4 + 1e-3)
+	end)
+
+	t.test("plant_injects_no_velocity", function()
+		local w, s = world(), standing()
+		Core.step(s, input(grip(-0.5, -1.1, -1.0)), w, DT, Movement) -- deep plant, big penetration
+		Core.step(s, input(), w, DT, Movement) -- let go at once
+		Expect.lte(Vec.new(s.vel.X, 0, s.vel.Z).Magnitude, 1)
+	end)
+
+	t.test("ground_friction_stops_slide", function()
+		local w, s = world(), standing()
+		s.vel = Vec.new(30, 0, 0)
+		local x0 = s.root.X
+		for _ = 1, 60 do
+			Core.step(s, input(), w, DT, Movement)
+		end
+		Expect.lte(Vec.new(s.vel.X, 0, s.vel.Z).Magnitude, 0.1)
+		Expect.lte(s.root.X - x0, 15) -- skids at first (above run speed), then stops
 	end)
 
 	t.test("jump_after_release_capped", function()

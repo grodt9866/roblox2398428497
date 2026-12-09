@@ -57,7 +57,8 @@ local function handIntent(h: SwingHand, hs: LocomotionCore.HandState, s: State, 
 	if hs.planted then
 		-- The hand grabbed where it actually touched; that point is the anchor from now on.
 		h.anchor = hs.pos
-		return { offset = hs.pos - s.root - d, grip = true }
+		-- Keep the target continuous with the grab (hs.grab) so grabbing itself adds no motion.
+		return { offset = hs.pos - hs.grab - s.root - d, grip = true }
 	end
 	local anchor = h.anchor :: Vector3
 	local press = if h.normal then (h.normal :: Vector3) * -PRESS else Vec.new(0, 0, 0)

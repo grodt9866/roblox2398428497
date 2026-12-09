@@ -118,3 +118,12 @@ research rows 9/10, rescue window vs Drowner 0.9 s in High Water. These are in B
   `tools/build.sh` → `build/Simian.rbxl` built (27,119 bytes). Levels: pure core = Unit-tested (Lune);
   Roblox-side code = Implemented · Lint clean · Builds with Rojo. **Not tested: needs Studio on Kai's machine**
   (feel, controls on each platform, multiplayer arms, guard false positives).
+
+## 2026-12-09: Kai's first Studio test: runaway slide (fixed)
+- Kai: tapping A sent the monkey backwards without stopping; fell off the gym and couldn't get back.
+- Causes: (1) a fresh hand grab applied its floor penetration as a one-frame body snap, which went into the
+  velocity history (~26 studs/s) and was flung on release; (2) no ground friction; (3) no respawn after a fall.
+- Fixes: grabs remember their offset (`HandState.grab`) so only later hand motion moves the body; ground friction
+  (`groundDecel` 90 below run speed, `groundDecelFast` 25 above); assisted-run releases don't fling (`noFling`);
+  server respawns anyone below y = −40. New tests: `plant_injects_no_velocity`, `ground_friction_stops_slide`,
+  `assist_stops_quickly`. `tools/check.sh` → 57 passed, 0 failed. Not yet re-tested in Studio.

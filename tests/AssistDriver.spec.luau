@@ -15,7 +15,7 @@ local function run(moveAt: (number) -> any, seconds: number, onStep: ((number, a
 	local n = math.floor(seconds / DT + 0.5)
 	for k = 1, n do
 		local l, r = Assist.intents(a, s, moveAt(k * DT), DT, Movement)
-		Core.step(s, { left = l, right = r, jump = false, aim = ZERO }, w, DT, Movement)
+		Core.step(s, { left = l, right = r, jump = false, aim = ZERO, noFling = true }, w, DT, Movement)
 		if onStep then
 			onStep(k * DT, s)
 		end
@@ -59,6 +59,19 @@ return function(t)
 		end, 3)
 		Expect.gte(s.vel.X, 0.8 * flat(s.vel).Magnitude)
 		Expect.gte(flat(s.vel).Magnitude, 10)
+	end)
+
+	t.test("assist_stops_quickly", function()
+		local pStop
+		local s = run(function(time)
+			return if time < 1 then Vec.new(-1, 0, 0) else ZERO
+		end, 2, function(time, st)
+			if math.abs(time - 1) < 1e-6 then
+				pStop = st.root
+			end
+		end)
+		Expect.lte(flat(s.root - pStop).Magnitude, 3)
+		Expect.lte(flat(s.vel).Magnitude, 0.1)
 	end)
 
 	t.test("assist_slower_than_chain", function()

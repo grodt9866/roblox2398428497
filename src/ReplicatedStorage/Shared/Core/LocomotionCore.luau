@@ -6,8 +6,11 @@ local Vec = if script then require(script.Parent.Parent.Util.Vec) else require("
 export type Hit = { position: Vector3, normal: Vector3, slippery: boolean } -- position = sphere CENTER at contact
 export type World = { sphereCast: (from: Vector3, to: Vector3, radius: number) -> Hit? }
 export type HandIntent = { offset: Vector3, grip: boolean } -- desired hand position relative to the root, world axes
-export type Input = { left: HandIntent, right: HandIntent, jump: boolean, aim: Vector3 }
-export type HandState = { pos: Vector3, planted: boolean, slippery: boolean }
+-- noFling: releases give no fling multiplier (assisted running, so letting go of the stick stops you).
+export type Input = { left: HandIntent, right: HandIntent, jump: boolean, aim: Vector3, noFling: boolean? }
+-- grab: how far the hand target was from the grab point at the moment of grabbing; only target
+-- motion after that moves the body.
+export type HandState = { pos: Vector3, planted: boolean, slippery: boolean, grab: Vector3 }
 export type State = {
 	root: Vector3,
 	vel: Vector3,
@@ -52,8 +55,8 @@ function LocomotionCore.new(root: Vector3): State
 	return {
 		root = root,
 		vel = ZERO,
-		left = { pos = root, planted = false, slippery = false },
-		right = { pos = root, planted = false, slippery = false },
+		left = { pos = root, planted = false, slippery = false, grab = ZERO },
+		right = { pos = root, planted = false, slippery = false, grab = ZERO },
 		history = {},
 		coyote = 0,
 		wasPlanted = false,
@@ -89,7 +92,7 @@ end
 local function stepHand(s: State, hand: HandState, intent: HandIntent, shoulder: Vector3, world: World, cfg: any): Vector3?
 	local desired = s.root + shoulder + clampMag(intent.offset - shoulder, cfg.reach)
 	if hand.planted and intent.grip then
-		local correction = hand.pos - desired
+		local correction = hand.pos - desired - hand.grab
 		if hand.slippery then
 			hand.pos -= correction * (1 - cfg.slipperyFactor)
 			correction *= cfg.slipperyFactor
@@ -114,15 +117,13 @@ local function stepHand(s: State, hand: HandState, intent: HandIntent, shoulder:
 		hand.pos = sweep(hand.pos, desired - hand.pos, cfg.handRadius, world)
 		return nil
 	end
-	local start = hand.pos
-	hand.pos = backoff(start, hit.position)
+	hand.pos = backoff(hand.pos, hit.position)
+	hand.grab = hand.pos - desired
 	hand.planted = true
 	hand.slippery = hit.slippery
-	local correction = hand.pos - desired
-	if hit.slippery then
-		correction *= cfg.slipperyFactor
-	end
-	return correction
+	-- A fresh grab moves nothing: the body only follows hand motion after this. (Applying the
+	-- penetration here turned one-frame snaps into fake speed, and letting go flung you.)
+	return ZERO
 end
 
 local function averageHistory(history: { Vector3 }): Vector3
@@ -167,7 +168,7 @@ local function substep(s: State, input: Input, world: World, h: number, cfg: any
 		s.wasPlanted = false
 		s.history = {}
 		local speed = s.vel.Magnitude
-		if speed > cfg.flingThreshold then
+		if speed > cfg.flingThreshold and not input.noFling then
 			local a = math.clamp((speed - cfg.flingThreshold) / 26, 0, 1)
 			s.vel *= cfg.flingMin + (cfg.flingMax - cfg.flingMin) * a
 		end
@@ -187,6 +188,17 @@ local function substep(s: State, input: Input, world: World, h: number, cfg: any
 			s.vel -= hit.normal * into
 		end
 		s.grounded = hit.normal.Y > 0.5
+	end
+	if s.grounded then
+		-- Ground friction: sliding on the floor with no hand planted slows to a stop.
+		local flat = Vec.new(s.vel.X, 0, s.vel.Z)
+		local speed = flat.Magnitude
+		if speed > 0 then
+			-- Fast skids (flings landing on the floor) bleed off gently; below run speed you stop quickly.
+			local decel = if speed > cfg.assistRunSpeed then cfg.groundDecelFast else cfg.groundDecel
+			local slowed = math.max(0, speed - decel * h)
+			s.vel = Vec.new(0, s.vel.Y, 0) + flat * (slowed / speed)
+		end
 	end
 	if s.grounded then
 		s.coyote = cfg.coyoteTime
