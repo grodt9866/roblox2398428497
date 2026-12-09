@@ -10,6 +10,7 @@ local Movement = require(Shared.Config.Movement)
 local LocomotionCore = require(Shared.Core.LocomotionCore)
 local AssistDriver = require(Shared.Core.AssistDriver)
 local SwingDriver = require(Shared.Core.SwingDriver)
+local MovementScale = require(Shared.Core.MovementScale)
 local RobloxWorld = require(Shared.Adapters.RobloxWorld)
 local InputController = require(script.Parent.InputController)
 local CameraController = require(script.Parent.CameraController)
@@ -28,6 +29,20 @@ type Rig = {
 }
 
 local rig: Rig? = nil
+
+-- Round speed mutator (Turbo): the server sets Workspace attribute MoveScale; scale our Movement copy in place.
+local baseMovement = table.clone(Movement)
+local function applyMoveScale()
+	local scale = workspace:GetAttribute("MoveScale")
+	if typeof(scale) ~= "number" or scale ~= scale or scale < 0.5 or scale > 2 then
+		scale = 1
+	end
+	for k, v in MovementScale.apply(baseMovement, scale :: number) do
+		(Movement :: any)[k] = v
+	end
+end
+workspace:GetAttributeChangedSignal("MoveScale"):Connect(applyMoveScale)
+applyMoveScale()
 local world = RobloxWorld.new({})
 local EYE = Vector3.new(0, 0.85, 0)
 

@@ -15,7 +15,7 @@ export type Round = {
 	lootPlan: { { pos: Vector3, tier: string } },
 }
 
-local TERMINAL = 100
+local TERMINAL = Movement.terminalFall
 local MUTATOR_ORDER = { "Turbo", "DoubleLoot" } -- fixed order (pairs order is not stable)
 
 local RoundSetup = {}

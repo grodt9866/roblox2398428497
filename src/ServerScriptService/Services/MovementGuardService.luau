@@ -61,6 +61,12 @@ local function onTuning(player: Player, values: any)
 	end
 end
 
+-- Round caps (RoundSetup guardCaps), e.g. raised for Turbo.
+function MovementGuardService.setCaps(newCaps: { maxSpeed: number, terminal: number })
+	caps.maxSpeed = newCaps.maxSpeed
+	caps.terminal = newCaps.terminal
+end
+
 function MovementGuardService.init()
 	local function hook(player: Player)
 		player.CharacterAdded:Connect(function(c)
