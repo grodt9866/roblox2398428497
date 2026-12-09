@@ -1,13 +1,13 @@
 # Project Simian — permanent instructions for Claude
 
-Codename only. The final game title is the owner's (Kai's) decision and is still open.
+Codename only. Kai wants the title "Grilla". Claude declined to build the game under that name because it's a
+one-letter variant of the existing game GILLA (see DEVELOPMENT_LOG). The title is still open.
 
 ## What this is
 **"Little monkeys, big dark facility, and everything can hear you."** An original Roblox multiplayer
 game in the arm-locomotion genre (Gorilla Tag, GILLA VR): small monkey characters that move by pushing off the world with
 their hands, exploring a dark facility, collecting valuables, and avoiding monsters, with three
-modes (Salvage, Hunt, High Water). VR first, but fully playable on PC, mobile,
-tablet and controller.
+modes (Salvage, Hunt, High Water). Made for Roblox on PC, phone, tablet and console. **No VR in v1** (Kai). Fast-paced movement and gameplay.
 
 ## Originality rule (non-negotiable)
 GILLA VR is a reference for genre, mechanics and *feel*, not something to copy.

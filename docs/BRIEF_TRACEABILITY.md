@@ -12,7 +12,7 @@ Status: Covered (designed) · Planned (phase named) · Adapted (platform limit, 
 | 4.3 | 13 animations | Planned Phase 2 (procedural/IK) → Phase 3/8 (authored) | Planned |
 | 4.4 | Character approval milestone | Roadmap Phase 2 (feel) + Phase 3 Art milestone (look) | Planned |
 | 5.1–5.2 | Arm-driven physics movement | GDD §3, ARCH §4 | Covered |
-| 5.3 | VR support + comfort | GDD §3 (comfort and safety) | Covered |
+| 5.3 | VR support + comfort | GDD §3 | **Dropped by Kai** (2026-12-09: Roblox, not VR) |
 | 5.4 | PC / mobile / tablet / controller | GDD §3 table | Covered |
 | 5.5 | Movement testing before expanding | Roadmap Phase 2 exit criteria | Covered |
 | 6.1–6.7 | Salvage: facility, loot, carry, recycler, keycards, monster FSM, capture | GDD §4.1, §5, ARCH §6–7 | Covered |
@@ -33,4 +33,5 @@ Status: Covered (designed) · Planned (phase named) · Adapted (platform limit, 
 | 20 | Audrey as a separate subagent | CLAUDE.md, AUDREY_REPORTS.md | Covered (fresh subagent + Kai's audrey repo rules) |
 | 21 | 10-phase roadmap | DEVELOPMENT_ROADMAP.md | Covered |
 | 22 | Real playtesting | TESTING_GUIDE, Phase 10 | Planned |
-| — | Age/maturity/chat safety | GDD §6b | Covered (Kai to confirm 13+/Mild) |
+| — | Age/maturity/chat safety | GDD §6b | Covered (cartoon gore, Mild/Moderate target) |
+| new | Many maps with variables per mode | GDD §4.6, ARCH §6b | Covered (Kai 2026-12-09) |

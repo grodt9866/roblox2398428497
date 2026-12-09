@@ -1,9 +1,10 @@
 # Game Design Document — Project Simian
 
-Status: **DRAFT v0.1 (Phase 1). Awaiting Kai's approval.** Items marked ⚑ are open decisions.
+Status: **v0.2. Phase 1 approved by Kai 2026-12-09**, with these changes: Roblox-first (no VR in v1), fast-paced movement, map roster with variables. Items marked ⚑ are open decisions.
 
 ## 1. Pillars
-1. **Your arms are your legs.** Movement is physical, skill-based and fun on its own.
+1. **Your arms are your legs, and they're fast.** (Kai: fast-paced movement and gameplay.) Movement is
+   physical, skill-based, quick, and fun on its own. Good swingers fly through maps.
 2. **Noise is danger.** Every loud action (running, landing hard, dropping loot, doors, and voice where
    allowed) can draw monsters. Quiet play is slower but safer.
 3. **Greed vs. survival.** The best loot is deepest and heaviest. Carrying it back is the drama.
@@ -31,26 +32,26 @@ Dropping always has its own input, so Use never drops.
 
 | Platform | Camera | Body / hands | Actions |
 |---|---|---|---|
-| VR | Your head (first person). Snap turn 30°/45° or smooth turn (right stick, setting). | Real tracked hands (VRService LeftHand/RightHand). Hands push off whatever they touch. | Grip = pick up/carry (release to drop or throw). Trigger = interact (doors, cards, breakers). |
 | PC | Mouse (first person, or a close third person in settings). | Hold **LMB/RMB** to plant the left/right hand on the surface under the crosshair (within reach). While planted, **W** pulls toward the hand, **S** pushes away, **A/D** swing sideways around it. Nothing planted: **WASD** = assisted knuckle-run. | **Space** = jump (planted: fling along camera direction). **E** = Use: picks up an item, or interacts with a door, card reader or breaker under the crosshair. **Q** = drop (hold to throw). |
 | Gamepad | Right stick. | **LT/RT** plant hands at the aim point, then the left stick pulls/pushes/swings as above. Nothing planted: left stick = assisted run. | **A** jump/fling, **X** Use (pick up/interact, same as PC E), **B** drop (hold to throw). |
 | Phone | Right thumb drags on empty screen (always, even while a hand is planted). | Left thumb joystick = assisted run, or pull/push/swing while a hand is planted. **Hand** button is a **toggle**: tap to plant the hand nearer to what you're looking at, tap again to let go. Because it's a toggle, the right thumb is free for the camera and the other buttons while planted. Running into a climbable ledge auto-climbs. | Right-side cluster: **Jump** (planted: fling), **Hand** (toggle), **Use** (contextual, shows its icon: door, card, breaker or pick up). **Drop** button appears while carrying; tap to drop, hold and release to throw along the camera direction. Two thumbs, never three touches. |
 | Tablet | Same as phone. | Same, plus an option for separate L/R Hand toggles, because tablets have room for them. | Buttons 20% larger and spaced for bigger thumbs. |
 
-VR comfort and safety (settings, all saved): vignette during fast motion (on by default), snap or
-smooth turn, seated mode (raises virtual height, scales reach), "arm swing intensity" scaling,
-and a reminder on first launch to clear your play space (Roblox/Quest Guardian handles boundaries;
-we don't replace it).
+**VR is out of scope for v1** (Kai, 2026-12-09: "made for Roblox, not VR"). Targets are PC, phone, tablet
+and console/gamepad. LocomotionCore still takes abstract hand targets, so VR could be added later.
 
 Assisted knuckle-run uses the same hand-plant physics (the code plants the hands for you), so all
-platforms share one simulation. It is deliberately ~25% slower than good manual swinging, so skill
-still pays. ⚑ **Decision for Kai: keep this skill gap, or make all platforms equal speed?**
+platforms share one simulation. It is deliberately slower than good manual swinging, so skill pays.
+Kai's call: arm swinging is **fast**. Manual swing-chaining is the fastest way to move.
 
-Tuning targets (initial; 1 stud ≈ 0.28 m, monkey ≈ 3 studs tall): max arm reach 2.2 studs from shoulder, fling multiplier 1.1–1.4, max fling 30
-studs/s, run ≈ 14 studs/s, climb on any wall with a "grippable" surface, slippery tag on ice/metal.
+Tuning targets (initial, fast-paced; 1 stud ≈ 0.28 m, monkey ≈ 3 studs tall): max arm reach 2.2 studs
+from shoulder, fling multiplier 1.3–1.6, **max fling 45 studs/s**, chained swings sustain ~32 studs/s,
+assisted run ≈ 22 studs/s (Roblox default walk is 16), quick wall-climb ≈ 14 studs/s, a short "coyote time"
+(0.12 s) so jumps off edges feel forgiving, climb on any wall with a "grippable" surface, slippery tag on ice/metal.
 
 ## 4. Modes
 Names below are working names, ours not GILLA's. ⚑ Kai may rename.
+Pacing (Kai: fast-paced like GILLA): short rounds, quick restarts, and no long walks. Every map has fast routes for skilled swingers.
 
 ### 4.1 Salvage (co-op exploration) — primary mode
 - Abandoned research/industrial facility: lobby → main hall → storage → labs → maintenance →
@@ -74,13 +75,7 @@ Names below are working names, ours not GILLA's. ⚑ Kai may rename.
   - **Lose both arms**, or get caught a second time while one-armed: head pops off, and you're out for the
     run (spectate). Teammates can carry your head to the Stitch Station to bring you back. ⚑ Kai to confirm.
 - Run ends on extraction (team agrees at the hub) or a full team wipe.
-- ⚑ **Signature twist (proposal): the Power Grid.** The facility's lights run on breakers. Players
-  ⚑ *Conflicts with the friendly-map decision. Either drop it, or flip it: monsters cut the power in a zone
-  when hunting, and players restore it.* Original text: players
-  can pull breakers to light a zone, which makes it easier to see loot and routes. But the light
-  lets the Warden's searchlight-eye see further, and the breaker machinery is loud and draws the
-  Listener. Dark zones hide you from the Warden but you're half-blind. Darkness vs. noise is a choice every run, and a
-  tactic for the team.
+- The old Power Grid idea became the **Blackout** mutator (§4.6), because the map is bright by default.
 - Monsters (original designs, ART_DIRECTION.md):
   - **The Listener**: blind and noise-driven. A slug-like body carrying a cluster of old brass
     listening horns that swivel toward sounds (not an ape, and no grin). Slow but relentless.
@@ -129,11 +124,53 @@ Names below are working names, ours not GILLA's. ⚑ Kai may rename.
 | High Water | 2–12 | Solo practice is allowed but earns no rewards. |
 Server size: 12. Matches run in reserved servers from Phase 7.
 
+### 4.6 Maps and variables (Kai: "a bunch of maps with lots of variables that apply to different game modes")
+Every map is a **MapConfig** data file: shared variables, plus a block per mode it supports. Each map is
+built from modular room kits, so it has **2–3 layout variants**. Each round picks a variant and can add
+**mutators**, so no two rounds play the same.
+
+| Map | Look and feel | Modes | Signature variables |
+|---|---|---|---|
+| **Training Yard** | Sunny outdoor gym, the lobby | Tutorial, free play | Movement challenges, time-trial ghosts |
+| **The Depot** | Bright warehouse with high shelving and forklifts | Salvage, Hunt | Shelf layouts shuffle; forklift lanes move |
+| **Cold Storage** | Clean blue-white freezer plant | Salvage, Hunt | Ice floors are slippery; frosted walls are poor grip; freezer doors on timers |
+| **The Foundry** | Tall orange factory with catwalks and conveyors | Salvage, Hunt | Very vertical; conveyors carry you and loot; hot pipes make you let go |
+| **Greenhouse Labs** | Glass domes full of giant plants | Salvage, Hunt | Vines are climbable; tall plants hide you; sprinklers make surfaces slick |
+| **Rooftops** | City rooftops at sunset | Hunt | Wide open gaps for big flings; wind gusts; ziplines |
+| **Storm Dock** | Cargo dock in a storm | High Water | Rising tide, drifting crates, swinging crane hooks |
+| **Spillway** | Dam with sluice gates | High Water | Gates open in patterns; currents push floating platforms |
+
+**Shared variables (every map):** size, verticality, grip-surface mix (normal, slippery, poor grip, bouncy),
+light preset, ambient sound, spawn sets, hiding-spot density, monster roster and patrol routes, hazard list.
+
+**Per-mode variables:**
+- **Salvage:** loot table and density, keycard spawn sets, vault location variant, monster count,
+  extraction timer, Stitch Station location.
+- **Hunt:** survivor and monster spawn sets, head-start length, round length, sonar interval, monster
+  speed and lunge cooldown, decoy-object count.
+- **High Water:** platform mix (sinking, drifting, rotating, hooks), tide rate per round, Drowner speed
+  per round, gust frequency, rounds (7).
+
+**Mutators** (0–2 per round, from a vote or random; each lists the modes it suits):
+- **Blackout** (Salvage, Hunt): the monster cuts the power and zones go dark until players flip
+  breakers back on. This replaces the old Power Grid idea and keeps the map friendly by default.
+- **Turbo** (all): +25% movement speed for everyone.
+- **Slip 'n' Slide** (all): most floors are slippery.
+- **Low Gravity** (all): higher, longer flings.
+- **Double Loot** (Salvage).
+- **Frenzy** (Salvage, Hunt): one extra monster.
+- **Glass Monkey** (all): the first capture takes your head, not an arm.
+- **Fog Rolls In** (Salvage, Hunt): short sight range, so sonar and noise matter more.
+- **Storm Surge** (High Water): double tide rate.
+
+All values live in data, not code, so balance changes don't need code changes. Maps are ours: no GILLA
+layouts or map names.
+
 ### 4.5 Originality table
 | Element | Shared genre convention (OK) | Our signature (not in GILLA, as far as researched) |
 |---|---|---|
-| Movement | Arm locomotion | Platform-specific non-VR control schemes; crane-hook swinging |
-| Salvage | Loot → deposit machine, keycards, noise monsters | Power Grid darkness-vs-noise choice; co-carried artifacts |
+| Movement | Arm locomotion | Fast non-VR control schemes for PC, phone and gamepad; crane-hook swinging; ziplines |
+| Salvage | Loot → deposit machine, keycards, noise monsters | Cartoon dismemberment with the Stitch Station; co-carried artifacts; Blackout mutator |
 | Hunt | One player is the monster, timer, sonar | Echo Sonar (only movers are revealed); decoy noise |
 | High Water | Sinking platforms, water monster, 7 rounds | Storm dock setting, rising tide, hand-catch rescue |
 | Monsters | Sound hunter, patroller, water monster | Horn-slug Listener, stilt-robot Warden, Ceiling Thing, lure-eel Drowner |

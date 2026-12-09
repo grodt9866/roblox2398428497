@@ -94,7 +94,7 @@ test place. The fork is decided before the locomotion netcode is finalised.
   offset), max arm reach 2.2 studs. Server grab check: item surface within 2.2 + 1.0 leeway studs of
   the requesting player's shoulder, else rejected.
 - Plausible path (server samples items every 0.1 s). Horizontal step ≤ (30 max fling + 5) × 0.1 =
-  3.5 studs. Vertical drop step ≤ (fall speed + 5) × 0.1, where fall speed grows by gravity × dt
+  5.0 studs. Vertical drop step ≤ (fall speed + 5) × 0.1, where fall speed grows by gravity × dt
   and is capped at the terminal speed (100 studs/s). A held item stays within 2.2 + item radius +
   1 studs of a holder's shoulder. A thrown item follows a ballistic arc from its release point.
 - **Recycler:** the server-side hopper zone checks touching items. It credits **only if** the item
@@ -108,6 +108,15 @@ test place. The fork is decided before the locomotion netcode is finalised.
   wins), a second player grabs the free handle of an Artifact (allowed), hand-off between players
   (release then grab, with ownership moved by the server), item falls out of the map (respawns at its
   last valid position).
+
+## 6b. Maps, variants and mutators
+- `Shared/Config/Maps/<MapName>.luau`: MapConfig (shared variables plus per-mode blocks). It's pure data, validated
+  on load by `Core/MapConfigSchema`.
+- Maps are assembled from **room modules** (Workspace/Kits) by `MapBuilder` from a layout variant list, so
+  variants don't duplicate geometry.
+- `Core/RoundSetup` (pure): given a map, mode and seed, it picks the layout variant and mutators, then outputs the
+  round's final variables. Unit-tested. Mutators are data that override variables (e.g. Turbo multiplies
+  movement caps; MovementGuard reads the same effective caps, so it doesn't flag Turbo players).
 
 ## 7. Monsters
 `MonsterBrain` (pure FSM): Idle → Patrol → Investigate(noise) → Search → Chase → Capture → Recover.

@@ -5,6 +5,11 @@
 |---|---|---|
 | 2026-12-09 | Build an original Roblox game in GILLA VR's genre. Movement and character first. Audrey reviews every phase. | Kai's master brief |
 | 2026-12-09 | Map is friendly, not scary. Only monsters and captures are scary. | Kai, chat |
+| 2026-12-09 | **Phase 1 approved.** | Kai, chat |
+| 2026-12-09 | Made for Roblox (PC/phone/tablet/console), **not VR**. | Kai, chat |
+| 2026-12-09 | Fast-paced movement and gameplay; arm swinging fast (skill gap kept, manual swing fastest). | Kai, chat |
+| 2026-12-09 | A roster of many maps with variables that apply per mode (GDD §4.6). | Kai, chat |
+| 2026-12-09 | Kai asked for the name "Grilla". Claude declined: it's a one-letter variant of GILLA. Codename stays. | Kai, chat |
 | 2026-12-09 | Gore: option A, cartoon dismemberment (stuffing and ichor), target Mild/Moderate label. Realistic gore (Restricted, 18+) rejected. | Kai, chat |
 
 ## 2026-12-09: Phase 1 started
