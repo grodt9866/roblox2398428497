@@ -85,7 +85,7 @@ An original Roblox multiplayer game in the arm-locomotion genre (Gorilla Tag, GI
 
 | Setting | Value |
 |---|---|
-| Reach | 2.2 |
+| Reach | 3 (raised from 2.2 by Kai, 2026-12-09); loot grab range 6 |
 | Fling multiplier | 1.3–1.6 |
 | Max fling | 45 |
 | Chain speed | 32 |

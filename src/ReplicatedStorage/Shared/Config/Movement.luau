@@ -3,7 +3,7 @@
 local Vec = if script then require(script.Parent.Parent.Util.Vec) else require("../Util/Vec")
 
 local Movement = {
-	reach = 2.2, -- studs from the shoulder
+	reach = 3, -- studs from the shoulder (Kai raised it from 2.2 on 2026-12-09)
 	grabRange = 6, -- loot pickup: studs from the shoulder to the item surface (server allows +1 for lag)
 	shoulderOffsetL = Vec.new(-0.5, 1.1, 0), -- relative to the root
 	shoulderOffsetR = Vec.new(0.5, 1.1, 0),

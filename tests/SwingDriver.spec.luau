@@ -32,7 +32,8 @@ return function(t)
 	end)
 
 	t.test("plant_out_of_reach_is_noop", function()
-		local far = { min = Vec.new(-5, 0, -3.5), max = Vec.new(-5 + 10, 10, -3) }
+		local d = Movement.reach + 1.5 -- just beyond reach, whatever reach is tuned to
+		local far = { min = Vec.new(-5, 0, -d - 0.5), max = Vec.new(5, 10, -d) }
 		local w, s, sw = FakeWorld.new({ FLOOR, far }), standing(), Swing.new()
 		Expect.truthy(Swing.plant(sw, "R", s, head(s), FWD, w, Movement) == false, "too far to grab")
 		Expect.truthy(not sw.R.active, "not active")

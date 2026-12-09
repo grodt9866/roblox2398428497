@@ -182,3 +182,5 @@ Causes and fixes:
   holding side, or centred when held with both hands.
 - The other map is The Depot: the run starts 20 s after joining. A "Salvage run starting!" toast now shows first.
 - Not yet re-tested in Studio. `tools/check.sh` → 114 passed.
+- **Kai decided (2026-12-09):** climbing/swinging arm reach raised from 2.2 to 3 studs (`Movement.reach`).
+  `plant_out_of_reach_is_noop` now places its wall relative to reach. `tools/check.sh` → 114 passed. Not tested in Studio.
