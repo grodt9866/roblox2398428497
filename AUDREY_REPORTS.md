@@ -162,3 +162,22 @@ No further Audrey re-review is needed for these. A quick diff check at the start
 | Polish | 6 | Cut-and-paste errors, the log claims a consistency it doesn't have, the report headings are at the wrong level, and the lines are still very long. |
 
 I did not edit the project.
+
+## Phase 2 review (movement prototype, branch `phase2-movement`), 2026-12-09: 6.5/10, approved with conditions
+| Gate item | Status |
+|---|---|
+| Unit tests pass here | Passed (31/31 at review; 52/52 after fixes) |
+| Kai Studio solo test | Not tested (blocked: needs Studio) |
+| 2-player local server (arms visible, no guard false positives) | Not tested (blocked) |
+| PC / gamepad / touch controls | Not tested (blocked) |
+| VR | N/A (dropped by Kai) |
+| Kai approves movement direction | Not tested (blocked) |
+| Spikes | Partial: (a) and (b) written up, (b) paper only; (c) deferred |
+
+Summary: the pure Luau core is clean, well structured and honestly labelled. Four Important issues, all fixed
+after the review: (1) aiming at an out-of-reach surface froze stick movement; (2) a coyote jump after a max-speed
+release reached ~56 studs/s and would trip the server guard; (3) the test world didn't mimic Spherecast ignoring
+parts it starts inside, and contacts had no gap (the whole core suite now also runs in a Roblox-like test world);
+(4) Roblox's default touch controls weren't disabled. Minor, deferred: phone Hand-toggle side choice, planted
+hands dragging the body after a snap-back, roadmap still listing deferred spike work. The gate stays open until
+Kai's Studio, 2-player, gamepad and touch tests.

@@ -24,7 +24,7 @@ end
 function SwingDriver.plant(
 	sw: SwingState,
 	side: "L" | "R",
-	_s: State,
+	s: State,
 	aimFrom: Vector3,
 	aimDir: Vector3,
 	world: World,
@@ -35,6 +35,11 @@ function SwingDriver.plant(
 	end
 	local hit = world.sphereCast(aimFrom, aimFrom + aimDir.Unit * (cfg.reach + 1.5), cfg.handRadius)
 	if not hit then
+		return false
+	end
+	-- Only accept what the hand can actually reach from its shoulder.
+	local shoulder = s.root + (if side == "L" then cfg.shoulderOffsetL else cfg.shoulderOffsetR)
+	if (hit.position - shoulder).Magnitude > cfg.reach + cfg.gripSkin + cfg.handRadius then
 		return false
 	end
 	sw[side] = { active = true, anchor = hit.position, normal = hit.normal }

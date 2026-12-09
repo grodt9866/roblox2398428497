@@ -2,14 +2,29 @@
   "name": "Simian",
   "tree": {
     "$className": "DataModel",
-    "ReplicatedStorage": { "$path": "src/ReplicatedStorage" },
-    "ServerScriptService": { "$path": "src/ServerScriptService" },
+    "ReplicatedStorage": {
+      "$path": "src/ReplicatedStorage"
+    },
+    "ServerScriptService": {
+      "$path": "src/ServerScriptService"
+    },
     "StarterPlayer": {
-      "StarterPlayerScripts": { "$path": "src/StarterPlayer/StarterPlayerScripts" },
-      "StarterCharacterScripts": { "$path": "src/StarterPlayer/StarterCharacterScripts" }
+      "StarterPlayerScripts": {
+        "$path": "src/StarterPlayer/StarterPlayerScripts"
+      },
+      "StarterCharacterScripts": {
+        "$path": "src/StarterPlayer/StarterCharacterScripts"
+      },
+      "$properties": {
+        "DevTouchMovementMode": "Scriptable",
+        "DevComputerMovementMode": "Scriptable"
+      }
     },
     "Workspace": {
-      "$properties": { "StreamingEnabled": true, "Gravity": 120 }
+      "$properties": {
+        "StreamingEnabled": true,
+        "Gravity": 120
+      }
     }
   }
 }

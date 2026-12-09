@@ -22,6 +22,21 @@ export type State = {
 local ZERO = Vec.new(0, 0, 0)
 local UP = Vec.new(0, 1, 0)
 local MAX_SUBSTEPS = 60
+-- Contact gap: stop this far short of a surface, so the next cast does not start inside it
+-- (workspace:Spherecast ignores parts it starts in).
+local GAP = 0.03
+-- Casts use a radius this much smaller, so a sphere resting exactly on a surface (or sunk in by
+-- float error) does not start inside it. With GAP == SKIN, contact ends at the true radius.
+local SKIN = 0.03
+
+local function backoff(from: Vector3, contact: Vector3): Vector3
+	local v = contact - from
+	local m = v.Magnitude
+	if m <= GAP then
+		return from
+	end
+	return contact - v * (GAP / m)
+end
 
 local LocomotionCore = {}
 
@@ -52,17 +67,18 @@ local function sweep(from: Vector3, delta: Vector3, radius: number, world: World
 	if delta.Magnitude < 1e-9 then
 		return from, nil
 	end
-	local hit = world.sphereCast(from, from + delta, radius)
+	local hit = world.sphereCast(from, from + delta, radius - SKIN)
 	if not hit then
 		return from + delta, nil
 	end
-	local rest = from + delta - hit.position
+	local at = backoff(from, hit.position)
+	local rest = from + delta - at
 	local slide = rest - hit.normal * rest:Dot(hit.normal)
 	if slide.Magnitude < 1e-6 then
-		return hit.position, hit
+		return at, hit
 	end
-	local second = world.sphereCast(hit.position, hit.position + slide, radius)
-	return if second then second.position else hit.position + slide, hit
+	local second = world.sphereCast(at, at + slide, radius - SKIN)
+	return if second then backoff(at, second.position) else at + slide, hit
 end
 
 local function sweepBody(root: Vector3, delta: Vector3, world: World, cfg: any): (Vector3, Hit?)
@@ -89,7 +105,7 @@ local function stepHand(s: State, hand: HandState, intent: HandIntent, shoulder:
 			probe = desired + arm.Unit * cfg.gripSkin
 		end
 	end
-	local hit = world.sphereCast(hand.pos, probe, cfg.handRadius)
+	local hit = world.sphereCast(hand.pos, probe, cfg.handRadius - SKIN)
 	if not hit then
 		hand.pos = desired
 		return nil
@@ -98,10 +114,11 @@ local function stepHand(s: State, hand: HandState, intent: HandIntent, shoulder:
 		hand.pos = sweep(hand.pos, desired - hand.pos, cfg.handRadius, world)
 		return nil
 	end
-	hand.pos = hit.position
+	local start = hand.pos
+	hand.pos = backoff(start, hit.position)
 	hand.planted = true
 	hand.slippery = hit.slippery
-	local correction = hit.position - desired
+	local correction = hand.pos - desired
 	if hit.slippery then
 		correction *= cfg.slipperyFactor
 	end
@@ -188,7 +205,12 @@ function LocomotionCore.step(s: State, input: Input, world: World, dt: number, c
 	if input.jump and s.coyote > 0 and not anyPlanted then
 		local dir = UP + input.aim * 0.5
 		dir = if dir.Magnitude > 1e-6 then dir.Unit else UP
-		s.vel = Vec.new(s.vel.X, 0, s.vel.Z) + dir * cfg.jumpSpeed
+		local v = Vec.new(s.vel.X, 0, s.vel.Z) + dir * cfg.jumpSpeed
+		local flat = Vec.new(v.X, 0, v.Z)
+		if flat.Magnitude > cfg.maxFling then -- keep within what the server guard allows
+			flat = flat.Unit * cfg.maxFling
+		end
+		s.vel = Vec.new(flat.X, v.Y, flat.Z)
 		s.coyote = 0
 		s.grounded = false
 	end

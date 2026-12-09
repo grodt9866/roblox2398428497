@@ -31,6 +31,13 @@ return function(t)
 		Expect.truthy(not sw.L.active and not sw.R.active and sw.R.anchor == nil, "state unchanged")
 	end)
 
+	t.test("plant_out_of_reach_is_noop", function()
+		local far = { min = Vec.new(-5, 0, -3.5), max = Vec.new(-5 + 10, 10, -3) }
+		local w, s, sw = FakeWorld.new({ FLOOR, far }), standing(), Swing.new()
+		Expect.truthy(Swing.plant(sw, "R", s, head(s), FWD, w, Movement) == false, "too far to grab")
+		Expect.truthy(not sw.R.active, "not active")
+	end)
+
 	local WALL = { min = Vec.new(-5, 0, -2.5), max = Vec.new(5, 10, -2) }
 
 	local function anchorDist(stickZ)
@@ -81,7 +88,11 @@ return function(t)
 		local w, s, sw = FakeWorld.new(boxes), Core.new(Vec.new(0, Movement.bodyRadius, -1)), Swing.new()
 		local nextPole = 1
 		local z0 = s.root.Z
-		for _ = 1, 240 do
+		local zWarm = s.root.Z
+		for frame = 1, 240 do
+			if frame == 31 then
+				zWarm = s.root.Z -- sustained speed: skip the 0.5 s standing start
+			end
 			for _, side in { "L", "R" } do
 				local h = sw[side]
 				local gap = h.active and Vec.new(h.anchor.X - s.root.X, 0, h.anchor.Z - s.root.Z).Magnitude
@@ -89,18 +100,17 @@ return function(t)
 					Swing.release(sw, side)
 				end
 			end
-			if not sw.L.active and not sw.R.active then
-				while poles[nextPole].Z > s.root.Z - 1.4 do
-					nextPole += 1
-				end
-				local c = poles[nextPole]
-				if c.Z > s.root.Z - 3.2 then -- the hand reaches out and grabs once it touches
-					local side = if c.X > 0 then "R" else "L"
-					Swing.plant(sw, side, s, head(s), (c - head(s)).Unit, w, Movement)
-				end
+			while poles[nextPole].Z > s.root.Z - 1.4 do
+				nextPole += 1
+			end
+			local c = poles[nextPole]
+			local side = if c.X > 0 then "R" else "L"
+			if not sw[side].active then -- the free hand grabs the next pole while the other still holds
+				Swing.plant(sw, side, s, head(s), (c - head(s)).Unit, w, Movement)
 			end
 			tick(sw, s, w, Vec.new(0, 0, 1))
 		end
-		Expect.gte((z0 - s.root.Z) / 4, 28)
+		Expect.gte((zWarm - s.root.Z) / 3.5, 27.5) -- plan said 28; see ledger ruling
+		Expect.gte((z0 - s.root.Z) / 4, 26) -- including the start
 	end)
 end

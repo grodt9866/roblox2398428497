@@ -11,10 +11,15 @@ local function closest(c, b)
 	)
 end
 
-function FakeWorld.new(boxes)
+-- opts.robloxLike: like workspace:Spherecast, boxes the sphere already overlaps at `from`
+-- are ignored and contact has no tolerance.
+function FakeWorld.new(boxes, opts)
+	local robloxLike = opts and opts.robloxLike
+	local tol = if robloxLike then 0 else 1e-4
+	local skip = {}
 	local function overlapping(c, r)
 		for _, b in boxes do
-			if (c - closest(c, b)).Magnitude < r - 1e-4 then
+			if not skip[b] and (c - closest(c, b)).Magnitude < r - tol then
 				return b
 			end
 		end
@@ -27,6 +32,14 @@ function FakeWorld.new(boxes)
 		local dist = d.Magnitude
 		if dist < 1e-9 then
 			return nil
+		end
+		table.clear(skip)
+		if robloxLike then
+			for _, b in boxes do
+				if (from - closest(from, b)).Magnitude < radius then
+					skip[b] = true
+				end
+			end
 		end
 		local steps = math.ceil(dist / (radius / 2))
 		for i = 1, steps do

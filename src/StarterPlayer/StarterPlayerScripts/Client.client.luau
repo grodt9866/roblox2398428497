@@ -1,5 +1,17 @@
 -- Client entry point: initialise controllers in order.
+local Players = game:GetService("Players")
 local Controllers = script.Parent:WaitForChild("Controllers")
+
+-- Our own controls replace Roblox's default movement (and its touch thumbstick/jump button).
+local playerModule = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", 10)
+if playerModule then
+	local ok, err = pcall(function()
+		(require(playerModule :: ModuleScript) :: any):GetControls():Disable()
+	end)
+	if not ok then
+		warn("[Client] could not disable default controls: " .. tostring(err))
+	end
+end
 
 require(Controllers.InputController).init()
 require(Controllers.CameraController).init()

@@ -16,18 +16,19 @@ end
 local function grip(x, y, z)
 	return { offset = Vec.new(x, y, z), grip = true }
 end
+local MODE = { robloxLike = false }
 local function world(extra, slippery)
 	local boxes = { { min = FLOOR.min, max = FLOOR.max, slippery = slippery } }
 	for _, b in extra or {} do
 		table.insert(boxes, b)
 	end
-	return FakeWorld.new(boxes)
+	return FakeWorld.new(boxes, MODE)
 end
 local function standing()
 	return Core.new(Vec.new(0, Movement.bodyRadius, 0))
 end
 
-return function(t)
+local function suite(t)
 	t.test("push_down_lifts_body", function()
 		local w, s = world(), standing()
 		Core.step(s, input(grip(-0.5, -0.75, 0)), w, DT, Movement)
@@ -99,7 +100,7 @@ return function(t)
 		fast.vel = Vec.new(0, 0, -200)
 		fast.wasPlanted = true
 		fast.history = { Vec.new(0, 0, -200) }
-		Core.step(fast, input(), FakeWorld.new({}), DT, Movement)
+		Core.step(fast, input(), FakeWorld.new({}, MODE), DT, Movement)
 		local fh = Vec.new(fast.vel.X, 0, fast.vel.Z).Magnitude -- gravity may add Y after release
 		Expect.lte(fh, 45 + 1e-3)
 		Expect.gte(fh, 40)
@@ -195,4 +196,52 @@ return function(t)
 		end
 		Expect.lte(s.root.Y + Movement.bodyRadius, 4 + 1e-3)
 	end)
+
+	t.test("jump_after_release_capped", function()
+		local s = Core.new(Vec.new(0, 20, 0))
+		s.vel = Vec.new(45, 0, 0)
+		s.coyote = Movement.coyoteTime
+		Core.step(s, input(nil, nil, true), FakeWorld.new({}, MODE), DT, Movement)
+		Expect.lte(Vec.new(s.vel.X, 0, s.vel.Z).Magnitude, Movement.maxFling + 1e-3)
+		local aimed = Core.new(Vec.new(0, 20, 0))
+		aimed.vel = Vec.new(45, 0, 0)
+		aimed.coyote = Movement.coyoteTime
+		Core.step(aimed, { left = REST_L, right = REST_R, jump = true, aim = Vec.new(1, 0, 0) }, FakeWorld.new({}, MODE), DT, Movement)
+		Expect.lte(Vec.new(aimed.vel.X, 0, aimed.vel.Z).Magnitude, Movement.maxFling + 1e-3)
+	end)
+
+	t.test("hand_pressed_on_thin_wall_stays", function()
+		local w, s = world({ { min = Vec.new(1.6, 0, -5), max = Vec.new(1.8, 10, 5) } }), standing()
+		for _ = 1, 30 do
+			Core.step(s, input(nil, { offset = Vec.new(2.6, 1.1, 0), grip = false }), w, DT, Movement)
+		end
+		Expect.lte(s.right.pos.X, 1.6)
+	end)
+
+	t.test("grounded_then_jump_from_rest", function()
+		local w, s = world(), standing()
+		for _ = 1, 30 do
+			Core.step(s, input(), w, DT, Movement)
+		end
+		Core.step(s, input(nil, nil, true), w, DT, Movement)
+		Expect.gte(s.vel.Y, Movement.jumpSpeed - 3)
+	end)
+end
+
+return function(t)
+	MODE.robloxLike = false
+	suite(t)
+	-- Same tests against a world that behaves like workspace:Spherecast.
+	suite({
+		test = function(name, fn)
+			t.test(name .. " [robloxLike]", function()
+				MODE.robloxLike = true
+				local ok, err = pcall(fn)
+				MODE.robloxLike = false
+				if not ok then
+					error(err, 0)
+				end
+			end)
+		end,
+	})
 end
