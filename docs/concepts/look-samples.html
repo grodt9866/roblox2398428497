@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Simian Look Samples</title>
-<meta name="claude:search" content="Interactive 3D concept samples for a monkey arm-locomotion horror game: three cute low-poly monkeys, four original monsters, a dark industrial facility hallway with a loot recycler, and an in-game HUD mock-up with a phone control layout. Drag to orbit each scene. Looks like a game art direction board.">
+<meta name="claude:search" content="Interactive 3D concept samples for a monkey arm-locomotion game: three cute low-poly monkeys, four gross cartoon monsters, a capture scene where a stuffed monkey loses an arm, a dark industrial facility hallway with a loot recycler, and an in-game HUD mock-up with a phone control layout. Drag to orbit each scene. Looks like a game art direction board.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -95,6 +95,7 @@ body.hudmode .hint{display:none}
   <nav role="tablist" aria-label="Scenes">
     <button role="tab" id="t-monkeys" data-s="monkeys" aria-selected="true">Monkeys</button>
     <button role="tab" id="t-monsters" data-s="monsters" aria-selected="false">Monsters</button>
+    <button role="tab" id="t-capture" data-s="capture" aria-selected="false">Capture</button>
     <button role="tab" id="t-facility" data-s="facility" aria-selected="false">Facility</button>
     <button role="tab" id="t-hud" data-s="hud" aria-selected="false">HUD</button>
   </nav>
@@ -131,8 +132,9 @@ body.hudmode .hint{display:none}
 {
 const NOTES = {
   monkeys: ["The monkeys", ["Head is about 40% of their height, the body is short and the arms are long", "Big mitt hands are the only things touching the world", "Pupils follow your pointer; fur colour and hats are cosmetic only", "Left to right: knuckle-walking idle, default brown, waving with a beanie"]],
-  monsters: ["Original monsters (scarier pass, no blood yet)", ["Listener: blind, wet, pallid slug. Its brass horns swing toward noise (yellow ring) and a vertical toothed maw opens and closes", "Warden: stilt robot with a red searchlight eye and dangling torn cables", "Ceiling Thing: an upside-down face with a working jaw, red pinprick eyes, and long arms with claw fingers", "Drowner: an eel with a rotating ring of lamprey teeth, behind a lure light", "A monkey is there for scale"]],
-  facility: ["Facility hallway", ["Lights behave differently: a steady one, one that stutters in bursts, and one dying and sparking. Every 16 s a wave dims them one after another from far to near, as if something just passed", "The green ● 1 zone stripe helps you find your way, using shape as well as colour", "The recycler glows at the end of the hall, so it's a landmark you can see from far off", "A monkey carries a gold bar toward it"]],
+  monsters: ["Original monsters (cartoon gore)", ["Listener: wet, pallid slug with a toothed maw that drools black ichor. Its brass horns swing toward noise (yellow ring)", "Warden: stilt robot with a red searchlight eye, torn cables and leaking black oil", "Ceiling Thing: an upside-down face with a snapping jaw and claws. Its lair is littered with torn-off stuffed monkey arms", "Drowner: an eel with a spinning ring of lamprey teeth", "Gore is stuffing and black ichor, not realistic blood, to stay on the Mild/Moderate label"]],
+  capture: ["Capture: losing an arm", ["A claw drops from the vent, grabs a monkey's hand and tears the arm off at the shoulder", "The arm pops off in a burst of stuffing and black ichor splats. No realistic blood", "The monkey keeps playing one-handed, which is a real handicap with arm-driven movement", "Teammates can carry you or your arm to the hub's Stitch Station to sew it back on. Losing your head knocks you out of the run"]],
+  facility: ["Facility hallway (friendly, not scary)", ["Bright, steady, warm lights and a clean industrial look. The map itself isn't scary", "Lights only flicker as a warning: every 16 s a dimming wave runs from far to near, which is how you'd know a monster is close", "The green ● 1 zone stripe helps you find your way, using shape as well as colour", "The recycler glows at the end of the hall, so it's a landmark you can see from far off", "A monkey carries a gold bar toward it"]],
   hud: ["In-game HUD", ["Objective, bananas, a deposit toast and a subtitle for an important sound", "The noise meter is your main survival readout", "Keycards are shown by shape plus colour: ● ▲ ■ ◆", "The phone layout has a joystick and Hand/Use/Jump/Drop buttons, and the right thumb is free for the camera"]]
 };
 const notesEl = document.getElementById('notes');
@@ -195,6 +197,14 @@ function teeth(n, rx, ry, len, col){ const g = new T.Group(), m = M(col || 0xe6d
   for (let i = 0; i < n; i++){ const a = i/n*Math.PI*2, c = mesh(new T.ConeGeometry(.035, len*(.7 + ((i*7)%5)*.12), 5), m);
     c.position.set(Math.cos(a)*rx, Math.sin(a)*ry, 0); c.rotation.z = a + Math.PI/2; g.add(c); }
   return g; }
+const ICHOR = new T.MeshStandardMaterial({color:0x0c0f08, roughness:.08, metalness:.3});
+function puddle(parent, x, z, r){ const p = new T.Mesh(new T.CircleGeometry(r, 18), ICHOR); p.rotation.x = -Math.PI/2; p.position.set(x, .012, z); parent.add(p); return p; }
+function dripper(parent, x, y, z, len, speed){ const d = new T.Mesh(new T.SphereGeometry(.045, 8, 6), ICHOR); parent.add(d); anims.push(t => { const k = (t*speed + Math.abs(x)) % 1; d.position.set(x, y - k*k*len, z); d.scale.set(1, 1 + k*1.5, 1); }); }
+function stuffedArm(col){ const g = new T.Group(), F = M(col), W = M(0xf3ead8, {roughness:1});
+  const a = mesh(new T.CylinderGeometry(.12, .1, 1.1, 10), F); a.rotation.z = Math.PI/2; g.add(a);
+  const h = mesh(new T.SphereGeometry(.2, 12, 10), M(0xe8c9a0), [.62, 0, 0]); h.scale.set(1.1, .8, 1); g.add(h);
+  for (let i = 0; i < 6; i++) g.add(mesh(new T.SphereGeometry(.07 + (i%3)*.02, 6, 5), W, [-.58 - (i%2)*.06, (i%3 - 1)*.07, ((i*5)%3 - 1)*.07]));
+  return g; }
 function solveArm(a, S, H, s){
   const d = S.distanceTo(H), mid = S.clone().lerp(H, .5), dir = H.clone().sub(S).normalize();
   let bend = new T.Vector3(s, -.2, -.5).normalize(); bend.addScaledVector(dir, -bend.dot(dir)).normalize();
@@ -249,6 +259,7 @@ function stageFloor(sc, col){ const f = mesh(new T.CircleGeometry(14, 48), M(col
   const hole = mesh(new T.CircleGeometry(.3, 20), new T.MeshBasicMaterial({color:0x140404}), [0, 0, 0]); hole.scale.set(.75, 1.3, 1); maw.add(hole);
   const tr = teeth(16, .22, .38, .16); tr.position.z = .01; maw.add(tr);
   anims.push(t => { const o = .85 + Math.max(0, Math.sin(t*1.6))*.25; maw.scale.set(1, o, 1); });
+  dripper(li, -.08, .2, .78, .2, .6); dripper(li, .1, .25, .78, .25, .45); puddle(li, 0, 1, .45); puddle(li, .3, 1.35, .2);
   const horns = new T.Group(); horns.position.set(0, 1, .05); li.add(horns);
   const brass = M(0x8a6a35, {metalness:.85, roughness:.3, side:T.DoubleSide, flatShading:false});
   for (let i = 0; i < 7; i++){ const a = i/7*Math.PI*2, dir = new T.Vector3(Math.cos(a)*.8, .55 + (i%2)*.35, Math.sin(a)*.6 + .5).normalize();
@@ -266,7 +277,7 @@ function stageFloor(sc, col){ const f = mesh(new T.CircleGeometry(14, 48), M(col
   torso.add(mesh(new T.BoxGeometry(1.52, .25, 1.12), new T.MeshStandardMaterial({map:haz, roughness:.7}), [0, -.42, 0]));
   const lamp = mesh(new T.CylinderGeometry(.28, .32, .3, 20), M(0x2a2d33, {flatShading:false}), [0, .1, .6]); lamp.rotation.x = Math.PI/2; torso.add(lamp);
   torso.add(mesh(new T.CircleGeometry(.24, 20), new T.MeshBasicMaterial({color:0xff2a14}), [0, .1, .76]));
-  const cab = M(0x111111, {flatShading:false}), cables = [];
+  const cab = M(0x111111, {flatShading:false}), cables = []; puddle(wa, .3, .2, .55); dripper(torso, .25, -.6, .3, 2.5, .5);
   [-.5, -.15, .3, .55].forEach((x, i) => { const c = mesh(new T.CylinderGeometry(.025, .025, 1, 5), cab); torso.add(c); cables.push({c, x, i}); });
   anims.push(t => cables.forEach(o => seg(o.c, new T.Vector3(o.x, -.55, .2), new T.Vector3(o.x + Math.sin(t*1.7 + o.i)*.15, -1.5 - o.i*.18, .2 + Math.cos(t*1.3 + o.i)*.12))));
   const spot = new T.SpotLight(0xff4a30, 7, 14, .35, .5, 1.2); spot.position.set(0, .1, .7); torso.add(spot); const st = new T.Object3D(); st.position.set(0, -3, 5); torso.add(st); spot.target = st;
@@ -298,7 +309,8 @@ function stageFloor(sc, col){ const f = mesh(new T.CircleGeometry(14, 48), M(col
     const hand = new T.Group(); ce.add(hand); hand.add(mesh(new T.SphereGeometry(.09, 8, 6), skin));
     [-1, 0, 1].forEach(k => { const f = mesh(new T.ConeGeometry(.025, .45, 5), skin); f.position.set(k*.06, -.25, 0); f.rotation.z = k*.15 + Math.PI; hand.add(f); });
     return {s, parts, hand}; });
-  const drop = new T.Mesh(new T.SphereGeometry(.05, 8, 6), new T.MeshStandardMaterial({color:0x9fd0ff, roughness:.1, metalness:.2})); ce.add(drop);
+  const drop = new T.Mesh(new T.SphereGeometry(.06, 8, 6), ICHOR); ce.add(drop); puddle(ce, .05, .2, .5);
+  [[-.9, .9, .4], [.8, .6, -1.9], [-.2, -.6, 2.6]].forEach(([x, z, r]) => { const a = stuffedArm(0x7a4e2d); a.position.set(x, .12, z); a.rotation.y = r; ce.add(a); });
   anims.push(t => { blob.position.y = 3.7 + Math.sin(t*1.3)*.05;
     cArms.forEach(a => { let p = new T.Vector3(a.s*.35, 3.5, .1); a.parts.forEach((m, i) => { const sw = Math.sin(t*1.4 + i*.5 + a.s)*.05*(i+1);
       const q = new T.Vector3(a.s*.35 + sw + a.s*i*.03, p.y - .38, .1 + Math.cos(t*1.1 + i*.4)*.03*i); seg(m, p, q); p = q; }); a.hand.position.copy(p); });
@@ -319,13 +331,58 @@ function stageFloor(sc, col){ const f = mesh(new T.CircleGeometry(14, 48), M(col
     bub.forEach(o => { const k = (t*.5 + o.o) % 1; o.b.position.set(o.x, .5 + k*.6, o.z); o.b.material.opacity = .6*(1-k); }); });
   scenes.monsters = {sc, pos:[-1.2, 4.8, 15], tgt:[-.4, 1.6, 0], labels:[["The Listener", "hunts by sound", li, 2.1], ["The Warden", "searchlight patrol", wa, 4.1], ["The Ceiling Thing", "ambush", ce, 4.8], ["The Drowner", "High Water", dr, 1.9]]}; }
 
+// Capture
+{ const sc = new T.Scene(); sc.background = new T.Color(0x2a2730); sc.fog = new T.Fog(0x2a2730, 10, 24);
+  sc.add(new T.HemisphereLight(0xfff1dc, 0x2a2a35, .6));
+  const key = new T.DirectionalLight(0xffe2b8, 1.4); key.position.set(4, 8, 5); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); sc.add(key);
+  stageFloor(sc, 0x4a4650);
+  sc.add(mesh(new T.BoxGeometry(5, .3, 4), M(0x55505a), [0, 4.75, 0]));
+  sc.add(mesh(new T.BoxGeometry(1.1, .08, 1.1), new T.MeshBasicMaterial({color:0x080808}), [.9, 4.58, .2]));
+  const mk = monkey(0x7a4e2d, 0xe8c9a0, {}); sc.add(mk.g); const RA = mk.arms[1];
+  const skin = M(0xd9cfc2, {roughness:.4, flatShading:false}), segs = [];
+  for (let i = 0; i < 7; i++){ const c = mesh(new T.CylinderGeometry(.06, .045, 1, 6), skin); sc.add(c); segs.push(c); }
+  const claw = new T.Group(); sc.add(claw); claw.add(mesh(new T.SphereGeometry(.1, 8, 6), skin));
+  [-1, 0, 1].forEach(k => { const f = mesh(new T.ConeGeometry(.03, .38, 5), skin); f.position.set(k*.07, -.18, 0); f.rotation.z = Math.PI + k*.3; claw.add(f); });
+  dripper(claw, 0, -.1, 0, .6, .9);
+  const W = M(0xf3ead8, {roughness:1}), parts = [];
+  for (let i = 0; i < 44; i++){ const goo = i >= 30, m = mesh(new T.SphereGeometry(goo ? .06 : .05 + (i%4)*.015, 6, 5), goo ? ICHOR : W); m.visible = false; sc.add(m); parts.push({m, goo, v: new T.Vector3(), on: false}); }
+  const stump = new T.Group(); for (let i = 0; i < 7; i++) stump.add(mesh(new T.SphereGeometry(.07 + (i%3)*.02, 6, 5), W, [(i%3 - 1)*.06, ((i*5)%3 - 1)*.06, (i%2)*.05])); stump.position.set(.5, 1.1, .02); stump.visible = false; mk.g.add(stump);
+  const VENT = new T.Vector3(.9, 4.55, .2), armMeshes = [RA.up, RA.lo, RA.el, RA.hand];
+  let torn = false, offs = [], cycleSeen = -1, lastT = 0;
+  const ease = k => k < 0 ? 0 : k > 1 ? 1 : k*k*(3 - 2*k);
+  anims.push(t => { const dt = Math.min(.05, Math.max(0, t - lastT)); lastT = t; const cyc = Math.floor(t/8), T2 = t % 8, g = mk.g;
+    if (cyc !== cycleSeen){ cycleSeen = cyc; torn = false; stump.visible = false; parts.forEach(p => { p.on = false; p.m.visible = false; }); }
+    let C, H = null;
+    if (T2 < 1.5) C = VENT.clone().lerp(new T.Vector3(.85, .95, .35), ease(T2/1.5));
+    else if (T2 < 2.2){ C = new T.Vector3(.85, .95, .35).lerp(new T.Vector3(.95, 1.9, .3), ease((T2-1.5)/.7)); H = C.clone(); }
+    else C = new T.Vector3(.95, 1.9, .3).lerp(VENT, ease((T2-2.2)/1.2));
+    if (T2 >= 2.2 && !torn){ torn = true; stump.visible = true; offs = armMeshes.map(m => m.position.clone().sub(C));
+      parts.forEach((p, i) => { p.on = true; p.m.visible = true; p.m.position.set(.5, 1.1, .05); p.m.scale.set(1, 1, 1);
+        const a = i*2.4; p.v.set(Math.cos(a)*(1 + (i%3)), 1.5 + (i%4)*.7, Math.sin(a)*(1 + (i%2))); if (p.goo) p.v.multiplyScalar(1.3); }); }
+    let p = VENT.clone(); segs.forEach((m, i) => { const k = (i+1)/segs.length, q = VENT.clone().lerp(C, k); q.x += Math.sin(k*Math.PI)*.25; seg(m, p, q); p = q; }); claw.position.copy(C);
+    if (torn) armMeshes.forEach((m, i) => m.position.copy(C).add(offs[i]));
+    parts.forEach(o => { if (!o.on) return; if (o.m.position.y > .03){ o.v.y -= (o.goo ? 9.8 : 3)*dt; if (!o.goo) o.v.multiplyScalar(1 - 1.5*dt); o.m.position.addScaledVector(o.v, dt); }
+      else if (o.goo){ o.m.position.y = .02; o.m.scale.set(2.4, .15, 2.4); } else o.m.position.y = .04; });
+    let lean = 0, back = 0, shuffle = 0;
+    if (T2 >= 1.5 && T2 < 2.2) lean = -(T2-1.5)/.7*.25;
+    if (T2 >= 2.2 && T2 < 3.6){ const k = (T2-2.2)/1.4; back = Math.sin(k*Math.PI)*.45; }
+    if (T2 >= 3.6) shuffle = T2 - 3.6;
+    g.rotation.set(-back, shuffle > 0 ? -.4 : 0, lean); g.position.set(-shuffle*.25, 0, shuffle*.08);
+    mk.body.position.y = .78 + Math.sin(t*2)*.02;
+    const look = new T.Vector3(); mk.eyes.forEach(o => { o.e.scale.y = 1; o.p.scale.y = 1; });
+    const SL = new T.Vector3(-.5, 1.1, .02), sh = shuffle > 0 ? Math.max(0, Math.sin(shuffle*5))*.35 : 0;
+    solveArm(mk.arms[0], SL, new T.Vector3(-.78 + (shuffle > 0 ? .3 : 0), .2 + sh, .35 + (shuffle > 0 ? Math.cos(shuffle*5)*.15 : 0)), -1);
+    if (!torn) solveArm(RA, new T.Vector3(.5, 1.1, .02), H || new T.Vector3(.78, .2 + Math.max(0, Math.sin(t*1.1))*.08, .35), 1);
+  });
+  scenes.capture = {sc, pos:[4.6, 3.2, 7.4], tgt:[.2, 2.1, 0], labels:[]}; }
+
 // Facility
-{ const sc = new T.Scene(); sc.background = new T.Color(0x07080a); sc.fog = new T.FogExp2(0x07080a, .038);
-  sc.add(new T.HemisphereLight(0x2c3840, 0x050506, .18));
-  const conc = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#3e403e'; c.fillRect(0, 0, w, h); for (let i = 0; i < 4000; i++){ const v = 50 + rnd()*40 | 0; c.fillStyle = `rgba(${v},${v},${v-4},.35)`; c.fillRect(rnd()*w, rnd()*h, 2, 2); }
+{ const sc = new T.Scene(); sc.background = new T.Color(0x2b2620); sc.fog = new T.FogExp2(0x2b2620, .018);
+  sc.add(new T.HemisphereLight(0xfff0d8, 0x3a3228, .75));
+  const conc = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#8a8478'; c.fillRect(0, 0, w, h); for (let i = 0; i < 4000; i++){ const v = 110 + rnd()*40 | 0; c.fillStyle = `rgba(${v},${v},${v-4},.35)`; c.fillRect(rnd()*w, rnd()*h, 2, 2); }
     c.strokeStyle = 'rgba(30,30,30,.5)'; c.lineWidth = 2; c.strokeRect(0, 0, w, h); for (let i = 0; i < 5; i++){ c.fillStyle = 'rgba(25,30,30,.18)'; c.beginPath(); c.arc(rnd()*w, rnd()*h, 10 + rnd()*40, 0, 7); c.fill(); } }, [2, 10]);
   const floor = mesh(new T.PlaneGeometry(7, 44), new T.MeshStandardMaterial({map:conc, roughness:.6, metalness:.1})); floor.rotation.x = -Math.PI/2; floor.position.z = -18; sc.add(floor);
-  const wallTex = canvasTex(512, 256, (c, w, h) => { c.fillStyle = '#2c3a3c'; c.fillRect(0, h*.45, w, h*.55); c.fillStyle = '#4a4c4a'; c.fillRect(0, 0, w, h*.45);
+  const wallTex = canvasTex(512, 256, (c, w, h) => { c.fillStyle = '#3f7f86'; c.fillRect(0, h*.45, w, h*.55); c.fillStyle = '#d9d2c2'; c.fillRect(0, 0, w, h*.45);
     c.fillStyle = '#3fbf6f'; c.fillRect(0, h*.47, w, h*.09); c.fillStyle = '#0d1a12'; c.font = 'bold 22px sans-serif'; c.fillText('●  ZONE 1  STORAGE', 24, h*.535);
     for (let i = 0; i < 1500; i++){ c.fillStyle = `rgba(20,20,20,${rnd()*.15})`; c.fillRect(rnd()*w, rnd()*h, 3, 3); } c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(0, h*.95, w, h*.05); }, [6, 1]);
   const wm = new T.MeshStandardMaterial({map:wallTex, roughness:.85});
@@ -334,13 +391,13 @@ function stageFloor(sc, col){ const f = mesh(new T.CircleGeometry(14, 48), M(col
   const pipeM = M(0x6b5a48, {metalness:.6, roughness:.5, flatShading:false});
   [[-3.2, 4.1, .14], [-3.2, 3.75, .1], [3.25, 4.2, .18]].forEach(([x, y, r]) => { const p = mesh(new T.CylinderGeometry(r, r, 44, 12), pipeM, [x, y, -18]); p.rotation.x = Math.PI/2; sc.add(p); });
   const flick = [];
-  const MODES = ['steady', 'stutter', 'dying', 'steady'];
+  const MODES = ['steady', 'steady', 'steady', 'steady'];
   for (let i = 0; i < 4; i++){ const z = -1 - i*6.5, fm = new T.MeshBasicMaterial({color:0xffb25c}); sc.add(mesh(new T.BoxGeometry(.9, .12, .35), fm, [0, 4.5, z]));
-    const l = new T.PointLight(0xff8a2c, 3.2, 8, 2); l.position.set(0, 4.2, z); if (i === 0){ l.castShadow = true; l.shadow.mapSize.set(512, 512); } sc.add(l);
+    const l = new T.PointLight(0xffd6a0, 5, 11, 2); l.position.set(0, 4.2, z); if (i === 0){ l.castShadow = true; l.shadow.mapSize.set(512, 512); } sc.add(l);
     flick.push({l, fm, z, i, mode: MODES[i], on: 1, next: 2 + i*1.7, until: 0, prev: 1}); }
   const sparkM = new T.MeshBasicMaterial({color:0xffd27a}), sparks = [];
   for (let i = 0; i < 24; i++){ const m = new T.Mesh(new T.SphereGeometry(.03, 5, 4), sparkM); m.visible = false; sc.add(m); sparks.push({m, v: new T.Vector3(), life: 0}); }
-  const OFF = new T.Color(0x24160a), ON = new T.Color(0xffb25c);
+  const OFF = new T.Color(0x24160a), ON = new T.Color(0xfff0d0);
   let lastT = 0;
   function lightsTick(t){ const dt = Math.min(.05, Math.max(0, t - lastT)); lastT = t;
     const cycle = t % 16, wave = cycle > 11 && cycle < 13.5;
@@ -351,7 +408,7 @@ function stageFloor(sc, col){ const f = mesh(new T.CircleGeometry(14, 48), M(col
         if (t < f.until) on = rnd() > .3 ? .55 + rnd()*.4 : .02; }
       if (wave){ const k = cycle - 11 - (3 - f.i)*.35; if (k > 0 && k < .7) on = k < .12 || k > .58 ? .5 : .02; }
       if (on > .4 && f.prev < .2 && f.mode === 'dying') sparks.filter(p => p.life <= 0).slice(0, 6).forEach(p => { p.life = .6 + rnd()*.5; p.m.visible = true; p.m.position.set((rnd()-.5)*.6, 4.4, f.z); p.v.set((rnd()-.5)*2, -rnd()*1.5, (rnd()-.5)*2); });
-      f.prev = on; f.l.intensity = 3.2*on; f.fm.color.copy(OFF).lerp(ON, Math.min(1, on)); });
+      f.prev = on; f.l.intensity = 5*on; f.fm.color.copy(OFF).lerp(ON, Math.min(1, on)); });
     sparks.forEach(p => { if (p.life <= 0) return; p.life -= dt; p.v.y -= 9.8*dt; p.m.position.addScaledVector(p.v, dt); if (p.life <= 0 || p.m.position.y < .05) { p.life = 0; p.m.visible = false; } });
   }
   const wood = M(0x6e4f2e); [[-2.4, -7, 1.1], [-2.6, -8.2, .8], [2.5, -13, 1.2], [2.3, -11.8, .7], [-2.5, -19, 1]].forEach(([x, z, s]) => { const c = mesh(new T.BoxGeometry(s, s, s), wood, [x, s/2, z]); c.rotation.y = rnd(); sc.add(c); });
@@ -385,7 +442,8 @@ function show(k){
   cur = k; const s = scenes[k]; ctl.target.set(...s.tgt); cam.position.set(...s.pos);
   if (main.clientWidth < 600 && k !== 'facility' && k !== 'hud') cam.position.sub(ctl.target).multiplyScalar(1.7).add(ctl.target);
   ctl.update(); document.body.classList.toggle('hudmode', k === 'hud');
-  if (k === 'hud' && innerWidth > 700) notesEl.classList.add('min');
+  if (k === 'hud' && innerWidth > 700){ notesEl.classList.add('min'); notesEl.dataset.auto = '1'; }
+  else if (notesEl.dataset.auto){ notesEl.classList.remove('min'); delete notesEl.dataset.auto; }
   ctl.minDistance = 2; ctl.maxDistance = k === 'monsters' ? 30 : 20; ctl.maxPolarAngle = Math.PI*.49;
   ctl.enabled = k !== 'hud';
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.s === k));

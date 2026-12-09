@@ -4,6 +4,8 @@
 | Date | Decision | Source |
 |---|---|---|
 | 2026-12-09 | Build an original Roblox game in GILLA VR's genre. Movement and character first. Audrey reviews every phase. | Kai's master brief |
+| 2026-12-09 | Map is friendly, not scary. Only monsters and captures are scary. | Kai, chat |
+| 2026-12-09 | Gore: option A, cartoon dismemberment (stuffing and ichor), target Mild/Moderate label. Realistic gore (Restricted, 18+) rejected. | Kai, chat |
 
 ## 2026-12-09: Phase 1 started
 - Workspace was empty. Created repo `simian/` (local git; no GitHub remote yet ⚑).
@@ -63,3 +65,12 @@ research rows 9/10, rescue window vs Drowner 0.9 s in High Water. These are in B
   upside-down face with a jaw and claws (Ceiling Thing), lamprey teeth (Drowner). No blood yet.
 - Pending Kai decisions: (1) maturity label, which decides the gore ceiling and the audience (see GDD §6b);
   (2) name. "Grilla" was flagged as confusingly close to the existing game GILLA, so a rename is not applied yet.
+
+## 2026-12-09: Kai chose cartoon dismemberment and a friendly map
+- Sample page updated: bright, steady hallway (flicker is now only the monster-warning wave), ichor puddles and drips
+  on monsters, torn-off stuffed arms in the Ceiling Thing's lair, and a new **Capture** scene (claw tears an arm off,
+  stuffing burst, ichor splats, the monkey continues one-handed). Rendered in headless Chromium, no script errors.
+- GDD updated: pillar 5 rewritten, dismemberment rules and Stitch Station (⚑ costs, head rules), §6b gore level and label.
+  ART_DIRECTION mood and lighting rewritten.
+- Flagged conflict: the Power Grid twist assumed dark zones. Kai to decide whether to drop or flip it.
+- Name still pending ("Grilla" advised against as too close to GILLA).

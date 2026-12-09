@@ -8,7 +8,9 @@ Status: **DRAFT v0.1 (Phase 1). Awaiting Kai's approval.** Items marked ⚑ are 
    allowed) can draw monsters. Quiet play is slower but safer.
 3. **Greed vs. survival.** The best loot is deepest and heaviest. Carrying it back is the drama.
 4. **Together is better.** Co-op carrying, callouts and rescues. Fully playable solo and without voice.
-5. **Scary, not gory.** Tension from sound, light and anticipation. No blood or gore.
+5. **Friendly place, gross monsters.** (Kai, 2026-12-09.) The map is bright and welcoming, not scary.
+   The scares come only from monsters and captures, which use **cartoon dismemberment**: stuffed monkeys
+   lose limbs in bursts of stuffing and black ichor. No realistic blood or gore (see §6b).
 
 ## 2. Player character: the monkey
 - Compact legless-looking torso (legs tucked and short), **oversized head (~40% of height)**, long
@@ -64,9 +66,17 @@ Names below are working names, ours not GILLA's. ⚑ Kai may rename.
 - Keycards: L1, L2, Security, Vault. Each has a **colour plus a shape plus a number** (green ● 1,
   yellow ▲ 2, blue ■ S, red ◆ V) so they stay readable for colour-blind players. Placement is randomised among
   authored spawn points each run. Doors are server-validated, with light, sound and animation feedback.
-- Run ends on extraction (team agrees at the hub) or a full team wipe. Captured players can be
-  revived at the hub terminal for a cost. ⚑ Revive or no revive.
+- **Dismemberment (Kai, 2026-12-09):** a monster capture tears off a limb instead of killing outright.
+  - **Lose an arm:** you play one-handed (the missing hand can't plant or push), which really hurts with
+    arm-driven movement. The torn arm drops where it happened and can be carried like loot.
+  - **Stitch Station** at the hub: bring yourself, plus your arm if you have it, and it gets sewn back on.
+    Without the arm it costs bananas. ⚑ Exact cost TBD.
+  - **Lose both arms**, or get caught a second time while one-armed: head pops off, and you're out for the
+    run (spectate). Teammates can carry your head to the Stitch Station to bring you back. ⚑ Kai to confirm.
+- Run ends on extraction (team agrees at the hub) or a full team wipe.
 - ⚑ **Signature twist (proposal): the Power Grid.** The facility's lights run on breakers. Players
+  ⚑ *Conflicts with the friendly-map decision. Either drop it, or flip it: monsters cut the power in a zone
+  when hunting, and players restore it.* Original text: players
   can pull breakers to light a zone, which makes it easier to see loot and routes. But the light
   lets the Warden's searchlight-eye see further, and the breaker machinery is loud and draws the
   Listener. Dark zones hide you from the Warden but you're half-blind. Darkness vs. noise is a choice every run, and a
@@ -147,9 +157,13 @@ docs/research/ROBLOX_TECH_RESEARCH.md #7.
   leave and on BindToClose.
 
 ## 6b. Audience and safety
-- Target audience: **ages 13+**, played and enjoyed by younger players too. Horror stays
-  "spooky, not gory". Expected Roblox content maturity label: **Mild** (fear, no blood or gore),
-  confirmed through the Maturity & Compliance questionnaire when publishing. ⚑ Kai to confirm.
+- Target audience: **ages 13+**, played and enjoyed by younger players too.
+- **Gore level (Kai chose option A, 2026-12-09): cartoon dismemberment.** Limbs and heads pop off stuffed toy
+  monkeys with stuffing and black ichor. Monsters drip ichor, and lairs show torn-off stuffed limbs. Never realistic
+  blood, flesh, organs or bone. Target label **Mild or Moderate**, decided by Roblox's Maturity & Compliance
+  questionnaire at publish. Realistic dismemberment would force the **Restricted** label (ID-verified adults
+  only), and was rejected for audience reasons. If the questionnaire returns a higher label than Moderate, tone
+  down before publishing.
 - Chat: only Roblox TextChatService (filtered) and Roblox voice (eligibility enforced by Roblox).
   No custom free-text input anywhere (pet names etc. use presets). Reporting goes through
   Roblox's standard report menu. Quick-chat pings cover players without chat.

@@ -3,8 +3,9 @@
 Status: DRAFT v0.1. The look is approved by Kai at the Art Milestone (end of Phase 3).
 
 ## Mood
-"Cozy creature, hostile place." Cute, chunky, readable monkeys in a cold, dark, neglected facility.
-The contrast is the identity: warm fur and big eyes against teal-grey concrete and sodium lamps.
+"Friendly facility, gross monsters" (Kai, 2026-12-09). Cute, chunky monkeys in a bright, clean, welcoming
+industrial space. All the horror lives in the monsters: wet pallid skin, teeth, black ichor, and cartoon
+dismemberment (stuffing and ichor, never realistic blood). See the sample page in docs/concepts/.
 
 ## Monkeys
 - Proportions: head ~40% of height, short tucked body, long arms, oversized 3-finger mitt hands.
@@ -27,8 +28,8 @@ Rule: each monster is recognisable by shape alone *and* by sound alone.
 ## Environment
 - Materials: Concrete, DiamondPlate, CorrodedMetal, painted metal with wear decals. Wet floors in
   low areas.
-- Lighting: Future lighting tech. Base ambient very dark. Pools of practical light (sodium orange in
-  halls, cold fluorescent in labs, red emergency strips underground). Fog/Atmosphere density by zone.
+- Lighting: Future lighting tech. Bright, warm and steady by default, with light fog only for depth. Lights
+  flicker only as a **monster-proximity warning** (a dimming wave toward the player), never as ambient spookiness.
 - Wayfinding: zone stripes on walls using colour **plus** shape symbol (● L1, ▲ L2, ■ Security, ◆ Vault),
   big stencilled zone numbers, a lit recycler visible from the main hall.
 - Clutter: pipes, cable trays, crates, shelving, broken lights, warning signs (our own designs).
