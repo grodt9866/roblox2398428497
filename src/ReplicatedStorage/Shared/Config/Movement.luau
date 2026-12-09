@@ -23,6 +23,12 @@ local Movement = {
 	historyFrames = 6,
 	maxStepDt = 1 / 60,
 	slipperyFactor = 0.35,
+	-- Assist (auto knuckle-run): planted hand strokes from +assistStroke to -assistStroke along the move direction.
+	assistStroke = 1.0,
+	assistHandDrop = -1.85, -- hand height relative to the shoulder while planted
+	assistLift = 0.4, -- free hand carried this much higher on its way forward
+	assistTurnDot = 0.9, -- below this, a direction change starts a fresh stroke
+	assistSpeedScale = 1.2, -- the plant frame of each stroke moves nothing; this compensates
 }
 
 return Movement
