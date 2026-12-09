@@ -1,0 +1,66 @@
+--!strict
+-- Spawns a part-built monkey for each player and hands physics ownership to them.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local MonkeyRig = require(ReplicatedStorage.Shared.Rig.MonkeyRig)
+
+local CharacterService = {}
+
+local RESPAWN_DELAY = 3
+local FURS = { -- ART_DIRECTION default + a few starter colours
+	{ Color3.fromHex("7A4E2D"), Color3.fromHex("E8C9A0") },
+	{ Color3.fromHex("4E3524"), Color3.fromHex("D9B48A") },
+	{ Color3.fromHex("A86B3C"), Color3.fromHex("F0D6B0") },
+	{ Color3.fromHex("5C5C66"), Color3.fromHex("D8D2C8") },
+}
+
+local function spawnPoint(): CFrame
+	local pad = workspace:FindFirstChild("SpawnPad", true)
+	if pad and pad:IsA("BasePart") then
+		return pad.CFrame * CFrame.new(0, pad.Size.Y / 2 + 1.5, 0)
+	end
+	return CFrame.new(0, 10, 0)
+end
+
+function CharacterService.spawn(player: Player)
+	local old = player.Character
+	if old then
+		old:Destroy()
+	end
+	local colours = FURS[(player.UserId % #FURS) + 1]
+	local model = MonkeyRig.build(colours[1], colours[2])
+	model.Name = player.Name
+	model:PivotTo(spawnPoint())
+	model.Parent = workspace
+	player.Character = model
+
+	local root = model.PrimaryPart :: BasePart
+	root:SetNetworkOwner(player)
+	for _, side in { "L", "R" } do
+		(model:FindFirstChild("Hand" .. side) :: BasePart):SetNetworkOwner(player)
+	end
+
+	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+	humanoid.Died:Once(function()
+		task.wait(RESPAWN_DELAY)
+		if player.Parent == Players and player.Character == model then
+			CharacterService.spawn(player)
+		end
+	end)
+end
+
+function CharacterService.init()
+	Players.CharacterAutoLoads = false
+	Players.PlayerAdded:Connect(CharacterService.spawn)
+	for _, p in Players:GetPlayers() do
+		task.spawn(CharacterService.spawn, p)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		if player.Character then
+			player.Character:Destroy()
+		end
+	end)
+end
+
+return CharacterService

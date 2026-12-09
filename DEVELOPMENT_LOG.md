@@ -79,3 +79,15 @@ research rows 9/10, rescue window vs Drowner 0.9 s in High Water. These are in B
   ART_DIRECTION mood and lighting rewritten.
 - Flagged conflict: the Power Grid twist assumed dark zones. Kai to decide whether to drop or flip it.
 - Name still pending ("Grilla" advised against as too close to GILLA).
+
+## 2026-12-09: Phase 2 spike (a): Humanoid shell
+- Chosen: each monkey is a part-built Model (MonkeyRig) with a sphere `HumanoidRootPart` as the physics body,
+  welded cosmetic body/head, two separate hand assemblies driven by AlignPosition, and anchored arm segments that
+  every client poses locally. A Humanoid is kept only as a shell (name tag, chat bubble, Died event, camera
+  subject), with `RequiresNeck=false` and `BreakJointsOnDeath=false`. The client puts it in the Physics state.
+- The root part is named `HumanoidRootPart` (not `Root` as in the plan) because Roblox only treats a part with
+  that name as the Humanoid's root.
+- **Kai must check in Studio:** name tag and chat bubble appear over the head; the camera follows; dying
+  (e.g. reset) respawns after 3 s at the SpawnPad; nothing falls apart on spawn.
+- Selene: `selene generate-roblox-std` cannot reach its API dump from the cloud container (TLS), so
+  `roblox_min.yml` (Luau std + the Roblox globals we use) is checked in instead.
