@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Movement = require(ReplicatedStorage.Shared.Config.Movement) :: any
 local Remotes = require(ReplicatedStorage.Shared.Net.Remotes)
+local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
 local CameraController = require(script.Parent.CameraController)
 
 local TuningPanel = {}
@@ -15,6 +16,10 @@ local TuningPanel = {}
 type Field = { key: string, step: number, min: number, max: number }
 local FIELDS: { Field } = {
 	{ key = "reach", step = 0.1, min = 1, max = 5 },
+	-- the Listener (sent to the server, Studio only)
+	{ key = "listener.patrolSpeed", step = 1, min = 0, max = 30 },
+	{ key = "listener.chaseSpeed", step = 1, min = 0, max = 40 },
+	{ key = "listener.hearRange", step = 5, min = 0, max = 200 },
 	-- grabbing and swinging control
 	{ key = "plantAssist", step = 1, min = 0, max = 30 },
 	{ key = "swingEase", step = 0.02, min = 0, max = 0.4 },
@@ -54,11 +59,18 @@ local FIELDS: { Field } = {
 }
 
 local function get(key: string): number
+	local listenerKey = key:match("^listener%.(.+)$")
+	if listenerKey then
+		return (Monsters.listener :: any)[listenerKey]
+	end
 	return if key == "gravityY" then Movement.gravity.Y else Movement[key]
 end
 
 local function set(key: string, v: number)
-	if key == "gravityY" then
+	local listenerKey = key:match("^listener%.(.+)$")
+	if listenerKey then
+		(Monsters.listener :: any)[listenerKey] = v
+	elseif key == "gravityY" then
 		Movement.gravity = Vector3.new(0, v, 0)
 	else
 		Movement[key] = v
@@ -71,7 +83,11 @@ local function dump()
 		table.insert(parts, ("%s = %s"):format(f.key, tostring(get(f.key))))
 	end
 	print("[Tuning] " .. table.concat(parts, ", "))
-	Remotes.get("TuningApplied"):FireServer({ maxFling = Movement.maxFling })
+	local l = Monsters.listener
+	Remotes.get("TuningApplied"):FireServer({
+		maxFling = Movement.maxFling,
+		listener = { patrolSpeed = l.patrolSpeed, chaseSpeed = l.chaseSpeed, hearRange = l.hearRange },
+	})
 end
 
 function TuningPanel.init()

@@ -17,6 +17,7 @@ local ItemService = require(script.Parent.ItemService)
 local RecyclerService = require(script.Parent.RecyclerService)
 local CharacterService = require(script.Parent.CharacterService)
 local MovementGuardService = require(script.Parent.MovementGuardService)
+local MonsterService = require(script.Parent.MonsterService)
 
 local SalvageService = {}
 
@@ -97,7 +98,10 @@ local function playOnce()
 		table.insert(spots, CFrame.new(ORIGIN + p))
 	end
 	CharacterService.spawnAt = spots
-	Remotes.get("Toast"):FireAllClients("Salvage run starting! Grab loot (E) and throw it in the Recycler.")
+	MonsterService.start(ORIGIN, Depot, function()
+		return r.phase == "Active"
+	end)
+	Remotes.get("Toast"):FireAllClients("Salvage run starting! Grab loot (E) and throw it in the Recycler. Something is listening: walk quietly, Shift sprints loudly.")
 	task.wait(1)
 	respawnAll()
 
@@ -113,6 +117,7 @@ local function playOnce()
 	end
 
 	-- run over: no more grabs or payouts during the results screen
+	MonsterService.stop()
 	ItemService.setEnabled(false)
 	RecyclerService.setHopper(nil, nil)
 	ItemService.clear()

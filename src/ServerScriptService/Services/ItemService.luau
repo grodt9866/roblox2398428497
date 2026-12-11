@@ -10,8 +10,11 @@ local Loot = require(Shared.Config.Loot)
 local ItemCore = require(Shared.Core.ItemCore)
 local TokenBucket = require(Shared.Core.TokenBucket)
 local Remotes = require(Shared.Net.Remotes)
+local Monsters = require(Shared.Config.Monsters)
+local NoiseModel = require(Shared.Core.NoiseModel)
+local NoiseService = require(script.Parent.NoiseService)
 
-export type Entry = { item: ItemCore.Item, part: BasePart, weld: WeldConstraint? }
+export type Entry = { item: ItemCore.Item, part: BasePart, weld: WeldConstraint?, fallSpeed: number? }
 
 local ItemService = {}
 
@@ -229,6 +232,11 @@ local function dropAll(player: Player)
 	end
 end
 
+-- Let go of everything a player holds (caught by a monster), without throw credit.
+function ItemService.dropAllFor(player: Player)
+	dropAll(player)
+end
+
 function ItemService.setEnabled(on: boolean)
 	enabled = on
 end
@@ -349,6 +357,13 @@ local function sampleAll()
 			ItemService.returnTo(id, e.item.lastValid)
 		else
 			ItemCore.sample(e.item, now, pos, caps)
+			-- loot hitting the floor after a drop or throw makes noise, louder for heavier loot
+			local vy = e.part.AssemblyLinearVelocity.Y
+			if e.item.state == "World" and (e.fallSpeed or 0) > 15 and vy > -3 then
+				local weight = Loot.tiers[e.item.tier].weight
+				NoiseService.emit(pos, NoiseModel.event("drop", weight, Monsters.noise), nil)
+			end
+			e.fallSpeed = if e.item.state == "World" then -vy else 0
 			if e.item.state == "Held" then
 				enforceLeash(e)
 			end

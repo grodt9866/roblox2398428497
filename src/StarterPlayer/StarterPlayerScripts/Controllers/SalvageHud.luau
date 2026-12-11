@@ -1,12 +1,17 @@
 --!strict
--- Salvage HUD: run timer, team banana pool and your share, deposit toasts, extract vote, carry indicator.
+-- Salvage HUD: run timer, team banana pool and your share, deposit toasts, extract vote, carry indicator,
+-- your noise meter and the Listener's screen-edge warning (Phase 3b).
 -- Fredoka for headings, Builder Sans for text (ART_DIRECTION). Everything scales through UIScale;
 -- the vote button is at least 72 px tall for thumbs.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local RunService = game:GetService("RunService")
+
 local Remotes = require(ReplicatedStorage.Shared.Net.Remotes)
+local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
+local NoiseModel = require(ReplicatedStorage.Shared.Core.NoiseModel)
 
 local SalvageHud = {}
 
@@ -93,6 +98,73 @@ function SalvageHud.init()
 		end
 	end)
 
+	-- Noise meter (display only: the server measures the real noise).
+	local meter = label(gui, "Noise", Enum.Font.BuilderSans, UDim2.fromOffset(220, 30), UDim2.new(0.5, -110, 1, -78))
+	meter.Visible = false
+	meter.ZIndex = 2 -- text above the bar
+	meter.BackgroundTransparency = 0.6
+	local fill = Instance.new("Frame") -- the bar sits behind the label (a sibling, so it can't cover the text)
+	fill.Name = "NoiseFill"
+	fill.BorderSizePixel = 0
+	fill.BackgroundColor3 = Color3.fromRGB(140, 220, 150)
+	fill.BackgroundTransparency = 0.2
+	fill.Position = meter.Position
+	fill.Size = UDim2.fromOffset(0, 30)
+	fill.ZIndex = 1
+	fill.Visible = false
+	Instance.new("UICorner", fill).CornerRadius = UDim.new(0, 10)
+	fill.Parent = gui
+
+	-- Screen-edge warning when the Listener is near: the only scare cue in a bright map.
+	local edge = Instance.new("Frame")
+	edge.Name = "MonsterEdge"
+	edge.BackgroundTransparency = 1
+	edge.Size = UDim2.fromScale(1, 1)
+	edge.Position = UDim2.fromScale(0, 0)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(70, 30, 90)
+	stroke.Thickness = 28
+	stroke.Transparency = 1
+	stroke.Parent = edge
+	edge.Parent = gui
+	local nearDist, nearAt = math.huge, -math.huge
+	Remotes.get("MonsterNear").OnClientEvent:Connect(function(d: any)
+		if typeof(d) == "number" then
+			nearDist, nearAt = d, os.clock()
+		end
+	end)
+
+	local activeRun = false
+	local prevVel, nextNoise, shownLoud = Vector3.zero, 0, 0
+	local down = RaycastParams.new()
+	down.FilterType = Enum.RaycastFilterType.Exclude
+	RunService.RenderStepped:Connect(function()
+		local now = os.clock()
+		-- edge pulse: stronger and faster the closer it is; fades if no update for 0.6 s
+		local strength = if now - nearAt < 0.6 then math.clamp(1 - nearDist / Monsters.listener.nearWarning, 0, 1) else 0
+		local pulse = 0.5 + 0.5 * math.sin(now * (4 + 8 * strength))
+		stroke.Transparency = 1 - strength * (0.35 + 0.35 * pulse)
+
+		meter.Visible = activeRun
+		fill.Visible = activeRun
+		local root = player.Character and player.Character.PrimaryPart
+		if activeRun and root and now >= nextNoise then
+			nextNoise = now + 0.1
+			down.FilterDescendantsInstances = { player.Character :: Model }
+			local touching = workspace:Raycast(root.Position, Vector3.new(0, -1.6, 0), down) ~= nil
+			local vel = root.AssemblyLinearVelocity
+			local loud = NoiseModel.movement(prevVel, vel, touching, Monsters.noise)
+			prevVel = vel
+			shownLoud = math.max(loud, shownLoud * 0.7)
+			fill.Size = UDim2.fromOffset(220 * math.clamp(shownLoud, 0, 1), 30)
+			fill.BackgroundColor3 = if shownLoud >= 0.5
+				then Color3.fromRGB(240, 120, 90)
+				elseif shownLoud > 0.15 then Color3.fromRGB(255, 205, 80)
+				else Color3.fromRGB(140, 220, 150)
+			meter.Text = if shownLoud >= 0.5 then "Noise: LOUD" elseif shownLoud > 0.15 then "Noise: some" else "Noise: quiet"
+		end
+	end)
+
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	Remotes.get("RunState").OnClientEvent:Connect(function(s: any)
@@ -100,6 +172,7 @@ function SalvageHud.init()
 			return
 		end
 		local phase, left = tostring(s.phase), tonumber(s.secondsLeft) or 0
+		activeRun = phase == "Active"
 		local muts = if typeof(s.mutators) == "table" and #s.mutators > 0
 			then "  [" .. table.concat(s.mutators, ", ") .. "]"
 			else ""

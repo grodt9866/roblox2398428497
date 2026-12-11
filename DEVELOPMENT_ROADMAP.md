@@ -7,7 +7,7 @@ Verification levels as defined in CLAUDE.md.
 |---|---|
 | 1 Research & planning | **Done**: Audrey 7.0 (approved with conditions), Kai approved 2026-12-09 |
 | 2 Character & movement prototype | **Built**: awaiting Audrey + Kai's Studio test |
-| 3 First playable facility (vertical slice + art milestone) | **3a built** (Salvage loop on The Depot greybox, branch `phase3a-salvage`; not tested in Studio). 3b–3d not started. |
+| 3 First playable facility (vertical slice + art milestone) | **3a built** (Salvage loop on The Depot greybox; not tested in Studio). **3b built** (Listener + noise, branch `phase3b-listener`; not tested in Studio). 3c–3d not started. |
 | 4 Salvage expansion | Not started |
 | 5 Hunt | Not started |
 | 6 High Water | Not started |

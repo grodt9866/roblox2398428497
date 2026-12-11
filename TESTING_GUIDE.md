@@ -124,3 +124,20 @@ the wall jump (Space / A button / phone Jump).
 | Watch Output while doing all of the above | No `[MovementGuard]` snap-backs | | | |
 
 If something feels off, press **F2**: the wall-run and wall-jump settings are at the bottom of the list (scroll).
+
+## Phase 3b Listener checklist (branch `phase3b-listener`)
+Start a Salvage run (wait at the Gym for the countdown). The Listener is the slug with brass horns, starting in
+the far east of the Depot.
+| Check | Expected | Result | Notes |
+|---|---|---|---|
+| Watch it before the run is Active (intro) | It sits still; no screen-edge warning | | |
+| Walk (no Shift) past it about 12 studs away | It doesn't react; noise meter says "quiet" | | |
+| Sprint (Shift) past it at the same distance | Horns turn to you, it chases; meter says "LOUD"; screen edges pulse purple | | |
+| Keep sprinting away in the open | You slowly pull away (it's 16, you're 21) | | |
+| Stop sprinting while chased, walk away | It catches up and grabs you: you freeze ~2 s, drop your loot, wake at the hub | | |
+| Climb onto shelving while chased | It can't follow; it searches below, then goes back to patrolling | | |
+| Stand in the hub circle with it next to you | You're never caught there | | |
+| Drop/throw loot near it, or recycle something | It comes to investigate the sound | | |
+| Jump off a high shelf and land near it | A hard landing is loud: it comes over | | |
+| F2 (Studio): change listener.chaseSpeed / hearRange, press apply | The Listener changes speed/hearing right away | | |
+| Two players: one sprints, one walks | It goes after the loud one | | |

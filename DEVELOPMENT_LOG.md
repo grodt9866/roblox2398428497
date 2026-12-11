@@ -290,3 +290,34 @@ Kai: "make it so there's a sprint and a walk; the sprint is the current speed an
 - Side effect, intended: a wall run needs 14 studs/s, so walking jumps don't wall run; sprint jumps do.
 - Turbo mutator scales walk speed too. New test `walk_is_slower_than_sprint`. Unit-tested (Lune), 204 passed;
   lint clean; builds. Input wiring not tested in Studio.
+
+### 2026-12-11: Phase 3b built: the Listener and the noise system (branch `phase3b-listener`)
+Kai: "go for it" on the plan `docs/superpowers/plans/2026-12-11-phase3b-listener-noise.md`, with the defaults:
+- **Owner decision:** caught = drop your loot, 2 s freeze, back to the hub. This stands in for dismemberment until Phase 4.
+- **Owner decision:** Listener patrol 8 / chase 16 (walk 13, sprint 21).
+- **Owner decision:** walking is almost silent; sprinting and hard landings are loud.
+
+Pure core (Lune-tested):
+- `NoiseModel` (movement and event loudness).
+- `Hearing` (interest = loudness × range − distance).
+- `MonsterBrain` (Patrol/Investigate/Search/Chase/Recover, hub safe zone, gives up on unreachable targets).
+- Stealth playtest sims (walker sneaks past, sprinter chased but outruns, walker caught, climber escapes).
+
+Roblox side:
+- `NoiseService` samples players at 10 Hz from server positions, so a client can't fake quiet.
+- `MonsterService` runs PathfindingService paths, cached and recomputed ≤ 2/s per goal, ≤ 3 per think.
+  The model is anchored and its step is clamped on lag.
+- `ListenerModel` is the part-built slug with swivelling brass horns.
+- Loot landing and recycler noise.
+- HUD noise meter and purple screen-edge warning.
+- F2 Listener tuning (Studio only, server-checked).
+- Depot config gains `monsterSpawn` and a 6-point `patrol`, validated.
+
+Rulings during the build (also in the SDD ledger):
+- Drop noise uses the numeric loot weight.
+- The chase threshold is relative to how far the noise carries; a sprinter 8 studs away is chased.
+- Hand-running counts as touching the floor for noise.
+- Contact captures in any state except Recover.
+
+Verification: Unit-tested (Lune), 230 passed; lint clean; builds. **Not tested in Studio** (pathfinding, model
+look, HUD and captures need Studio).

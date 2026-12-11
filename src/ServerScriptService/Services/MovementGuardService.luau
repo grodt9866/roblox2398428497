@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage.Shared
 local Movement = require(Shared.Config.Movement)
+local Monsters = require(Shared.Config.Monsters)
 local MovementGuardCore = require(Shared.Core.MovementGuardCore)
 local Remotes = require(Shared.Net.Remotes)
 
@@ -80,6 +81,16 @@ local function onTuning(player: Player, values: any)
 	local maxFling = values.maxFling
 	if typeof(maxFling) == "number" and maxFling == maxFling and maxFling >= 10 and maxFling <= 120 then
 		caps.maxSpeed = maxFling
+	end
+	-- Listener tuning from the F2 panel (Studio only)
+	local l = values.listener
+	if typeof(l) == "table" then
+		for key, range in { patrolSpeed = { 0, 30 }, chaseSpeed = { 0, 40 }, hearRange = { 0, 200 } } do
+			local v = l[key]
+			if typeof(v) == "number" and v == v and v >= range[1] and v <= range[2] then
+				(Monsters.listener :: any)[key] = v
+			end
+		end
 	end
 end
 

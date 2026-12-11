@@ -46,7 +46,11 @@ An original Roblox multiplayer game in the arm-locomotion genre (Gorilla Tag, GI
 - Nothing has been tested in Studio, multiplayer or on devices.
 
 ### What's left (next steps, in order)
-0. **Resume here (paused 2026-12-09).** Branch `phase3a-salvage` holds Phase 3a (Salvage loop), Audrey's fixes,
+0. **Newest work (2026-12-11):** branch `phase3b-listener` (built on `wall-moves`, which has all movement changes:
+   walk/sprint, wall run/jump, mantle, air steering, reach 3.5) adds Phase 3b, the Listener and noise. Waiting on
+   Audrey's 3b review fixes (see AUDREY_REPORTS) and then Kai's Studio test (TESTING_GUIDE "Phase 3b Listener
+   checklist"). Nothing is merged to `main`.
+   **Older note (paused 2026-12-09):** Branch `phase3a-salvage` holds Phase 3a (Salvage loop), Audrey's fixes,
    grab range 6, reach 3 and 3 wall jumps. Kai's open bug: "the arms still don't grab what I click" (BUGS.md, Open).
    Fix that first, then Kai re-tests the Phase 3a Salvage checklist in TESTING_GUIDE.md.
 1. **Kai's Studio test.** Kai fills in "Phase 2 movement checklist" in TESTING_GUIDE.md. Fix what fails: expect
@@ -208,13 +212,13 @@ How to run her:
 - `tools/install-tools.sh`, `tools/check.sh`, `tools/build.sh`.
 
 **Source** (`src/`):
-- `ReplicatedStorage/Shared/Config/Movement.luau`: all movement tuning.
+- `ReplicatedStorage/Shared/Config/Movement.luau`: all movement tuning. `Config/Monsters.luau`: noise and Listener tuning.
 - `ReplicatedStorage/Shared/Util/Vec.luau`: Vector3 for both Roblox and Lune.
-- `ReplicatedStorage/Shared/Core/LocomotionCore.luau`, `AssistDriver.luau`, `SwingDriver.luau`, `MovementGuardCore.luau`, `HandVisual.luau` (how hands/arms are drawn).
+- `ReplicatedStorage/Shared/Core/LocomotionCore.luau`, `AssistDriver.luau`, `SwingDriver.luau`, `MovementGuardCore.luau`, `HandVisual.luau` (how hands/arms are drawn), `NoiseModel.luau`, `Hearing.luau`, `MonsterBrain.luau` (Listener AI).
 - `ReplicatedStorage/Shared/Adapters/RobloxWorld.luau`: Spherecast-backed world.
 - `ReplicatedStorage/Shared/Rig/MonkeyRig.luau`.
 - `ReplicatedStorage/Shared/Net/Remotes.luau`: only `TuningApplied`, Studio only.
-- `ServerScriptService/Server.server.luau`, plus `Services/CharacterService.luau`, `GymBuilder.luau` and `MovementGuardService.luau`.
+- `ServerScriptService/Server.server.luau`, plus `Services/CharacterService.luau`, `GymBuilder.luau`, `MovementGuardService.luau`, and the Salvage/monster services (`ItemService`, `RecyclerService`, `SalvageService`, `DepotBuilder`, `NoiseService`, `MonsterService`, `ListenerModel`).
 - `StarterPlayer/StarterPlayerScripts/Client.client.luau`, plus `Controllers/InputController.luau`, `TouchControls.luau`, `CameraController.luau`, `LocomotionController.luau`, `ArmVisuals.luau` and `TuningPanel.luau`.
 - `StarterPlayer/StarterCharacterScripts/.gitkeep`.
 

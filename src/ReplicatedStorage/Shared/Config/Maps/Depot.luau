@@ -47,6 +47,17 @@ return {
 		hopper = Vec.new(-50, 0, -30),
 		hub = Vec.new(-66, 0, -30),
 		extractRadius = 8,
+		-- The Listener: starts in the far east, away from the hub; patrols the shelf aisles, the loading bay and
+		-- the office side. Points inside geometry are skipped at runtime (no path).
+		monsterSpawn = Vec.new(45, 0, 20),
+		patrol = {
+			Vec.new(-20, 0, -4),
+			Vec.new(25, 0, -4),
+			Vec.new(25, 0, 24),
+			Vec.new(-20, 0, 24),
+			Vec.new(0, 0, 40),
+			Vec.new(45, 0, -20),
+		},
 		runSeconds = 600,
 	},
 }

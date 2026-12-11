@@ -10,6 +10,9 @@ local RecyclerCore = require(Shared.Core.RecyclerCore)
 local Remotes = require(Shared.Net.Remotes)
 local ItemService = require(script.Parent.ItemService)
 local PlayerData = require(script.Parent.PlayerDataStub)
+local NoiseService = require(script.Parent.NoiseService)
+local NoiseModel = require(Shared.Core.NoiseModel)
+local Monsters = require(Shared.Config.Monsters)
 
 local RecyclerService = {}
 
@@ -28,6 +31,7 @@ local function crunch(zone: BasePart)
 		Size = zone.Size * Vector3.new(1.1, 0.8, 1.1),
 	})
 	t:Play()
+	NoiseService.emit(zone.Position, NoiseModel.event("deposit", 0, Monsters.noise), nil) -- the grinding carries
 	-- sound placeholder: an original crunch sound comes with the Phase 3d audio pass
 end
 

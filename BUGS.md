@@ -12,6 +12,7 @@ None yet (no code).
 ## Platform limitations (things that can't match GILLA VR exactly)
 | Item | Limitation | Our alternative |
 |---|---|---|
+| Monster sounds (Phase 3b) | Audio must be uploaded to Roblox; this project only builds from code, so the Listener has no gramophone crackle or footsteps yet. | Visual cues instead: horns swivel toward noise, purple screen-edge pulse when it's near. Original sounds come with the Phase 3d art/audio pass. |
 | Monsters hearing voice | Mic loudness is readable only on the speaking player's client, so a cheater can always report silence. Many players are not voice-eligible. | Opt-in loudness reporting with **no reward attached**, plus gameplay noise events. Fully playable without voice. |
 | Speech content | Not inspected, by design. | n/a |
 | Non-VR players | No tracked hands | Swing-mode mouse, gamepad and touch adapters on the same physics |

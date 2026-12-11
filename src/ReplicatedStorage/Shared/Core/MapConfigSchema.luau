@@ -43,7 +43,7 @@ function MapConfigSchema.validate(cfg: any): (boolean, string?)
 	if type(s) ~= "table" then
 		return false, "salvage"
 	end
-	for _, key in { "hopper", "hub" } do
+	for _, key in { "hopper", "hub", "monsterSpawn" } do
 		if not isVec(s[key]) then
 			return false, "salvage." .. key
 		end
@@ -59,6 +59,14 @@ function MapConfigSchema.validate(cfg: any): (boolean, string?)
 	for i, p in s.lootSpawns do
 		if not isVec(p) or not inside(p, cfg.size) then
 			return false, "salvage.lootSpawns[" .. i .. "] outside map"
+		end
+	end
+	if type(s.patrol) ~= "table" or #s.patrol < 2 then
+		return false, "salvage.patrol (need 2+)"
+	end
+	for i, p in s.patrol do
+		if not isVec(p) or not inside(p, cfg.size) then
+			return false, "salvage.patrol[" .. i .. "] outside map"
 		end
 	end
 	return true, nil

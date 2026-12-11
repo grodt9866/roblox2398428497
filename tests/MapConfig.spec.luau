@@ -27,6 +27,16 @@ return function(t)
 		Expect.truthy(why and string.find(why, "hopper", 1, true), "reason names hopper: " .. tostring(why))
 	end)
 
+	t.test("monster_patrol_outside_rejected", function()
+		local c = copyDepot()
+		c.salvage.patrol = { Depot.salvage.patrol[1], Vec.new(999, 0, 0) }
+		local ok, why = Schema.validate(c)
+		Expect.truthy(not ok and why == "salvage.patrol[2] outside map", tostring(why))
+		local c2 = copyDepot()
+		c2.salvage.monsterSpawn = nil
+		Expect.truthy(not Schema.validate(c2), "monster spawn required")
+	end)
+
 	t.test("spawn_outside_rejected", function()
 		local c = copyDepot()
 		table.insert(c.salvage.lootSpawns, Vec.new(c.size.X, 5, 0))
