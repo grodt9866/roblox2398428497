@@ -29,6 +29,7 @@ None.
 - HUD: vote text doesn't reset to default; many toasts overflow their frame.
 
 ## Open (2026-12-09, Kai's Studio test)
+- **Watch (2026-12-11):** with reach 3.5, grabbing a pole at the very edge of reach can pull you sideways during a pole chain (seen with the test bot, which now grabs at ~3.2 studs). If it happens in Studio, lower `reach` or `plantAssist` in F2. Not tested in Studio.
 - **Fixed, not yet tested in Studio (2026-12-11):** clicking outlined loot now grabs it with that hand (`Core/HandAction`,
   `LocomotionController`), and the hand is drawn on the item. Original report: **"The arms still don't grab what I click."** Not diagnosed yet. Clicking (left/right mouse) currently plants a hand
   for climbing; loot is grabbed with E. Kai expects clicking on loot to grab it. Next session: make a click on a

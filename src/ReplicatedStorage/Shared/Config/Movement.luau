@@ -3,7 +3,8 @@
 local Vec = if script then require(script.Parent.Parent.Util.Vec) else require("../Util/Vec")
 
 local Movement = {
-	reach = 3, -- studs from the shoulder (Kai raised it from 2.2 on 2026-12-09)
+	reach = 3.5, -- studs from the shoulder (Kai: 2.2 -> 3 on 2026-12-09, -> 3.5 on 2026-12-11)
+	plantAssist = 12, -- degrees: aiming this close beside a surface still grabs it (0 = exact aim only)
 	grabRange = 6, -- loot pickup: studs from the shoulder to the item surface (server allows +1 for lag)
 	shoulderOffsetL = Vec.new(-0.5, 1.1, 0), -- relative to the root
 	shoulderOffsetR = Vec.new(0.5, 1.1, 0),
@@ -15,6 +16,7 @@ local Movement = {
 	flingThreshold = 6, -- studs/s; below this a release gets no multiplier
 	maxFling = 45, -- studs/s, hard cap
 	chainSpeed = 32,
+	swingEase = 0.08, -- seconds: how fast the swing stick eases in (smaller = snappier)
 	assistRunSpeed = 19, -- studs/s auto-run (Kai: 22 was a bit too fast to control, 2026-12-11)
 	climbSpeed = 14,
 	coyoteTime = 0.12,

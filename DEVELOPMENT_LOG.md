@@ -218,3 +218,15 @@ Causes and fixes:
   Tests `tests/AirSteer.spec.luau`; all playtests still pass (chimney, lane, one-wall spam). `tools/check.sh` → 174
   passed; builds. Not tested in Studio.
 
+
+### 2026-12-11: Longer reach, easier grabbing and swinging (branch `wall-moves`)
+Kai: "make the reach a little longer and make the grabbing and swinging easier to control".
+- Reach 3 → 3.5 studs (owner decision).
+- Grab aim assist (`plantAssist = 12`°): if the crosshair just misses a surface, the hand checks two rings of
+  directions around the aim and grabs the nearest reachable hit. Still limited by reach.
+- Swing smoothing (`swingEase = 0.08` s): the stick eases in while a hand is planted, so taps and direction
+  changes don't jerk the body. Keeps easing between grabs, so pole chains keep full speed.
+- F2 panel: `plantAssist`, `swingEase`, `swingPullDot` added; reach slider max now 5.
+- Test bot change: the pole-chain bot now grabs the next pole at ~3.2 studs. At 3.5 reach, grabbing at the very
+  edge pulled the bot sideways off the line and it stalled. Worth watching in Studio (BUGS.md).
+- Verification: Unit-tested (Lune), 177 passed; lint clean; builds. Not tested in Studio.

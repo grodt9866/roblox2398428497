@@ -52,6 +52,38 @@ return function(t)
 		return d0, (s.root - sw.R.anchor).Magnitude
 	end
 
+	t.test("plant_near_miss_still_grabs", function()
+		-- Aim just beside a pole's edge: the aim assist finds it anyway.
+		local pole = { min = Vec.new(0.5, 0, -2.6), max = Vec.new(1.0, 10, -2.4) }
+		local w, s, sw = FakeWorld.new({ FLOOR, pole }), standing(), Swing.new()
+		Expect.truthy(Swing.plant(sw, "R", s, head(s), FWD, w, Movement) == true, "near miss grabs")
+		Expect.truthy(sw.R.active and sw.R.anchor ~= nil, "anchored")
+	end)
+
+	t.test("plant_assist_does_not_grab_far_off_aim", function()
+		-- A pole well to the side (about 35 degrees off) is not grabbed.
+		local pole = { min = Vec.new(1.6, 0, -2.6), max = Vec.new(2.0, 10, -2.4) }
+		local w, s, sw = FakeWorld.new({ FLOOR, pole }), standing(), Swing.new()
+		Expect.truthy(Swing.plant(sw, "R", s, head(s), FWD, w, Movement) == false, "far off aim misses")
+	end)
+
+	t.test("swing_speeds_up_smoothly", function()
+		local wall = { min = Vec.new(-5, 0, -3), max = Vec.new(5, 10, -2.5) }
+		local w, s, sw = FakeWorld.new({ FLOOR, wall }), standing(), Swing.new()
+		Expect.truthy(Swing.plant(sw, "R", s, head(s), FWD, w, Movement), "planted")
+		local right = Vec.new(1, 0, 0)
+		Swing.intents(sw, s, right, FWD, DT, Movement)
+		local first = sw.move.Magnitude
+		Expect.truthy(first > 0 and first < Movement.chainSpeed * 0.3, "first frame is gentle: " .. first)
+		for _ = 1, 40 do
+			Swing.intents(sw, s, right, FWD, DT, Movement)
+		end
+		Expect.truthy(sw.move.Magnitude > Movement.chainSpeed * 0.95, "reaches full speed: " .. sw.move.Magnitude)
+		Swing.release(sw, "R")
+		Swing.intents(sw, s, right, FWD, DT, Movement)
+		Expect.truthy(sw.move.Magnitude == 0, "no hands, no swing motion")
+	end)
+
 	t.test("pull_toward_anchor", function()
 		local d0, d1 = anchorDist(1)
 		Expect.gte(d0 - d1, 1.2)
@@ -106,7 +138,9 @@ return function(t)
 			end
 			local c = poles[nextPole]
 			local side = if c.X > 0 then "R" else "L"
-			if not sw[side].active then -- the free hand grabs the next pole while the other still holds
+			-- The free hand grabs the next pole while the other still holds, once it is about 3 studs
+			-- away (grabbing at the very edge of a longer reach pulls the body sideways off the line).
+			if not sw[side].active and (c - head(s)).Magnitude <= 3.2 then
 				Swing.plant(sw, side, s, head(s), (c - head(s)).Unit, w, Movement)
 			end
 			tick(sw, s, w, Vec.new(0, 0, 1))
