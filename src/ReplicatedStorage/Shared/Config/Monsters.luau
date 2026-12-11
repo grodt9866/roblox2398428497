@@ -16,7 +16,7 @@ return {
 		hearRange = 60, -- studs at which a loudness-1 noise is just heard (heard if loudness × range > distance)
 		patrolSpeed = 8, -- studs/s
 		chaseSpeed = 16, -- studs/s: faster than walking (13), slower than sprinting (21)
-		chaseInterest = 0.5, -- a noise this loud relative to its distance (interest ≥ this × range) starts a chase
+		chaseInterest = 0.5, -- a player heard within the nearer half (0.5) of how far that noise carries is chased
 		captureRadius = 3.5, -- studs
 		searchSeconds = 8, -- how long it searches a quiet spot before patrolling again
 		searchRadius = 8, -- studs around the spot it wanders while searching
