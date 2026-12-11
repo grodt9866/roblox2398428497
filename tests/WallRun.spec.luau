@@ -55,6 +55,24 @@ local function suite(t, mode)
 		return time
 	end
 
+	t.test("wall_run_blocked_ends", function()
+		-- A block sticking out of the wall ahead stops the run at once instead of pinning you against it.
+		local block = { min = Vec.new(-3, 0, -12), max = Vec.new(1, 60, -10) }
+		local s = launch(22, 30)
+		local w = world({ WALL, block })
+		Expect.truthy(untilRun(s, w), "run starts")
+		local stuck = 0
+		for _ = 1, 60 do
+			local z = s.root.Z
+			Core.step(s, input(), w, DT, Movement)
+			if s.wallRun and math.abs(s.root.Z - z) < 0.05 then
+				stuck += 1
+			end
+		end
+		Expect.lte(stuck, 2)
+		Expect.truthy(s.wallRunEnd == "blocked", "ended: " .. tostring(s.wallRunEnd))
+	end)
+
 	t.test("wall_run_starts_on_angled_hit", function()
 		local s = launch(22, 30)
 		Expect.truthy(untilRun(s, world({ WALL })), "30° hit at run speed starts a wall run")

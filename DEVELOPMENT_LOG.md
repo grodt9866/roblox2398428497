@@ -230,3 +230,16 @@ Kai: "make the reach a little longer and make the grabbing and swinging easier t
 - Test bot change: the pole-chain bot now grabs the next pole at ~3.2 studs. At 3.5 reach, grabbing at the very
   edge pulled the bot sideways off the line and it stalled. Worth watching in Studio (BUGS.md).
 - Verification: Unit-tested (Lune), 177 passed; lint clean; builds. Not tested in Studio.
+
+### 2026-12-11: Jumping no longer adds speed (branch `wall-moves`)
+Kai: "jumping shouldn't make you travel faster" (owner decision).
+- A running or standing jump now goes straight up and keeps your current speed. Before, it also pushed you
+  along your view (+~11 studs/s, so a 19 run became a ~31 jump). Air steering still turns you mid-air.
+  The swing-release jump (letting go of a pole with Jump) keeps its fling, since that's the swing mechanic.
+- Knock-on changes: `wallRunMinSpeed` 20 → 14 (the 20 was set while jumps added speed; a full run is 19);
+  gym wall-run lane's first pit 22 → 14 studs (a plain jump covers ~8, so it still needs a wall run).
+- Bug found by the playtest trace and fixed: a wall run into a ledge or block pinned you against it for up to
+  half a second. Now the run ends ("blocked") as soon as something stops you.
+- Test changes: playtest bot angles toward the wall 5 studs before the edge (was 3); a 15° skim may end
+  "blocked" or not start at all. New tests: `jump_adds_no_speed`, `standing_jump_goes_straight_up`, `wall_run_blocked_ends`.
+- Verification: Unit-tested (Lune), 183 passed; lint clean; builds. Not tested in Studio.

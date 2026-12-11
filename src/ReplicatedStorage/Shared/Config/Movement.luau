@@ -38,7 +38,7 @@ local Movement = {
 	wallJumpCooldown = 0.25, -- seconds between wall jumps, so mashing Jump on one wall can't fly you up
 	maxWallJumps = 6, -- wall jumps per air time; refilled by landing or grabbing (6 = enough for the chimney)
 	-- Wall run: hit a wall at a slant while airborne and fast, and you run along it.
-	wallRunMinSpeed = 20, -- studs/s of horizontal speed needed to start (a running jump is ~33, a slow-jog jump ~18)
+	wallRunMinSpeed = 14, -- studs/s of horizontal speed needed to start (full run is 19; jumping adds no speed)
 	wallRunMaxAngle = 50, -- degrees: steepest hit that still starts a run (0 = skimming the wall, 90 = head-on)
 	wallRunTime = 1.25, -- seconds: longest wall run, then you slide off
 	wallRunDrop = 2.5, -- studs/s you sink while wall running (a slight drop)

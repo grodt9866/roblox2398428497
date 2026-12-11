@@ -99,7 +99,8 @@ An original Roblox multiplayer game in the arm-locomotion genre (Gorilla Tag, GI
 | Gravity | 120 |
 | Air steering | turn 300°/s toward your view, keep 85% of speed on a U-turn |
 | Wall jumps per air time | 6 (cooldown 0.25 s, push 0.7) |
-| Wall run | min speed 20, max angle 50°, 1.25 s, drop 2.5 studs/s |
+| Wall run | min speed 14, max angle 50°, 1.25 s, drop 2.5 studs/s; ends if something blocks you |
+| Jump | straight up, keeps your speed but adds none (Kai, 2026-12-11) |
 
 **Phase 2 rulings** (the details are in Kai's summary and in commit messages):
 - Hands slide along surfaces, plus a 0.15 grip skin.

@@ -214,8 +214,15 @@ local function wallRunSubstep(s: State, input: Input, world: World, h: number, c
 	-- a slight drop: vertical speed eases toward -wallRunDrop
 	local vy = s.vel.Y + (-cfg.wallRunDrop - s.vel.Y) * math.min(1, h * 6)
 	local newRoot, hit = sweepBody(s.root, (along - n * cfg.wallRunStick + UP * vy) * h, world, cfg)
+	local advanced = (newRoot - s.root):Dot(along.Unit)
 	s.root = newRoot
 	s.vel = along + UP * vy
+	if advanced < along.Magnitude * h * 0.3 then
+		-- something ahead (a ledge or a block on the wall) stopped you: let go instead of pinning you to it
+		s.vel = UP * vy
+		endWallRun(s, cfg, false, "blocked")
+		return false
+	end
 	s.coyote = 0
 	s.grounded = false
 	local floor = world.sphereCast(s.root, s.root + Vec.new(0, -cfg.groundProbe, 0), cfg.bodyRadius - SKIN)
@@ -483,8 +490,9 @@ function LocomotionCore.step(s: State, input: Input, world: World, dt: number, c
 				v = clampMag(flung, cfg.maxFling)
 			end
 		else
-			-- Running or standing: a normal jump that keeps your run speed.
-			v = Vec.new(s.vel.X, 0, s.vel.Z) + dir * cfg.jumpSpeed
+			-- Running or standing: straight up, keeping your run speed but never adding to it
+			-- (Kai, 2026-12-11: "jumping shouldn't make you travel faster"). Air steering turns you in the air.
+			v = Vec.new(s.vel.X, cfg.jumpSpeed, s.vel.Z)
 			local flat = Vec.new(v.X, 0, v.Z)
 			if flat.Magnitude > cfg.maxFling then -- keep within what the server guard allows
 				flat = flat.Unit * cfg.maxFling

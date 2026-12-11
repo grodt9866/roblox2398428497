@@ -347,6 +347,35 @@ local function suite(t)
 		Expect.lte(s.right.pos.X, 1.6)
 	end)
 
+	t.test("jump_adds_no_speed", function()
+		-- Jumping while running, looking forward or down, keeps your speed but never adds to it.
+		for _, look in { Vec.new(0, 0, -1), Vec.new(0, -0.7, -0.7).Unit, Vec.new(1, 0, 0) } do
+			local w, s = world(), standing()
+			for _ = 1, 30 do
+				Core.step(s, input(), w, DT, Movement)
+			end
+			s.vel = Vec.new(0, 0, -Movement.assistRunSpeed)
+			local inp = input(nil, nil, true)
+			inp.aim = look
+			inp.noFling = true
+			Core.step(s, inp, w, DT, Movement)
+			local h = Vec.new(s.vel.X, 0, s.vel.Z).Magnitude
+			Expect.lte(h, Movement.assistRunSpeed + 0.5)
+			Expect.gte(s.vel.Y, Movement.jumpSpeed - 3)
+		end
+	end)
+
+	t.test("standing_jump_goes_straight_up", function()
+		local w, s = world(), standing()
+		for _ = 1, 30 do
+			Core.step(s, input(), w, DT, Movement)
+		end
+		local inp = input(nil, nil, true)
+		inp.aim = Vec.new(0, 0, -1)
+		Core.step(s, inp, w, DT, Movement)
+		Expect.lte(Vec.new(s.vel.X, 0, s.vel.Z).Magnitude, 0.5)
+	end)
+
 	t.test("grounded_then_jump_from_rest", function()
 		local w, s = world(), standing()
 		for _ = 1, 30 do
