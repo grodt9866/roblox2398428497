@@ -74,12 +74,6 @@ local function sim(o)
 	return log, s
 end
 
-local function along(x, z)
-	return function()
-		return Vec.new(x, 0, z).Unit, false
-	end
-end
-
 return function(t)
 	-- Listener idles near the origin (patrol points close together); the player crosses 12 studs in front.
 	local IDLE = { Vec.new(0, 1, 0), Vec.new(1, 1, 0) }
