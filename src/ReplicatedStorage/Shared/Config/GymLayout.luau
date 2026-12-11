@@ -16,14 +16,14 @@ return {
 		boxes = {
 			{ name = "LaneStep", min = Vec.new(-16, 0, 71), max = Vec.new(-10, DECK / 2, 77) }, -- way up
 			{ name = "LaneStartDeck", min = Vec.new(-10, 0, 70), max = Vec.new(12, DECK, 78) },
-			{ name = "LaneMidDeck", min = Vec.new(36, 0, 70), max = Vec.new(44, DECK, 78) },
+			{ name = "LaneMidDeck", min = Vec.new(34, 0, 70), max = Vec.new(44, DECK, 78) },
 			{ name = "LaneEndDeck", min = Vec.new(72, 0, 70), max = Vec.new(100, DECK, 78) },
 			{ name = "LaneWallN", min = Vec.new(8, 0, 69), max = Vec.new(96, WALL_H, 70) },
 			{ name = "LaneWallS", min = Vec.new(8, 0, 78), max = Vec.new(96, WALL_H, 79) },
 		} :: { Box },
 		start = Vec.new(-6, DECK + 0.9, 74), -- body centre standing on the start deck, mid-lane
 		deck = DECK,
-		gaps = { { 12, 36 }, { 44, 72 } }, -- x ranges of the pits
+		gaps = { { 12, 34 }, { 44, 72 } }, -- x ranges of the pits
 		sign = Vec.new(-19, 0, 74),
 	},
 	-- Wall-jump chimney: two facing walls 6 studs apart (inside), 10 tall, open sides, with a landing deck on

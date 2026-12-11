@@ -117,11 +117,13 @@ return function(t)
 				pStop = st.root
 			end
 		end, { slippery = true })
-		Expect.gte(flat(s.root - pStop).Magnitude, 5) -- slides on after letting go
+		Expect.gte(flat(s.root - pStop).Magnitude, 4) -- slides on after letting go (normal floor stops in ~0.15)
 	end)
 
 	t.test("run_jump_into_wall_then_wall_jump", function()
-		local wall = { min = Vec.new(14, 0, -10), max = Vec.new(14.5, 30, 10) }
+		-- placed where a runner at assistRunSpeed meets it during the second jump
+		local x = 14 * Movement.assistRunSpeed / 22
+		local wall = { min = Vec.new(x, 0, -10), max = Vec.new(x + 0.5, 30, 10) }
 		local vAfter
 		run(function(time)
 			return if time < 0.85 then Vec.new(1, 0, 0) else ZERO

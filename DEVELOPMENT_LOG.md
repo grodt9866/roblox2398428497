@@ -205,4 +205,10 @@ Causes and fixes:
   that hand instead of planting; a hand holding loot doesn't plant; the hand is drawn on its item. Pure decision in
   `Core/HandAction` (tests `click_on_loot_grabs_it`, `click_on_nothing_plants`, `full_hand_is_busy`).
   `tools/check.sh` → 170 passed; builds. Not tested in Studio.
+- **Kai decided (2026-12-11):** running "a little too fast to control" → `assistRunSpeed` 22 → 19. Knock-on changes:
+  `wallRunDrop` 4 → 2.5 (at the slower speed runs reached the next deck too low), lane middle deck moved 2 studs
+  closer, and two older tests re-based on the run speed. A 15° skim no longer has to clear the first pit (25°+ does).
+- Bug found by the slower-speed tests: after a wall jump the auto-run hand re-grabbed the same wall and cancelled the
+  kick. Wall jumps now let go and block grabbing for `jumpNoGrab` (0.15 s), like ground jumps.
+  `tools/check.sh` → 170 passed; builds. Not tested in Studio.
 

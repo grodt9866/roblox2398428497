@@ -92,11 +92,11 @@ An original Roblox multiplayer game in the arm-locomotion genre (Gorilla Tag, GI
 | Fling multiplier | 1.3–1.6 |
 | Max fling | 45 |
 | Chain speed | 32 |
-| Assist run | 22 |
+| Assist run | 19 (Kai lowered it from 22 on 2026-12-11) |
 | Coyote time | 0.12 s |
 | Gravity | 120 |
 | Wall jumps per air time | 6 (cooldown 0.25 s, push 0.7) |
-| Wall run | min speed 20, max angle 50°, 1.25 s, drop 4 studs/s |
+| Wall run | min speed 20, max angle 50°, 1.25 s, drop 2.5 studs/s |
 
 **Phase 2 rulings** (the details are in Kai's summary and in commit messages):
 - Hands slide along surfaces, plus a 0.15 grip skin.

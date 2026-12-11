@@ -15,7 +15,7 @@ local Movement = {
 	flingThreshold = 6, -- studs/s; below this a release gets no multiplier
 	maxFling = 45, -- studs/s, hard cap
 	chainSpeed = 32,
-	assistRunSpeed = 22,
+	assistRunSpeed = 19, -- studs/s auto-run (Kai: 22 was a bit too fast to control, 2026-12-11)
 	climbSpeed = 14,
 	coyoteTime = 0.12,
 	jumpSpeed = 26,
@@ -36,7 +36,7 @@ local Movement = {
 	wallRunMinSpeed = 20, -- studs/s of horizontal speed needed to start (a running jump is ~33, a slow-jog jump ~18)
 	wallRunMaxAngle = 50, -- degrees: steepest hit that still starts a run (0 = skimming the wall, 90 = head-on)
 	wallRunTime = 1.25, -- seconds: longest wall run, then you slide off
-	wallRunDrop = 4, -- studs/s you sink while wall running (a slight drop)
+	wallRunDrop = 2.5, -- studs/s you sink while wall running (a slight drop)
 	wallRunMaxRise = 4, -- studs/s: upward speed kept when a run starts (so you can't launch up walls)
 	wallRunExitSpeed = 9, -- studs/s: slower than this along the wall and the run ends
 	wallRunSteerOff = 0.5, -- stick pointing this much away from the wall (0..1) ends the run

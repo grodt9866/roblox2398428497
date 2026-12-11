@@ -393,6 +393,11 @@ local function wallKick(s: State, away: Vector3, aimFlat: Vector3, cfg: any)
 	s.vel = Vec.new(flat.X, v.Y, flat.Z)
 	s.wallTimer = cfg.wallJumpCooldown
 	s.wallJumps = math.min(s.wallJumps, cfg.maxWallJumps) - 1
+	-- like a ground jump: let go, and hands can't grab for a moment (else the auto-run hand re-grabs the wall)
+	s.left.planted, s.right.planted = false, false
+	s.wasPlanted = false
+	s.history = {}
+	s.noGrab = cfg.jumpNoGrab
 	if s.wallRun then
 		s.wallRunEnd = "jump"
 	end
