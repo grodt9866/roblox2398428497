@@ -3,7 +3,7 @@
 -- client's noise meter (display only).
 local NoiseModel = {}
 
--- prevVel/vel: velocities one sample apart; grounded: standing on something now.
+-- prevVel/vel: velocities one sample apart; grounded: touching the floor or a surface now (feet or hands).
 function NoiseModel.movement(prevVel: Vector3, vel: Vector3, grounded: boolean, cfg: any): number
 	if not grounded then
 		return 0
