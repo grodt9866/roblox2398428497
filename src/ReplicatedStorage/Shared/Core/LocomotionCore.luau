@@ -276,6 +276,28 @@ local function tryStartWallRun(s: State, before: Vector3, hit: Hit, cfg: any)
 	s.coyote = 0
 end
 
+-- In the air, turn the flat velocity toward the look direction at airTurnRate, keeping most of the speed.
+local function airSteer(s: State, aim: Vector3, h: number, cfg: any)
+	local look = flatOf(aim)
+	local flat = flatOf(s.vel)
+	local speed = flat.Magnitude
+	if look.Magnitude < 0.1 or speed < 1 or cfg.airTurnRate <= 0 then
+		return -- looking straight up/down, or barely moving: nothing to steer
+	end
+	look = look.Unit
+	local dir = flat / speed
+	local angle = math.acos(math.clamp(dir:Dot(look), -1, 1))
+	if angle < 1e-4 then
+		return
+	end
+	local turn = math.min(angle, math.rad(cfg.airTurnRate) * h)
+	local side = look - dir * dir:Dot(look)
+	side = if side.Magnitude > 1e-6 then side.Unit else UP:Cross(dir).Unit -- exactly behind: turn either way
+	local newDir = dir * math.cos(turn) + side * math.sin(turn)
+	local newSpeed = speed * (1 - (1 - cfg.airTurnKeep) * turn / math.pi)
+	s.vel = newDir * newSpeed + UP * s.vel.Y
+end
+
 local function substep(s: State, input: Input, world: World, h: number, cfg: any)
 	if s.wallRun and wallRunSubstep(s, input, world, h, cfg) then
 		return
@@ -330,6 +352,9 @@ local function substep(s: State, input: Input, world: World, h: number, cfg: any
 		s.vel = clampMag(s.vel, cfg.maxFling)
 	end
 
+	if not s.grounded and s.wallTimer <= 0 then
+		airSteer(s, input.aim, h, cfg) -- (not right after a wall kick, so the kick carries you off the wall)
+	end
 	s.vel += cfg.gravity * h
 	if s.vel.Y < -cfg.terminalFall then
 		s.vel = Vec.new(s.vel.X, -cfg.terminalFall, s.vel.Z)

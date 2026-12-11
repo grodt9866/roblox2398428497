@@ -211,4 +211,10 @@ Causes and fixes:
 - Bug found by the slower-speed tests: after a wall jump the auto-run hand re-grabbed the same wall and cancelled the
   kick. Wall jumps now let go and block grabbing for `jumpNoGrab` (0.15 s), like ground jumps.
   `tools/check.sh` → 170 passed; builds. Not tested in Studio.
+- **Kai asked (2026-12-11):** "when I jump and am in the air it needs to change direction to where I'm looking but keep
+  some momentum". Added air steering in `LocomotionCore`: in the air (no hand planted, not wall running, not in the
+  0.25 s after a wall kick) your flat velocity turns toward the camera at `airTurnRate` 300°/s, keeping speed except
+  a loss of up to 15% for a full U-turn (`airTurnKeep` 0.85). Never adds speed, so the guard is unaffected.
+  Tests `tests/AirSteer.spec.luau`; all playtests still pass (chimney, lane, one-wall spam). `tools/check.sh` → 174
+  passed; builds. Not tested in Studio.
 

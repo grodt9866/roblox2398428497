@@ -26,6 +26,9 @@ local Movement = {
 	iceGrip = 0.04, -- per physics step, how much a hand push on ice changes your velocity
 	jumpNoGrab = 0.15, -- seconds after a jump when hands can't grab (so running hands don't cancel it)
 	groundProbe = 0.15, -- how far below the body still counts as standing
+	-- Air steering: in the air your movement turns toward where you look, keeping most of its speed.
+	airTurnRate = 300, -- degrees/s your flight direction can turn toward your view (0 = no air steering)
+	airTurnKeep = 0.85, -- share of speed kept after a full U-turn in the air (smaller turns lose less)
 	-- Wall jump: press Jump while touching a wall in the air (or while wall running).
 	wallProbe = 0.4, -- studs: how close a wall must be to jump off it (or to keep wall running)
 	wallJumpSpeed = 30, -- studs/s: strength of the kick off the wall

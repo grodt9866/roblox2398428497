@@ -95,6 +95,7 @@ An original Roblox multiplayer game in the arm-locomotion genre (Gorilla Tag, GI
 | Assist run | 19 (Kai lowered it from 22 on 2026-12-11) |
 | Coyote time | 0.12 s |
 | Gravity | 120 |
+| Air steering | turn 300°/s toward your view, keep 85% of speed on a U-turn |
 | Wall jumps per air time | 6 (cooldown 0.25 s, push 0.7) |
 | Wall run | min speed 20, max angle 50°, 1.25 s, drop 2.5 studs/s |
 

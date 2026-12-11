@@ -90,6 +90,15 @@ box near the spawn. Vote to extract on the green **Hub** pad (V / Y / Vote butto
 
 Mutators are random (0 or 1 per run); keep playing runs to see both.
 
+## Air steering check
+| Check | What should happen | PC | Gamepad | Phone |
+|---|---|---|---|---|
+| Run, jump, then turn the camera left or right while in the air | You curve toward where you look, keeping most of your speed | | | |
+| Jump and look straight back | You swing round in about half a second and come back a bit slower | | | |
+| Fling off a pole and look somewhere else | The fling bends toward your view | | | |
+
+F2 settings: `airTurnRate` (how fast you can turn in the air) and `airTurnKeep` (how much speed a U-turn keeps).
+
 ## Wall run and wall jump checklist
 Both are in the gym: the **Wall-run lane** (blue walls, raised decks with pits, north-east of spawn) and the
 **Wall-jump chimney** (two blue walls, far south-west). No new buttons: the wall run starts by itself; Jump does

@@ -21,6 +21,9 @@ local FIELDS: { Field } = {
 	{ key = "assistRunSpeed", step = 1, min = 5, max = 60 },
 	{ key = "jumpSpeed", step = 1, min = 5, max = 80 },
 	{ key = "gravityY", step = 5, min = -400, max = -10 },
+	-- air steering
+	{ key = "airTurnRate", step = 30, min = 0, max = 1080 },
+	{ key = "airTurnKeep", step = 0.05, min = 0.3, max = 1 },
 	-- wall jump
 	{ key = "wallJumpSpeed", step = 1, min = 10, max = 50 },
 	{ key = "wallJumpPush", step = 0.05, min = 0, max = 1.5 },
