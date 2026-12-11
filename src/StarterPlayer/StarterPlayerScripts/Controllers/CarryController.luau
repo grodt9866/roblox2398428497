@@ -19,6 +19,7 @@ local GRAB_RANGE = Movement.grabRange -- the server allows +1 for lag
 local AIM_COS = 0.8 -- the item must be within ~37° of where you look
 
 local player = Players.LocalPlayer
+local currentTarget: BasePart? = nil -- the outlined item a click or Use would grab
 local wasDropping, wasThrow = false, false
 
 local function shoulder(root: BasePart, side: string): Vector3
@@ -131,6 +132,7 @@ local function updateTarget()
 	local root = char and char.PrimaryPart
 	local camera = workspace.CurrentCamera
 	local item = if root and camera and #freeSides() > 0 then bestItem(root, camera) else nil
+	currentTarget = item
 	if item then
 		highlight.Adornee = item
 		highlight.Parent = item
@@ -145,6 +147,39 @@ local function updateTarget()
 		highlight.Parent = nil
 		hintGui.Parent = nil
 	end
+end
+
+-- Id of the outlined loot item, if any (clicking a hand on it grabs it).
+function CarryController.targetId(): string?
+	local t = currentTarget
+	if t and t.Parent then
+		local id = t:GetAttribute("ItemId")
+		return if typeof(id) == "string" then id else nil
+	end
+	return nil
+end
+
+-- Grab the outlined item with one hand ("L"/"R"). The server checks reach and decides.
+function CarryController.grabWith(side: string)
+	local id = CarryController.targetId()
+	if id and player:GetAttribute("Held" .. side) == nil then
+		Remotes.get("GrabItem"):FireServer(id, side)
+	end
+end
+
+-- The loot part a hand is holding, if any (so the hand can be drawn on it).
+function CarryController.heldPart(side: string): BasePart?
+	local id = player:GetAttribute("Held" .. side)
+	local folder = workspace:FindFirstChild("SalvageItems")
+	if id == nil or not folder then
+		return nil
+	end
+	for _, p in folder:GetChildren() do
+		if p:IsA("BasePart") and p:GetAttribute("ItemId") == id then
+			return p
+		end
+	end
+	return nil
 end
 
 function CarryController.init()

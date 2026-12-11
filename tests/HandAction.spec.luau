@@ -1,0 +1,15 @@
+local HandAction = require("../src/ReplicatedStorage/Shared/Core/HandAction")
+local Expect = require("./helpers/Expect")
+
+return function(t)
+	t.test("click_on_loot_grabs_it", function()
+		Expect.truthy(HandAction.onPress(false, "item7") == "grab", "grab")
+	end)
+	t.test("click_on_nothing_plants", function()
+		Expect.truthy(HandAction.onPress(false, nil) == "plant", "plant (climb)")
+	end)
+	t.test("full_hand_is_busy", function()
+		Expect.truthy(HandAction.onPress(true, "item7") == "busy", "already holding loot")
+		Expect.truthy(HandAction.onPress(true, nil) == "busy", "holding hand doesn't climb")
+	end)
+end

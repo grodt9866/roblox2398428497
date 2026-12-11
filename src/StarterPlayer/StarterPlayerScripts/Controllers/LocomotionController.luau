@@ -11,9 +11,11 @@ local LocomotionCore = require(Shared.Core.LocomotionCore)
 local AssistDriver = require(Shared.Core.AssistDriver)
 local SwingDriver = require(Shared.Core.SwingDriver)
 local MovementScale = require(Shared.Core.MovementScale)
+local HandAction = require(Shared.Core.HandAction)
 local RobloxWorld = require(Shared.Adapters.RobloxWorld)
 local InputController = require(script.Parent.InputController)
 local CameraController = require(script.Parent.CameraController)
+local CarryController = require(script.Parent.CarryController)
 
 local LocomotionController = {}
 
@@ -106,6 +108,26 @@ local function updatePlant(r: Rig, side: "L" | "R", want: boolean, aimFrom: Vect
 	end
 end
 
+-- Click handling per hand: a fresh press on outlined loot grabs it (and that press never plants);
+-- a hand holding loot doesn't plant on the world.
+local pressed = { L = false, R = false }
+local pressGrabbed = { L = false, R = false }
+local function handWants(side: "L" | "R", want: boolean): boolean
+	local holding = Players.LocalPlayer:GetAttribute("Held" .. side) ~= nil
+	if want and not pressed[side] then
+		local action = HandAction.onPress(holding, CarryController.targetId())
+		pressGrabbed[side] = action == "grab"
+		if action == "grab" then
+			CarryController.grabWith(side)
+		end
+	end
+	pressed[side] = want
+	if not want then
+		pressGrabbed[side] = false
+	end
+	return want and not holding and not pressGrabbed[side]
+end
+
 local function onStep(dt: number)
 	local r = rig
 	if not r or not r.model.Parent then
@@ -139,6 +161,7 @@ local function onStep(dt: number)
 		-- Jump while planted = let go and fling along the camera (GDD §3).
 		wantL, wantR = false, false
 	end
+	wantL, wantR = handWants("L", wantL), handWants("R", wantR)
 	updatePlant(r, "L", wantL, aimFrom, look)
 	updatePlant(r, "R", wantR, aimFrom, look)
 
@@ -165,8 +188,10 @@ local function onStep(dt: number)
 	r.orient.CFrame = CFrame.Angles(0, yaw, 0)
 	local driveL = r.handL:FindFirstChild("Drive") :: AlignPosition
 	local driveR = r.handR:FindFirstChild("Drive") :: AlignPosition
-	driveL.Position = s.left.pos
-	driveR.Position = s.right.pos
+	-- a hand holding loot is drawn on the loot it holds
+	local heldL, heldR = CarryController.heldPart("L"), CarryController.heldPart("R")
+	driveL.Position = if heldL then heldL.Position else s.left.pos
+	driveR.Position = if heldR then heldR.Position else s.right.pos
 end
 
 function LocomotionController.init()

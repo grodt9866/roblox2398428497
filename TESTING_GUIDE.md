@@ -69,13 +69,16 @@ Tuning: in Studio press **F2**. Use −/+ to change reach, max fling, chain spee
 The values are printed in Output; paste the line into your report and Claude updates `Config/Movement.luau`.
 
 ## Phase 3a Salvage checklist
-A run starts 20 s after you join (timer at the top). You spawn in **The Depot**. Grab loot with **Use** (E / X / Use
+A run starts 20 s after you join (timer at the top). You spawn in **The Depot**. Look at loot until it has a yellow
+outline, then **click** it (left click = left hand, right click = right hand; triggers on gamepad; Hand button on phone),
+or press **Use** (E / X / Use
 button), drop with **Drop** (tap Q / B / Drop button), throw by **holding** Drop. Recycle loot in the glass **Recycler**
 box near the spawn. Vote to extract on the green **Hub** pad (V / Y / Vote button). Write OK, or what went wrong.
 
 | Check | PC | Gamepad | Phone |
 |---|---|---|---|
 | Grab a small item with one hand, carry it, drop it | | | |
+| Click outlined loot: that hand grabs it and is drawn holding it; that hand doesn't grab walls until you drop it | | | |
 | Heavy purple Artifact: grab with both hands; with one hand you move slower | | | |
 | Co-carry an Artifact with 2 players (one on each knob), recycle it: each gets half | | | |
 | Throw an item into the Recycler from close by: bananas go up, toast shows | | | |

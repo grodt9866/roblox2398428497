@@ -201,4 +201,8 @@ Causes and fixes:
 - Tests: `tests/WallRun.spec.luau` (physics), `tests/Playtest.spec.luau` (simulated player in the lane and chimney,
   every run also checked by the guard), guard flying tests. `tools/check.sh` → 167 passed; lint clean; builds.
 - Verification: Unit-tested (Lune). Not tested in Studio.
+- Click-to-grab (Kai: "fix the arms being able to grab and pick stuff up"): a fresh click on outlined loot grabs it with
+  that hand instead of planting; a hand holding loot doesn't plant; the hand is drawn on its item. Pure decision in
+  `Core/HandAction` (tests `click_on_loot_grabs_it`, `click_on_nothing_plants`, `full_hand_is_busy`).
+  `tools/check.sh` → 170 passed; builds. Not tested in Studio.
 
