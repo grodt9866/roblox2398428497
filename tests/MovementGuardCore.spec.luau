@@ -79,4 +79,36 @@ return function(t)
 		Guard.sample(g, 0, Vec.new(0, 5, 0), caps)
 		Expect.near(run(g, Vec.new(0, 5, 0), Vec.new(55, 0, 0), 2, 0, caps), 0, 0)
 	end)
+	t.test("flying_flagged", function()
+		-- rising steadily (under the speed cap) with nothing nearby to push off: a fly hack
+		local g = Guard.new()
+		local flagged = false
+		for k = 0, 20 do
+			local v = Guard.sample(g, k * 0.1, Vec.new(0, 10 + k * 2.5, 0), CAPS, k == 0)
+			if not v.ok and v.reason == "flying" then
+				flagged = true
+			end
+		end
+		Expect.truthy(flagged, "flying flagged")
+	end)
+
+	t.test("legit_launch_rise_ok", function()
+		-- launched straight up at max fling speed from a wall, then free flight: never flagged
+		local g = Guard.new()
+		local y, vy = 10, CAPS.maxSpeed
+		for k = 0, 11 do -- up and back down, staying under the terminal fall speed
+			local v = Guard.sample(g, k * 0.1, Vec.new(0, y, 0), CAPS, k == 0)
+			Expect.truthy(v.ok, "step " .. k .. " " .. tostring(v.reason))
+			y += vy * 0.1 - 60 * 0.01
+			vy -= 120 * 0.1
+		end
+	end)
+
+	t.test("supported_climb_ok", function()
+		-- climbing a wall with hands for a long time: always near a surface, never flagged
+		local g = Guard.new()
+		for k = 0, 100 do
+			Expect.truthy(Guard.sample(g, k * 0.1, Vec.new(0, 5 + k * 1.4, 0), CAPS, true).ok, "climb")
+		end
+	end)
 end

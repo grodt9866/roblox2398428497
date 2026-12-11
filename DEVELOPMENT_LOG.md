@@ -184,3 +184,21 @@ Causes and fixes:
 - Not yet re-tested in Studio. `tools/check.sh` → 114 passed.
 - **Kai decided (2026-12-09):** climbing/swinging arm reach raised from 2.2 to 3 studs (`Movement.reach`).
   `plant_out_of_reach_is_noop` now places its wall relative to reach. `tools/check.sh` → 114 passed. Not tested in Studio.
+
+### 2026-12-11: Wall run + wall jump (branch `wall-moves`, from `phase3a-salvage`)
+- **Kai asked** for a wall run and a wall jump (no ceiling swinging), all numbers in `Config/Movement.luau` and the F2
+  panel, anti-cheat that never flags them, a test-gym lane and chimney, and automated playtests.
+- **Ruling (supersedes Kai's 2026-12-09 "3 wall jumps" choice):** `maxWallJumps` 3 → 6, still refilled by landing or
+  grabbing. Kai's new spec needs a chimney climbable in 4-5 bounces; 6 leaves one spare. The limit plus the 0.25 s
+  cooldown is what stops endless climbing. ⚑ Kai can change it in F2.
+- Tuning picked from simulation: `wallJumpPush` 0.9 → 0.7 (more up, less across, so chimney bounces gain ~2 studs);
+  `wallRunMinSpeed` 20 (a running jump is ~33 studs/s, a slow-jog jump ~18).
+- Wall jumps now keep your speed along the wall (so you can chain runs wall to wall), and one Jump press is one jump
+  (a ground jump next to a wall no longer also kicks off it in the same frame — found by the chimney playtest).
+- Anti-cheat: new "flying" rule in `MovementGuardCore` — with nothing within hand reach, you can't rise higher than
+  your launch speed allows (v²/2g + 3 studs). Wall runs, wall jumps and climbing all happen next to surfaces.
+- Gym sections are data (`Config/GymLayout.luau`), so the Roblox gym and the Lune playtests use the same geometry.
+- Tests: `tests/WallRun.spec.luau` (physics), `tests/Playtest.spec.luau` (simulated player in the lane and chimney,
+  every run also checked by the guard), guard flying tests. `tools/check.sh` → 167 passed; lint clean; builds.
+- Verification: Unit-tested (Lune). Not tested in Studio.
+

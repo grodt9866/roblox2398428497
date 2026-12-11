@@ -26,11 +26,22 @@ local Movement = {
 	iceGrip = 0.04, -- per physics step, how much a hand push on ice changes your velocity
 	jumpNoGrab = 0.15, -- seconds after a jump when hands can't grab (so running hands don't cancel it)
 	groundProbe = 0.15, -- how far below the body still counts as standing
-	wallProbe = 0.4, -- how close a wall must be to jump off it
-	wallJumpSpeed = 30,
-	wallJumpPush = 0.9, -- how much of a wall jump pushes away from the wall (vs up)
-	wallJumpCooldown = 0.25,
-	maxWallJumps = 3, -- wall jumps per air time; refilled by landing or grabbing (Kai chose option a)
+	-- Wall jump: press Jump while touching a wall in the air (or while wall running).
+	wallProbe = 0.4, -- studs: how close a wall must be to jump off it (or to keep wall running)
+	wallJumpSpeed = 30, -- studs/s: strength of the kick off the wall
+	wallJumpPush = 0.7, -- how much of the kick goes away from the wall (1 = as much as up, 0 = straight up)
+	wallJumpCooldown = 0.25, -- seconds between wall jumps, so mashing Jump on one wall can't fly you up
+	maxWallJumps = 6, -- wall jumps per air time; refilled by landing or grabbing (6 = enough for the chimney)
+	-- Wall run: hit a wall at a slant while airborne and fast, and you run along it.
+	wallRunMinSpeed = 20, -- studs/s of horizontal speed needed to start (a running jump is ~33, a slow-jog jump ~18)
+	wallRunMaxAngle = 50, -- degrees: steepest hit that still starts a run (0 = skimming the wall, 90 = head-on)
+	wallRunTime = 1.25, -- seconds: longest wall run, then you slide off
+	wallRunDrop = 4, -- studs/s you sink while wall running (a slight drop)
+	wallRunMaxRise = 4, -- studs/s: upward speed kept when a run starts (so you can't launch up walls)
+	wallRunExitSpeed = 9, -- studs/s: slower than this along the wall and the run ends
+	wallRunSteerOff = 0.5, -- stick pointing this much away from the wall (0..1) ends the run
+	wallRunStick = 2, -- studs/s pressing into the wall to stay on it
+	wallRunPopOff = 6, -- studs/s push away from the wall when a run ends on its own
 	terminalFall = 100, -- studs/s, matches the server guard's terminal
 	historyFrames = 6,
 	maxStepDt = 1 / 60,

@@ -86,3 +86,23 @@ box near the spawn. Vote to extract on the green **Hub** pad (V / Y / Vote butto
 | Double Loot round (timer shows [DoubleLoot]): about twice the loot | | | |
 
 Mutators are random (0 or 1 per run); keep playing runs to see both.
+
+## Wall run and wall jump checklist
+Both are in the gym: the **Wall-run lane** (blue walls, raised decks with pits, north-east of spawn) and the
+**Wall-jump chimney** (two blue walls, far south-west). No new buttons: the wall run starts by itself; Jump does
+the wall jump (Space / A button / phone Jump).
+
+| Check | What should happen | PC | Gamepad | Phone |
+|---|---|---|---|---|
+| Lane: run full speed down the start deck, turn ~25° toward a wall just before the edge, jump | You stick to the wall, run along it sinking slightly, then slide off after about 1¼ s (or land on the next deck) | | | |
+| Lane: same, but jog slowly | No wall run: you bump the wall and drop into the pit | | | |
+| Lane: run straight at a wall and jump into it | No wall run (head-on is just a bump) | | | |
+| Lane: during a wall run, push the stick away from the wall | The run ends at once and you peel off | | | |
+| Lane: during a wall run, press Jump | You kick up and across toward the other wall, keeping your speed; hit it at a slant and you wall run again | | | |
+| Lane: after a wall run, hit the same wall again before landing | No second run on that wall (a different wall works; landing resets) | | | |
+| During a wall run, look at your arms | The wall-side hand rides along the wall behind you | | | |
+| Chimney: stand inside against a wall, look up and keep tapping Jump | You bounce wall to wall and reach the top in 4-5 bounces; steer over a wall to land on the top deck | | | |
+| Mash Jump against one single wall (outside the chimney) | You can't climb it: a kick or two, then you fall | | | |
+| Watch Output while doing all of the above | No `[MovementGuard]` snap-backs | | | |
+
+If something feels off, press **F2**: the wall-run and wall-jump settings are at the bottom of the list (scroll).

@@ -7,7 +7,16 @@ export type Hit = { position: Vector3, normal: Vector3, slippery: boolean } -- p
 export type World = { sphereCast: (from: Vector3, to: Vector3, radius: number) -> Hit? }
 export type HandIntent = { offset: Vector3, grip: boolean } -- desired hand position relative to the root, world axes
 -- noFling: releases give no fling multiplier (assisted running, so letting go of the stick stops you).
-export type Input = { left: HandIntent, right: HandIntent, jump: boolean, aim: Vector3, noFling: boolean? }
+-- move: the stick in world space (flat, 0..1); steering away from a wall ends a wall run.
+export type Input = {
+	left: HandIntent,
+	right: HandIntent,
+	jump: boolean,
+	aim: Vector3,
+	noFling: boolean?,
+	move: Vector3?,
+}
+export type WallRun = { normal: Vector3, start: Vector3, time: number } -- normals: flat, pointing out of the wall
 -- grab: how far the hand target was from the grab point at the moment of grabbing; only target
 -- motion after that moves the body.
 export type HandState = { pos: Vector3, planted: boolean, slippery: boolean, grab: Vector3 }
@@ -24,6 +33,9 @@ export type State = {
 	wallTimer: number, -- wall-jump cooldown left
 	wallJumps: number, -- wall jumps left before you must land or grab
 	noGrab: number, -- after a jump, hands can't grab for this long
+	wallRun: WallRun?, -- set while wall running
+	lastRunNormal: Vector3?, -- the wall of the last wall run: no second run on it until you land or touch another
+	wallRunEnd: string?, -- why the last wall run ended (for tests and tuning)
 }
 
 local ZERO = Vec.new(0, 0, 0)
@@ -69,6 +81,8 @@ function LocomotionCore.new(root: Vector3): State
 		wallTimer = 0,
 		wallJumps = math.huge, -- refilled from cfg on first ground/grab
 		noGrab = 0,
+		wallRun = nil,
+		lastRunNormal = nil,
 	}
 end
 
@@ -148,7 +162,124 @@ local function averageHistory(history: { Vector3 }): Vector3
 	return sum / #history
 end
 
+local function flatOf(v: Vector3): Vector3
+	return Vec.new(v.X, 0, v.Z)
+end
+
+local function endWallRun(s: State, cfg: any, pop: boolean, why: string)
+	s.wallRunEnd = why
+	local wr = s.wallRun
+	if wr and pop then
+		s.vel += wr.normal * cfg.wallRunPopOff
+	end
+	s.wallRun = nil
+end
+
+-- Hands while wall running: the wall-side hand rides on the wall, trailing behind; the other rests.
+-- Visual only (not planted), so hand physics doesn't fight the run.
+local function wallRunHands(s: State, cfg: any)
+	local wr = s.wallRun :: WallRun
+	local n = wr.normal
+	local along = flatOf(s.vel)
+	along = if along.Magnitude > 1e-6 then along.Unit else ZERO
+	local leftNearer = cfg.shoulderOffsetL:Dot(-n) >= cfg.shoulderOffsetR:Dot(-n)
+	local wallHand, other = if leftNearer then s.left else s.right, if leftNearer then s.right else s.left
+	local otherShoulder = if leftNearer then cfg.shoulderOffsetR else cfg.shoulderOffsetL
+	wallHand.pos = s.root - n * (cfg.bodyRadius - cfg.handRadius) - along * 0.6 + UP * 0.4
+	other.pos = s.root + otherShoulder + Vec.new(0, -0.9, 0)
+	for _, hand in { s.left, s.right } do
+		hand.planted = false
+	end
+end
+
+local function wallRunSubstep(s: State, input: Input, world: World, h: number, cfg: any)
+	local wr = s.wallRun :: WallRun
+	wr.time += h
+	local n = wr.normal
+	local flat = flatOf(s.vel)
+	local along = flat - n * flat:Dot(n)
+	local move = input.move or ZERO
+	if wr.time >= cfg.wallRunTime then
+		endWallRun(s, cfg, true, "time") -- out of time: slide off
+		return false
+	end
+	if along.Magnitude < cfg.wallRunExitSpeed then
+		endWallRun(s, cfg, true, "slow")
+		return false
+	end
+	if flatOf(move):Dot(n) > cfg.wallRunSteerOff then
+		endWallRun(s, cfg, true, "steer") -- steered away from the wall
+		return false
+	end
+	-- a slight drop: vertical speed eases toward -wallRunDrop
+	local vy = s.vel.Y + (-cfg.wallRunDrop - s.vel.Y) * math.min(1, h * 6)
+	local newRoot, hit = sweepBody(s.root, (along - n * cfg.wallRunStick + UP * vy) * h, world, cfg)
+	s.root = newRoot
+	s.vel = along + UP * vy
+	s.coyote = 0
+	s.grounded = false
+	local floor = world.sphereCast(s.root, s.root + Vec.new(0, -cfg.groundProbe, 0), cfg.bodyRadius - SKIN)
+	if (hit and hit.normal.Y > 0.5) or (floor and floor.normal.Y > 0.5) then
+		s.grounded = true
+		s.vel = along
+		endWallRun(s, cfg, false, "landed") -- landed (the wall may have been touched first in this step)
+		return false
+	end
+	-- still on the wall? (it may end, or bend a little: follow it)
+	local probe = world.sphereCast(s.root, s.root - n * cfg.wallProbe, cfg.bodyRadius - SKIN)
+	if not probe or math.abs(probe.normal.Y) >= 0.3 then
+		endWallRun(s, cfg, false, "wall gone") -- ran off the end of the wall
+		return false
+	end
+	local pn = flatOf(probe.normal)
+	if pn.Magnitude < 1e-6 or pn.Unit:Dot(wr.start) < 0.9 then
+		endWallRun(s, cfg, false, "corner") -- a sharp corner (the wall's end): don't wrap around it
+		return false
+	end
+	wr.normal = pn.Unit -- follow gentle bends
+	wallRunHands(s, cfg)
+	return true
+end
+
+-- Airborne hit on a steep wall: start a wall run if fast enough, at a slant, and on a fresh wall.
+local function tryStartWallRun(s: State, before: Vector3, hit: Hit, cfg: any)
+	if math.abs(hit.normal.Y) >= 0.3 or s.grounded then
+		return
+	end
+	local n = flatOf(hit.normal)
+	if n.Magnitude < 1e-6 then
+		return
+	end
+	n = n.Unit
+	local flat = flatOf(before)
+	local speed = flat.Magnitude
+	if speed < cfg.wallRunMinSpeed then
+		return
+	end
+	if math.abs(flat.Unit:Dot(n)) > math.sin(math.rad(cfg.wallRunMaxAngle)) then
+		return -- too steep: a head-on hit is a bump, not a run
+	end
+	local last = s.lastRunNormal
+	if last and last:Dot(n) > 0.9 then
+		return -- already ran on this wall since you last landed
+	end
+	local along = flat - n * flat:Dot(n)
+	if along.Magnitude < 1e-6 then
+		return
+	end
+	-- turn your whole speed along the wall (capped), keep only a little upward speed
+	along = along.Unit * math.min(speed, cfg.maxFling)
+	local vy = math.clamp(before.Y, -cfg.wallRunDrop, cfg.wallRunMaxRise)
+	s.vel = along + UP * vy
+	s.wallRun = { normal = n, start = n, time = 0 }
+	s.lastRunNormal = n
+	s.coyote = 0
+end
+
 local function substep(s: State, input: Input, world: World, h: number, cfg: any)
+	if s.wallRun and wallRunSubstep(s, input, world, h, cfg) then
+		return
+	end
 	local total, count, icy = ZERO, 0, true
 	local cl = stepHand(s, s.left, input.left, cfg.shoulderOffsetL, world, cfg)
 	if cl then
@@ -203,6 +334,7 @@ local function substep(s: State, input: Input, world: World, h: number, cfg: any
 	if s.vel.Y < -cfg.terminalFall then
 		s.vel = Vec.new(s.vel.X, -cfg.terminalFall, s.vel.Z)
 	end
+	local before = s.vel
 	local newRoot, hit = sweepBody(s.root, s.vel * h, world, cfg)
 	s.root = newRoot
 	s.grounded = false
@@ -222,7 +354,11 @@ local function substep(s: State, input: Input, world: World, h: number, cfg: any
 			s.groundSlippery = probe.slippery
 		end
 	end
+	if hit and not s.grounded and not s.wallRun then
+		tryStartWallRun(s, before, hit, cfg)
+	end
 	if s.grounded then
+		s.lastRunNormal = nil
 		s.wallJumps = cfg.maxWallJumps
 		-- Ground friction: sliding on the floor with no hand planted slows to a stop.
 		local flat = Vec.new(s.vel.X, 0, s.vel.Z)
@@ -244,25 +380,40 @@ local function substep(s: State, input: Input, world: World, h: number, cfg: any
 	end
 end
 
--- Jump off a wall you are next to while in the air. Returns true if it fired.
+-- Kick off a wall with outward normal `away` (flat, unit): up and away, keeping your speed along it.
+local function wallKick(s: State, away: Vector3, aimFlat: Vector3, cfg: any)
+	local dir = (away * cfg.wallJumpPush + UP + aimFlat * 0.3).Unit
+	local v = dir * cfg.wallJumpSpeed
+	local flatVel = flatOf(s.vel)
+	local along = flatVel - away * flatVel:Dot(away)
+	local flat = along + flatOf(v)
+	if flat.Magnitude > cfg.maxFling then
+		flat = flat.Unit * cfg.maxFling
+	end
+	s.vel = Vec.new(flat.X, v.Y, flat.Z)
+	s.wallTimer = cfg.wallJumpCooldown
+	s.wallJumps = math.min(s.wallJumps, cfg.maxWallJumps) - 1
+	if s.wallRun then
+		s.wallRunEnd = "jump"
+	end
+	s.wallRun = nil
+end
+
+-- Jump off a wall you are next to (or running on) while in the air. Returns true if it fired.
 function LocomotionCore.tryWallJump(s: State, aim: Vector3, world: World, cfg: any): boolean
 	local aimFlat = Vec.new(aim.X, 0, aim.Z)
 	aimFlat = if aimFlat.Magnitude > 1e-6 then aimFlat.Unit else ZERO
+	local wr = s.wallRun
+	if wr then
+		wallKick(s, wr.normal, aimFlat, cfg)
+		return true
+	end
 	local dirs = { aimFlat, Vec.new(1, 0, 0), Vec.new(-1, 0, 0), Vec.new(0, 0, 1), Vec.new(0, 0, -1) }
 	for _, d in dirs do
 		if d.Magnitude > 0.5 then
 			local hit = world.sphereCast(s.root, s.root + d * cfg.wallProbe, cfg.bodyRadius - SKIN)
 			if hit and math.abs(hit.normal.Y) < 0.7 then
-				local away = Vec.new(hit.normal.X, 0, hit.normal.Z).Unit
-				local dir = (away * cfg.wallJumpPush + UP + aimFlat * 0.3).Unit
-				local v = dir * cfg.wallJumpSpeed
-				local flat = Vec.new(v.X, 0, v.Z)
-				if flat.Magnitude > cfg.maxFling then
-					flat = flat.Unit * cfg.maxFling
-				end
-				s.vel = Vec.new(flat.X, v.Y, flat.Z)
-				s.wallTimer = cfg.wallJumpCooldown
-				s.wallJumps = math.min(s.wallJumps, cfg.maxWallJumps) - 1
+				wallKick(s, Vec.new(hit.normal.X, 0, hit.normal.Z).Unit, aimFlat, cfg)
 				return true
 			end
 		end
@@ -278,7 +429,9 @@ function LocomotionCore.step(s: State, input: Input, world: World, dt: number, c
 	local h = dt / n
 	s.noGrab = math.max(0, s.noGrab - dt)
 	local anyPlanted = (s.left.planted and input.left.grip) or (s.right.planted and input.right.grip)
+	local groundJumped = false
 	if input.jump and s.coyote > 0 then
+		groundJumped = true
 		-- Jumping lets go of whatever the hands hold and keeps your speed.
 		local dir = UP + input.aim * 0.5
 		dir = if dir.Magnitude > 1e-6 then dir.Unit else UP
@@ -317,7 +470,8 @@ function LocomotionCore.step(s: State, input: Input, world: World, dt: number, c
 		s.grounded = false
 	end
 	s.wallTimer = math.max(0, s.wallTimer - dt)
-	if input.jump and s.coyote <= 0 and not anyPlanted and s.wallTimer <= 0 and s.wallJumps > 0 then
+	-- (one press is one jump: a ground jump next to a wall doesn't also kick off it this frame)
+	if input.jump and not groundJumped and s.coyote <= 0 and not anyPlanted and s.wallTimer <= 0 and s.wallJumps > 0 then
 		LocomotionCore.tryWallJump(s, input.aim, world, cfg)
 	end
 	for _ = 1, n do

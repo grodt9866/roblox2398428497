@@ -95,6 +95,8 @@ An original Roblox multiplayer game in the arm-locomotion genre (Gorilla Tag, GI
 | Assist run | 22 |
 | Coyote time | 0.12 s |
 | Gravity | 120 |
+| Wall jumps per air time | 6 (cooldown 0.25 s, push 0.7) |
+| Wall run | min speed 20, max angle 50°, 1.25 s, drop 4 studs/s |
 
 **Phase 2 rulings** (the details are in Kai's summary and in commit messages):
 - Hands slide along surfaces, plus a 0.15 grip skin.
@@ -211,6 +213,7 @@ How to run her:
 **Tests** (`tests/`):
 - `run.luau` is the runner: `lune run tests/run [filter]`.
 - `helpers/Expect.luau` and `helpers/FakeWorld.luau`.
-- `Smoke.spec.luau`, `LocomotionCore.spec.luau`, `AssistDriver.spec.luau`, `SwingDriver.spec.luau`, `MovementGuardCore.spec.luau`.
+- `Smoke.spec.luau`, `LocomotionCore.spec.luau`, `AssistDriver.spec.luau`, `SwingDriver.spec.luau`, `MovementGuardCore.spec.luau`,
+  `WallRun.spec.luau`, `Playtest.spec.luau` (simulated player in the gym's wall-run lane and chimney, from `Config/GymLayout.luau`).
 
 **Generated (not in git):** `build/Simian.rbxl`. Rebuild it with `tools/build.sh`.

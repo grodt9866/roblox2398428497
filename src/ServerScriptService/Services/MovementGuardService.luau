@@ -25,13 +25,35 @@ local function track(player: Player, character: Model)
 	end
 end
 
+-- Is there anything within hand reach of the body? (Wall runs, wall jumps and climbing all happen next to
+-- something; rising with nothing near you is flying.) Players and loose loot don't count.
+local SUPPORT_RADIUS = Movement.reach + Movement.bodyRadius + 1.5
+local overlap = OverlapParams.new()
+overlap.FilterType = Enum.RaycastFilterType.Exclude
+overlap.RespectCanCollide = true
+
+local function supported(root: BasePart): boolean
+	local ignore: { Instance } = {}
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(ignore, p.Character)
+		end
+	end
+	local loot = workspace:FindFirstChild("SalvageItems")
+	if loot then
+		table.insert(ignore, loot)
+	end
+	overlap.FilterDescendantsInstances = ignore
+	return #workspace:GetPartBoundsInRadius(root.Position, SUPPORT_RADIUS, overlap) > 0
+end
+
 local function sampleAll()
 	local now = os.clock()
 	for player, g in guards do
 		local character = player.Character
 		local root = character and character.PrimaryPart
 		if character and root then
-			local v = MovementGuardCore.sample(g, now, root.Position, caps)
+			local v = MovementGuardCore.sample(g, now, root.Position, caps, supported(root :: BasePart))
 			if v.resetTo then
 				warn(("[MovementGuard] %s reset (%s)"):format(player.Name, v.reason or "?"))
 				character:PivotTo(CFrame.new(v.resetTo :: Vector3))

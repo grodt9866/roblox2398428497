@@ -152,7 +152,7 @@ local function onStep(dt: number)
 	local before = s.root
 	LocomotionCore.step(
 		s,
-		{ left = left, right = right, jump = jump, aim = look, noFling = not swinging },
+		{ left = left, right = right, jump = jump, aim = look, noFling = not swinging, move = snap.move },
 		world,
 		dt,
 		Movement

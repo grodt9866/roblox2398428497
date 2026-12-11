@@ -21,6 +21,22 @@ local FIELDS: { Field } = {
 	{ key = "assistRunSpeed", step = 1, min = 5, max = 60 },
 	{ key = "jumpSpeed", step = 1, min = 5, max = 80 },
 	{ key = "gravityY", step = 5, min = -400, max = -10 },
+	-- wall jump
+	{ key = "wallJumpSpeed", step = 1, min = 10, max = 50 },
+	{ key = "wallJumpPush", step = 0.05, min = 0, max = 1.5 },
+	{ key = "wallJumpCooldown", step = 0.05, min = 0, max = 1 },
+	{ key = "maxWallJumps", step = 1, min = 1, max = 20 },
+	{ key = "wallProbe", step = 0.05, min = 0.1, max = 1.5 },
+	-- wall run
+	{ key = "wallRunMinSpeed", step = 1, min = 5, max = 45 },
+	{ key = "wallRunMaxAngle", step = 5, min = 10, max = 85 },
+	{ key = "wallRunTime", step = 0.05, min = 0.3, max = 3 },
+	{ key = "wallRunDrop", step = 0.5, min = 0, max = 20 },
+	{ key = "wallRunMaxRise", step = 0.5, min = 0, max = 20 },
+	{ key = "wallRunExitSpeed", step = 1, min = 0, max = 30 },
+	{ key = "wallRunSteerOff", step = 0.05, min = 0, max = 1 },
+	{ key = "wallRunStick", step = 0.5, min = 0, max = 10 },
+	{ key = "wallRunPopOff", step = 1, min = 0, max = 20 },
 }
 
 local function get(key: string): number
@@ -52,8 +68,10 @@ function TuningPanel.init()
 	gui.Name = "TuningPanel"
 	gui.ResetOnSpawn = false
 	gui.Enabled = false
-	local frame = Instance.new("Frame")
-	frame.Size = UDim2.fromOffset(300, 34 * #FIELDS + 10)
+	local frame = Instance.new("ScrollingFrame") -- many settings: scroll inside the panel
+	frame.Size = UDim2.fromOffset(310, math.min(34 * #FIELDS + 10, 440))
+	frame.CanvasSize = UDim2.fromOffset(0, 34 * #FIELDS + 10)
+	frame.ScrollBarThickness = 8
 	frame.Position = UDim2.fromOffset(10, 60)
 	frame.BackgroundColor3 = Color3.fromRGB(30, 30, 34)
 	frame.BackgroundTransparency = 0.2
@@ -61,6 +79,7 @@ function TuningPanel.init()
 	for i, f in FIELDS do
 		local row = Instance.new("TextLabel")
 		row.Size = UDim2.fromOffset(200, 30)
+		row.TextScaled = false
 		row.Position = UDim2.fromOffset(8, 5 + (i - 1) * 34)
 		row.BackgroundTransparency = 1
 		row.TextColor3 = Color3.new(1, 1, 1)

@@ -9,12 +9,16 @@ export type Guard = {
 	sampleT: number, -- time of the previous sample, accepted or not (for decay)
 	prevFall: number, -- downward speed over the last accepted interval
 	suspicion: number,
+	supportY: number, -- height of the last sample taken near a surface (hands could push off it)
 }
 
 local MARGIN = 5 -- studs/s of slack for jitter
 local GRAVITY = 120
 local DECAY = 0.2 -- suspicion per second
 local STRIKES = 3
+-- Flying check: with nothing within hand reach, you can only coast upward as far as your launch speed allows
+-- (v² / 2g), plus this slack. Wall jumps and wall runs happen next to walls, so they are never limited by it.
+local AIR_SLACK = 3
 
 local MovementGuardCore = {}
 
@@ -33,7 +37,7 @@ function MovementGuardCore.stepOk(d: Vector3, dt: number, prevFall: number, caps
 end
 
 function MovementGuardCore.new(): Guard
-	return { last = nil, lastT = 0, sampleT = 0, prevFall = 0, suspicion = 0 }
+	return { last = nil, lastT = 0, sampleT = 0, prevFall = 0, suspicion = 0, supportY = -math.huge }
 end
 
 function MovementGuardCore.reset(g: Guard, pos: Vector3)
@@ -41,13 +45,19 @@ function MovementGuardCore.reset(g: Guard, pos: Vector3)
 	g.prevFall = 0
 	g.suspicion = 0
 	g.lastT = -math.huge -- the next sample starts the clock from this baseline
+	g.supportY = pos.Y
 end
 
-function MovementGuardCore.sample(g: Guard, t: number, pos: Vector3, caps: Caps): Verdict
+-- supported: the server found a surface within hand reach of the body (nil = unknown, treated as yes).
+function MovementGuardCore.sample(g: Guard, t: number, pos: Vector3, caps: Caps, supported: boolean?): Verdict
 	local last = g.last
 	if last == nil or g.lastT == -math.huge then
 		g.last, g.lastT, g.sampleT = pos, t, t
+		g.supportY = pos.Y
 		return { ok = true, suspicion = g.suspicion }
+	end
+	if supported ~= false then
+		g.supportY = pos.Y
 	end
 	local dt = t - g.lastT
 	if not (dt > 0) then
@@ -56,6 +66,12 @@ function MovementGuardCore.sample(g: Guard, t: number, pos: Vector3, caps: Caps)
 
 	local d = pos - last
 	local _, reason = MovementGuardCore.stepOk(d, dt, g.prevFall, caps)
+	if reason == nil and supported == false then
+		local maxRise = caps.maxSpeed * caps.maxSpeed / (2 * GRAVITY) + AIR_SLACK
+		if pos.Y - g.supportY > maxRise then
+			reason = "flying"
+		end
+	end
 
 	if reason == nil then
 		g.suspicion = math.max(0, g.suspicion - DECAY * (t - g.sampleT))

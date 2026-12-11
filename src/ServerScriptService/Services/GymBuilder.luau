@@ -2,6 +2,9 @@
 -- Greybox movement gym, built in code (no imported assets). Every element has a sign
 -- naming the TESTING_GUIDE check it is for.
 local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local GymLayout = require(ReplicatedStorage.Shared.Config.GymLayout)
 
 local GymBuilder = {}
 
@@ -117,6 +120,18 @@ function GymBuilder.build(): Model
 		box.Anchored = false
 	end
 	sign(gym, "Loose boxes", Vector3.new(-41, 0, 44))
+
+	-- Wall-run lane and wall-jump chimney: built from Config/GymLayout, the same boxes the Lune playtests use.
+	local WALLRUN = Color3.fromRGB(150, 200, 235)
+	for _, section in { GymLayout.wallRunLane, GymLayout.chimney } do
+		for _, b in section.boxes do
+			local size = b.max - b.min
+			local color = if string.find(b.name, "Wall") then WALLRUN else GREY
+			part(gym, b.name, size, CFrame.new((b.min + b.max) / 2), color)
+		end
+	end
+	sign(gym, "Wall-run lane", GymLayout.wallRunLane.sign)
+	sign(gym, "Wall-jump chimney", GymLayout.chimney.sign)
 
 	gym.Parent = workspace
 	return gym
