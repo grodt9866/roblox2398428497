@@ -99,7 +99,22 @@ local function setup(model: Model)
 	world.setIgnore(characterList())
 end
 
+-- After a climb-over, a hand still held down doesn't re-grab until you let go and click again.
+local heldThroughMantle = { L = false, R = false }
 local function updatePlant(r: Rig, side: "L" | "R", want: boolean, aimFrom: Vector3, aim: Vector3)
+	if not want then
+		heldThroughMantle[side] = false
+	end
+	if r.state.mantle then
+		if r.swing[side].active then
+			SwingDriver.release(r.swing, side)
+		end
+		heldThroughMantle[side] = want
+		return
+	end
+	if heldThroughMantle[side] then
+		return
+	end
 	local active = r.swing[side].active
 	if want and not active then
 		SwingDriver.plant(r.swing, side, r.state, aimFrom, aim, world, Movement) -- retried each frame while held

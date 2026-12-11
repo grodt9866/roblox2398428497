@@ -50,6 +50,9 @@ Mark each cell Pass / Fail / Not tested. Phone = a real phone or Studio's device
 | Steps (1-stud rises) | Assisted run up them; plant hands on the edges and push up | | | |
 | Ramp 20° | Run up and down without sliding back or bouncing | | | |
 | Climb wall (12 tall) | Plant high, pull down, alternate hands, reach the top | | | |
+| Climb wall: at the top, keep holding W | You climb over the edge and stand on top on your own (about 0.3 s); the hand lets go | | | |
+| Jump at a waist-high crate while holding W | You climb onto it | | | |
+| Spam-click both mouse buttons on a wall | No sudden speed bursts or launches; grabbing mid-air slows you smoothly, not a dead stop | | | |
 | Ledge (3 studs) | Grab the top edge and pull up onto it | | | |
 | Fling gap 8 / 14 / 20 | Pull and release (or jump while planted) to clear each gap | | | |
 | Slippery panel | Hands slide when pushing; still possible to cross | | | |

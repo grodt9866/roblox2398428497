@@ -9,7 +9,7 @@ type State = LocomotionCore.State
 type World = LocomotionCore.World
 
 export type SwingHand = { active: boolean, anchor: Vector3?, normal: Vector3? }
-export type SwingState = { L: SwingHand, R: SwingHand, move: Vector3, stick: Vector3 }
+export type SwingState = { L: SwingHand, R: SwingHand, move: Vector3, stick: Vector3, drive: Vector3 }
 
 local UP = Vec.new(0, 1, 0)
 local REST = Vec.new(0, -0.9, 0.3)
@@ -18,7 +18,7 @@ local PRESS = 0.05 -- how far a planted hand presses into its surface
 local SwingDriver = {}
 
 function SwingDriver.new(): SwingState
-	return { L = { active = false }, R = { active = false }, move = Vec.new(0, 0, 0), stick = Vec.new(0, 0, 0) }
+	return { L = { active = false }, R = { active = false }, move = Vec.new(0, 0, 0), stick = Vec.new(0, 0, 0), drive = Vec.new(0, 0, 0) }
 end
 
 function SwingDriver.plant(
@@ -145,6 +145,23 @@ function SwingDriver.intents(
 			dir = dir.Unit
 		end
 		d = dir * cfg.chainSpeed * dt
+	end
+	-- Catch: a fresh grab eases your momentum into the swing instead of stopping you dead.
+	if s.left.planted or s.right.planted then
+		local k = if (cfg.grabEase or 0) > 0 then math.min(1, dt / cfg.grabEase) else 1
+		local target = d / dt
+		sw.drive += (target - sw.drive) * k
+		-- only old momentum fades: the speed you're asking for applies at once
+		if target.Magnitude > 1e-6 then
+			local tHat = target.Unit
+			local along = sw.drive:Dot(tHat)
+			if along < target.Magnitude then
+				sw.drive += tHat * (target.Magnitude - along)
+			end
+		end
+		d = sw.drive * dt
+	else
+		sw.drive = s.vel
 	end
 	sw.move = d / dt
 	return handIntent(sw.L, s.left, s, cfg.shoulderOffsetL, d), handIntent(sw.R, s.right, s, cfg.shoulderOffsetR, d)

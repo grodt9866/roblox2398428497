@@ -101,6 +101,8 @@ An original Roblox multiplayer game in the arm-locomotion genre (Gorilla Tag, GI
 | Air steering | turn 300°/s toward your view, keep 85% of speed on a U-turn |
 | Wall jumps per air time | 6 (cooldown 0.25 s, push 0.7) |
 | Wall run | min speed 14, max angle 50°, 1.25 s, drop 2.5 studs/s; ends if something blocks you |
+| Climb-over (mantle) | hold W at a ledge up to 3.2 studs above you: 0.3 s climb onto it |
+| Spam-click | taps under 0.08 s get no release fling; a grab soaks up momentum over 0.1 s |
 | Jump | straight up, keeps your speed but adds none (Kai, 2026-12-11) |
 
 **Phase 2 rulings** (the details are in Kai's summary and in commit messages):

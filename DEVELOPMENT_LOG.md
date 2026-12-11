@@ -255,3 +255,17 @@ Kai: "make movement a little faster and make climbing less choppy and more smoot
 - Removed the unused `climbSpeed` setting. F2: `climbPullY`, `climbLookY` added.
 - New tests: `climb_wall_is_smooth_look0.6/0.3` (fail on the old code). Unit-tested (Lune), 185 passed; lint
   clean; builds. Not tested in Studio.
+
+### 2026-12-11: Automatic climb-over and spam-click fixes (branch `wall-moves`)
+Kai: "add an automatic climb over the top of walls and also make it when they spam click it's not so buggy".
+- **Climb-over (mantle):** in the air or holding on, press toward a wall whose top is up to `mantleHeight` 3.2
+  studs above you, with room to stand on top, and you climb onto it in `mantleTime` 0.3 s (up, then over).
+  Hands let go and don't re-grab until the click is released. Works from the top of a climb and for jumping
+  at a crate. Not for tiny lips (`mantleMinRise` 0.6) or with a ceiling in the way. Guard checked in tests.
+- **Spam-click cause** (simulated rapid clicking on a wall): every grab stopped you dead in one frame, and
+  every release gave the ×1.3–1.6 fling, so your speed jumped around several times a second.
+  Fixes: a release after holding less than `flingMinHold` 0.08 s gets no fling; a fresh grab fades your old
+  momentum over `grabEase` 0.1 s instead of stopping dead (the speed you ask for still applies at once).
+- New tests: Mantle.spec (6 × 2 modes), `quick_tap_gives_no_fling`, `grab_mid_air_eases_momentum` (both fail
+  on the old code). F2: mantleHeight, mantleTime, flingMinHold, grabEase.
+- Verification: Unit-tested (Lune), 199 passed; lint clean; builds. Not tested in Studio.

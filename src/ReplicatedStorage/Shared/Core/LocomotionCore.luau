@@ -28,6 +28,7 @@ export type State = {
 	history: { Vector3 },
 	coyote: number,
 	wasPlanted: boolean,
+	plantedFor: number, -- seconds the hands have held on (a quick tap gets no release fling)
 	grounded: boolean,
 	groundSlippery: boolean,
 	wallTimer: number, -- wall-jump cooldown left
@@ -36,7 +37,9 @@ export type State = {
 	wallRun: WallRun?, -- set while wall running
 	lastRunNormal: Vector3?, -- the wall of the last wall run: no second run on it until you land or touch another
 	wallRunEnd: string?, -- why the last wall run ended (for tests and tuning)
+	mantle: Mantle?, -- set while climbing over a ledge
 }
+export type Mantle = { from: Vector3, to: Vector3, dir: Vector3, time: number }
 
 local ZERO = Vec.new(0, 0, 0)
 local UP = Vec.new(0, 1, 0)
@@ -76,6 +79,7 @@ function LocomotionCore.new(root: Vector3): State
 		history = {},
 		coyote = 0,
 		wasPlanted = false,
+		plantedFor = 0,
 		grounded = false,
 		groundSlippery = false,
 		wallTimer = 0,
@@ -305,6 +309,75 @@ local function airSteer(s: State, aim: Vector3, h: number, cfg: any)
 	s.vel = newDir * newSpeed + UP * s.vel.Y
 end
 
+-- Climb over a ledge: pressing toward a wall whose top is within reach, with room to stand on it.
+local function tryMantle(s: State, move: Vector3, world: World, cfg: any): boolean
+	local m = flatOf(move)
+	if m.Magnitude < 0.3 or s.wallRun then
+		return false
+	end
+	m = m.Unit
+	local r = cfg.bodyRadius - SKIN
+	local wall = world.sphereCast(s.root, s.root + m * cfg.mantleReach, r)
+	if not wall or math.abs(wall.normal.Y) >= 0.3 then
+		return false
+	end
+	local inward = flatOf(wall.normal) * -1
+	if inward.Magnitude < 1e-6 then
+		return false
+	end
+	inward = inward.Unit
+	-- room above you, then room over the top, then find the top surface
+	local high = s.root + UP * cfg.mantleHeight
+	if world.sphereCast(s.root, high, r) then
+		return false
+	end
+	local over = high + inward * (cfg.bodyRadius * 2 + 0.2)
+	if world.sphereCast(high, over, r) then
+		return false -- the wall goes higher than you can climb over
+	end
+	local top = world.sphereCast(over, over - UP * (cfg.mantleHeight + 0.5), r)
+	if not top or top.normal.Y < 0.7 then
+		return false
+	end
+	local to = top.position + UP * SKIN
+	if to.Y - s.root.Y < cfg.mantleMinRise then
+		return false -- just a lip: walk or slide over it
+	end
+	s.mantle = { from = s.root, to = to, dir = inward, time = 0 }
+	s.wallRun = nil
+	s.left.planted, s.right.planted = false, false
+	s.wasPlanted = false
+	s.history = {}
+	return true
+end
+
+-- Mantle motion: up first, then over the edge. Hands can't grab until you're on top.
+local function mantleStep(s: State, dt: number, cfg: any)
+	local mt = s.mantle :: Mantle
+	mt.time += dt
+	local k = math.min(1, mt.time / cfg.mantleTime)
+	local up = math.min(1, k / 0.6) -- rise in the first 60%
+	local fwd = math.clamp((k - 0.4) / 0.6, 0, 1) -- slide over in the last 60%
+	local old = s.root
+	local rise = mt.to.Y - mt.from.Y
+	local flatFrom = Vec.new(mt.from.X, 0, mt.from.Z)
+	local flatTo = Vec.new(mt.to.X, 0, mt.to.Z)
+	local flat = flatFrom + (flatTo - flatFrom) * fwd
+	s.root = Vec.new(flat.X, mt.from.Y + rise * up, flat.Z)
+	s.vel = if dt > 0 then (s.root - old) / dt else ZERO
+	s.noGrab = math.max(s.noGrab, 0.05)
+	s.coyote = 0
+	s.grounded = false
+	if k >= 1 then
+		s.mantle = nil
+		s.vel = mt.dir * cfg.mantleExitSpeed
+		s.grounded = true
+		s.coyote = cfg.coyoteTime
+		s.lastRunNormal = nil
+		s.wallJumps = cfg.maxWallJumps
+	end
+end
+
 local function substep(s: State, input: Input, world: World, h: number, cfg: any)
 	if s.wallRun and wallRunSubstep(s, input, world, h, cfg) then
 		return
@@ -343,6 +416,7 @@ local function substep(s: State, input: Input, world: World, h: number, cfg: any
 			s.vel = averageHistory(s.history)
 		end
 		s.wasPlanted = true
+		s.plantedFor += h
 		s.grounded = false
 		s.coyote = cfg.coyoteTime
 		return
@@ -352,7 +426,10 @@ local function substep(s: State, input: Input, world: World, h: number, cfg: any
 		s.wasPlanted = false
 		s.history = {}
 		local speed = s.vel.Magnitude
-		if speed > cfg.flingThreshold and not input.noFling then
+		local held = s.plantedFor
+		s.plantedFor = 0
+		-- a quick tap (spam-clicking) gets no fling boost: only a real swing does
+		if speed > cfg.flingThreshold and not input.noFling and held >= cfg.flingMinHold then
 			local a = math.clamp((speed - cfg.flingThreshold) / 26, 0, 1)
 			s.vel *= cfg.flingMin + (cfg.flingMax - cfg.flingMin) * a
 		end
@@ -511,6 +588,15 @@ function LocomotionCore.step(s: State, input: Input, world: World, dt: number, c
 	-- (one press is one jump: a ground jump next to a wall doesn't also kick off it this frame)
 	if input.jump and not groundJumped and s.coyote <= 0 and not anyPlanted and s.wallTimer <= 0 and s.wallJumps > 0 then
 		LocomotionCore.tryWallJump(s, input.aim, world, cfg)
+	end
+	if s.mantle then
+		mantleStep(s, dt, cfg)
+		return s
+	end
+	local hanging = not s.grounded or anyPlanted
+	if not groundJumped and hanging and input.move and tryMantle(s, input.move :: Vector3, world, cfg) then
+		mantleStep(s, dt, cfg)
+		return s
 	end
 	for _ = 1, n do
 		substep(s, input, world, h, cfg)

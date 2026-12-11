@@ -119,6 +119,43 @@ return function(t)
 		end)
 	end
 
+	t.test("quick_tap_gives_no_fling", function()
+		-- A click shorter than flingMinHold (spam-clicking) lets go without the release fling boost.
+		local wall = { min = Vec.new(-40, 0, -3), max = Vec.new(40, 12, -2) }
+		local w, sw = FakeWorld.new({ FLOOR, wall }), Swing.new()
+		local s = Core.new(Vec.new(0, 5, -0.9))
+		s.coyote = 0
+		local look = Vec.new(0, 0, -1)
+		Expect.truthy(Swing.plant(sw, "R", s, head(s), look, w, Movement), "grabbed")
+		for _ = 1, 3 do -- 0.05 s
+			tick(sw, s, w, Vec.new(1, 0, 0))
+		end
+		local before = s.vel.Magnitude
+		Swing.release(sw, "R")
+		tick(sw, s, w, ZERO)
+		Expect.lte(Vec.new(s.vel.X, 0, s.vel.Z).Magnitude, before + 0.5)
+	end)
+
+	t.test("grab_mid_air_eases_momentum", function()
+		-- Flying past a wall at 30 and grabbing it (stick idle): you slow over a moment, not in one frame.
+		local wall = { min = Vec.new(-40, 0, -3), max = Vec.new(40, 30, -2) }
+		local w, sw = FakeWorld.new({ FLOOR, wall }), Swing.new()
+		local s = Core.new(Vec.new(0, 10, -0.9))
+		s.vel = Vec.new(30, 0, 0)
+		s.coyote = 0
+		local look = Vec.new(0, 0, -1)
+		Expect.truthy(Swing.plant(sw, "R", s, head(s), look, w, Movement), "grabbed")
+		local steps = {} -- real distance moved each frame (s.vel is a smoothed average)
+		for f = 1, 30 do
+			local p = s.root
+			local l, r = Swing.intents(sw, s, ZERO, look, DT, Movement)
+			Core.step(s, { left = l, right = r, jump = false, aim = look }, w, DT, Movement)
+			steps[f] = (s.root - p).Magnitude
+		end
+		Expect.gte(steps[3], 30 * DT * 0.6) -- just after the catch you're still carried along
+		Expect.lte(steps[30], 0.05) -- but the hand does hold you after half a second
+	end)
+
 	t.test("pull_toward_anchor", function()
 		local d0, d1 = anchorDist(1)
 		Expect.gte(d0 - d1, 1.2)

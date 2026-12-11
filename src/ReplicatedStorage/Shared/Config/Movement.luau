@@ -14,6 +14,8 @@ local Movement = {
 	flingMin = 1.3,
 	flingMax = 1.6,
 	flingThreshold = 6, -- studs/s; below this a release gets no multiplier
+	flingMinHold = 0.08, -- seconds a hand must hold on for its release to fling (spam-clicking gets no boost)
+	grabEase = 0.1, -- seconds a fresh grab takes to soak up your momentum (0 = stop dead on grab)
 	maxFling = 45, -- studs/s, hard cap
 	chainSpeed = 32,
 	swingEase = 0.08, -- seconds: how fast the swing stick eases in (smaller = snappier)
@@ -46,6 +48,12 @@ local Movement = {
 	wallRunSteerOff = 0.5, -- stick pointing this much away from the wall (0..1) ends the run
 	wallRunStick = 2, -- studs/s pressing into the wall to stay on it
 	wallRunPopOff = 6, -- studs/s push away from the wall when a run ends on its own
+	-- Mantle (automatic climb-over): press toward a wall whose top is within reach and you climb onto it.
+	mantleHeight = 3.2, -- studs: highest you can climb over (body centre rise; hanging from a top edge is ~1)
+	mantleMinRise = 0.6, -- studs: lower than this is just a lip you walk over
+	mantleReach = 0.5, -- studs: how close the wall must be
+	mantleTime = 0.3, -- seconds the climb-over takes
+	mantleExitSpeed = 6, -- studs/s forward when you land on top
 	terminalFall = 100, -- studs/s, matches the server guard's terminal
 	historyFrames = 6,
 	maxStepDt = 1 / 60,
