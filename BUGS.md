@@ -9,6 +9,17 @@ None yet (no code).
 - High Water: the 1 s hand-catch rescue window vs Drowner arrival dropping to 0.9 s by round 7.
   Rescue becomes impossible late, so decide whether that's intended before Phase 6.
 
+## Phase 3b deferred minors (Audrey, 2026-12-11)
+- M1: paths are cached per goal cell, so a moving chase goal can recompute up to ~5×/s (spec says ≤ 2×/s). Studio perf check.
+- M2: a reused path (≤ 0.5 s old) is followed from waypoint 2, so the Listener can step back or cut a corner while chasing.
+- M3: Investigate has no timeout; if a route ends > 2 studs from the noise, it waits until it hears something else.
+- M4: a player making noise on a shelf keeps it searching below indefinitely (intended pressure; noted in the guide).
+- M5: an exploiter hovering ~1 stud up could sprint silently (client-owned physics; part of the Server Authority question).
+- M6: the HUD noise meter uses a downward ray; the server uses a sphere (walls count), so wall running shows "quiet" while the server hears a sprint.
+- M7: the Listener's ~19 parts are each re-posed every frame (network cost); weld them to one moving root.
+- M8: a think() yielding inside a path request during stop() writes stale state afterwards (harmless).
+- M9 (design, Kai): the Listener can wait at the edge of the hub safe zone while players make noise inside it.
+
 ## Platform limitations (things that can't match GILLA VR exactly)
 | Item | Limitation | Our alternative |
 |---|---|---|

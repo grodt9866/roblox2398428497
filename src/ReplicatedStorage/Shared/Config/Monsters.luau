@@ -22,7 +22,8 @@ return {
 		searchRadius = 8, -- studs around the spot it wanders while searching
 		chaseMemory = 2.5, -- seconds a chased player can stay quiet before it loses them
 		recoverSeconds = 3, -- after a capture it pauses this long
-		safeRadius = 14, -- studs around the hub where nobody can be caught
+		safeRadius = 14, -- studs around the hub where nobody can be caught (the run's spawn pads are inside it)
+		respawnJump = 20, -- studs: a chased player who moves farther than this in one tick (0.2 s) respawned
 		arriveRadius = 2, -- studs: close enough to a goal
 		nearWarning = 40, -- studs: players this close see the screen-edge warning
 	},

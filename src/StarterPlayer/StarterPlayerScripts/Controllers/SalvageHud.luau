@@ -115,18 +115,35 @@ function SalvageHud.init()
 	Instance.new("UICorner", fill).CornerRadius = UDim.new(0, 10)
 	fill.Parent = gui
 
-	-- Screen-edge warning when the Listener is near: the only scare cue in a bright map.
-	local edge = Instance.new("Frame")
-	edge.Name = "MonsterEdge"
-	edge.BackgroundTransparency = 1
-	edge.Size = UDim2.fromScale(1, 1)
-	edge.Position = UDim2.fromScale(0, 0)
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(70, 30, 90)
-	stroke.Thickness = 28
-	stroke.Transparency = 1
-	stroke.Parent = edge
-	edge.Parent = gui
+	-- Screen-edge warning when the Listener is near: the only scare cue in a bright map. Its own ScreenGui
+	-- (no UIScale, ignores the top-bar inset) so the four edge bands always sit on the real screen edges.
+	local warnGui = Instance.new("ScreenGui")
+	warnGui.Name = "MonsterWarning"
+	warnGui.ResetOnSpawn = false
+	warnGui.IgnoreGuiInset = true
+	warnGui.DisplayOrder = -1 -- under the HUD text
+	local bands: { Frame } = {}
+	for _, e in
+		{
+			{ UDim2.fromScale(1, 0.14), UDim2.fromScale(0, 0), 90 }, -- top: darkest at the edge, fading down
+			{ UDim2.fromScale(1, 0.14), UDim2.fromScale(0, 0.86), -90 }, -- bottom
+			{ UDim2.fromScale(0.1, 1), UDim2.fromScale(0, 0), 0 }, -- left
+			{ UDim2.fromScale(0.1, 1), UDim2.fromScale(0.9, 0), 180 }, -- right
+		}
+	do
+		local f = Instance.new("Frame")
+		f.BorderSizePixel = 0
+		f.BackgroundColor3 = Color3.fromRGB(70, 30, 90)
+		f.Size, f.Position = e[1], e[2]
+		f.BackgroundTransparency = 1
+		local g = Instance.new("UIGradient")
+		g.Rotation = e[3]
+		g.Transparency = NumberSequence.new(0, 1) -- solid at the screen edge, clear toward the middle
+		g.Parent = f
+		f.Parent = warnGui
+		table.insert(bands, f)
+	end
+	warnGui.Parent = player:WaitForChild("PlayerGui")
 	local nearDist, nearAt = math.huge, -math.huge
 	Remotes.get("MonsterNear").OnClientEvent:Connect(function(d: any)
 		if typeof(d) == "number" then
@@ -143,7 +160,10 @@ function SalvageHud.init()
 		-- edge pulse: stronger and faster the closer it is; fades if no update for 0.6 s
 		local strength = if now - nearAt < 0.6 then math.clamp(1 - nearDist / Monsters.listener.nearWarning, 0, 1) else 0
 		local pulse = 0.5 + 0.5 * math.sin(now * (4 + 8 * strength))
-		stroke.Transparency = 1 - strength * (0.35 + 0.35 * pulse)
+		local alpha = 1 - strength * (0.35 + 0.35 * pulse)
+		for _, f in bands do
+			f.BackgroundTransparency = alpha
+		end
 
 		meter.Visible = activeRun
 		fill.Visible = activeRun

@@ -104,4 +104,32 @@ return function(t)
 		end
 		Expect.truthy(o.state == "Patrol" or o.state == "Search", o.state)
 	end)
+	t.test("brain_searches_at_floor_height_below_shelf", function()
+		-- chased player climbs a 12-high shelf: the search happens on the Listener's floor, not up on the shelf
+		local floorOnly = function(g)
+			return g.Y < 3
+		end
+		local b = Brain.new(PATROL)
+		Brain.tick(b, 0, O, noise(8, 0, 0.6, 7), { [7] = Vec.new(8, 0, 0) }, floorOnly, L, HUB)
+		local top = Vec.new(8, 12.9, 0)
+		local o = Brain.tick(b, 0.2, O, noise(8, 0, 0.6, 7), { [7] = top }, floorOnly, L, HUB)
+		Expect.truthy(o.state == "Search", o.state)
+		for k = 1, 10 do
+			o = Brain.tick(b, 0.2 + k * 0.2, O, nil, { [7] = top }, floorOnly, L, HUB)
+			Expect.truthy(o.goal ~= nil and o.goal.Y < 3, "search point on the floor")
+		end
+		-- a noise heard from a shelf top is investigated from the floor below it
+		local b2 = Brain.new(PATROL)
+		o = Brain.tick(b2, 0, O, { pos = Vec.new(20, 12.9, 0), loudness = 0.7 }, {}, floorOnly, L, HUB)
+		Expect.truthy(o.state == "Investigate" and o.goal.Y < 3, "investigates below: " .. o.state)
+	end)
+
+	t.test("brain_respawned_target_not_tracked", function()
+		-- a chased player who respawns far away (silently) is not followed to their spawn
+		local b = Brain.new(PATROL)
+		Brain.tick(b, 0, O, noise(8, 0, 0.6, 7), { [7] = Vec.new(8, 0, 0) }, yes, L, HUB)
+		local o = Brain.tick(b, 0.2, O, nil, { [7] = Vec.new(-200, 0, 0) }, yes, L, HUB)
+		Expect.truthy(o.state == "Search", o.state)
+		Expect.lte((o.goal - Vec.new(8, 0, 0)).Magnitude, L.searchRadius + 1e-6)
+	end)
 end

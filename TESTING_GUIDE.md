@@ -135,7 +135,7 @@ the far east of the Depot.
 | Sprint (Shift) past it at the same distance | Horns turn to you, it chases; meter says "LOUD"; screen edges pulse purple | | |
 | Keep sprinting away in the open | You slowly pull away (it's 16, you're 21) | | |
 | Stop sprinting while chased, walk away | It catches up and grabs you: you freeze ~2 s, drop your loot, wake at the hub | | |
-| Climb onto shelving while chased | It can't follow; it searches below, then goes back to patrolling | | |
+| Climb onto shelving while chased | It can't follow; it prowls the floor below you. Once you go quiet for ~8 s it goes back to patrolling (noise up there keeps it searching) | | |
 | Stand in the hub circle with it next to you | You're never caught there | | |
 | Drop/throw loot near it, or recycle something | It comes to investigate the sound | | |
 | Jump off a high shelf and land near it | A hard landing is loud: it comes over | | |

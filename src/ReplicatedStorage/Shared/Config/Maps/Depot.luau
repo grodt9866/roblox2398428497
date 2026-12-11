@@ -19,7 +19,8 @@ return {
 	verticality = 0.4,
 	lightPreset = "BrightDay",
 	spawnSets = {
-		Salvage = { Vec.new(-66, 3, -48), Vec.new(-62, 3, -48), Vec.new(-58, 3, -48), Vec.new(-54, 3, -48) },
+		-- around the hub, inside the Listener's safe radius: a caught player can't be grabbed again on arrival
+		Salvage = { Vec.new(-71, 3, -26), Vec.new(-61, 3, -26), Vec.new(-71, 3, -34), Vec.new(-61, 3, -34) },
 	},
 	variants = {
 		{

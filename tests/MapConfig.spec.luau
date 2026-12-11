@@ -37,6 +37,15 @@ return function(t)
 		Expect.truthy(not Schema.validate(c2), "monster spawn required")
 	end)
 
+	t.test("salvage_spawns_inside_hub_safe_zone", function()
+		-- you (re)spawn where the Listener can't grab you
+		local Monsters = require("../src/ReplicatedStorage/Shared/Config/Monsters")
+		for _, p in Depot.spawnSets.Salvage do
+			local d = Vec.new(p.X, 0, p.Z) - Vec.new(Depot.salvage.hub.X, 0, Depot.salvage.hub.Z)
+			Expect.lte(d.Magnitude, Monsters.listener.safeRadius - 2)
+		end
+	end)
+
 	t.test("spawn_outside_rejected", function()
 		local c = copyDepot()
 		table.insert(c.salvage.lootSpawns, Vec.new(c.size.X, 5, 0))

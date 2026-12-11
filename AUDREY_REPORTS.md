@@ -192,3 +192,16 @@ no panel. Review Focus: same-handle grab, holder disconnect, double deposit and 
 | I3 | Co-carry not physical; co-holder could walk off and still get paid | Fixed (leash): holders too far from the item are dropped at 10 Hz (`coholder_walks_away_dropped`). A physical second-hand constraint is deferred to Studio tuning. |
 | I4 | Loot paid out during Intro and Results | Fixed: grabs only while Active; hopper off and loot cleared at Results |
 Minor findings deferred (BUGS.md). Not tested: Studio, multiplayer, devices.
+
+## Phase 3b: the Listener and noise (2026-12-11), branch `phase3b-listener`
+**Score 6.5/10. Verdict: fix I1-I5 before Kai's Studio test.** Software rubric, one pass, no panel. The pure core
+is clean and tested; the Roblox side has never run.
+| # | Finding | Status |
+|---|---|---|
+| I1 | Escaping onto shelving froze the Listener (search points were up on the shelf, unreachable) | Fixed: searches and investigations happen at its own floor height (`brain_searches_at_floor_height_below_shelf`) |
+| I2 | A chased player who respawned was tracked across the map | Fixed: a jump > 20 studs in one tick drops the target (`brain_respawned_target_not_tracked`) |
+| I3 | Spawn pads were outside the hub safe zone (caught again on respawn) | Fixed: pads moved around the hub (`salvage_spawns_inside_hub_safe_zone`) |
+| I4 | Screen-edge warning drawn off-screen / wrong size under UIScale | Fixed (code only): own ScreenGui, no UIScale, four gradient edge bands. Needs Studio to confirm |
+| I5 | Path agent height 3 vs a ~4.7-tall model: could route under shelf boards | Fixed (config): AgentHeight 5. Needs Studio to confirm |
+Gate: unit tests pass; Studio, multiplayer and devices: Not tested (blocked). Rulings judged sound. Minors M1-M9
+deferred (BUGS.md).

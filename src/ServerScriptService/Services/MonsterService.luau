@@ -43,7 +43,7 @@ local heartbeat: RBXScriptConnection? = nil
 
 local path = PathfindingService:CreatePath({
 	AgentRadius = 2,
-	AgentHeight = 3,
+	AgentHeight = 5, -- the model is ~4.7 tall with its horns: never routes under the low shelf boards
 	AgentCanJump = false,
 	AgentCanClimb = false,
 })

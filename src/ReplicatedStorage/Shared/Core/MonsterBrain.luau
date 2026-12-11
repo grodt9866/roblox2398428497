@@ -23,6 +23,8 @@ export type Brain = {
 	target: number?,
 	heardAt: number,
 	heardPos: Vector3?,
+	targetPos: Vector3?, -- where the chased player was last tick (a big jump = respawned)
+	floorY: number, -- the Listener's own floor height: searches happen down here
 	searchCenter: Vector3?,
 	searchUntil: number,
 	wander: Vector3?,
@@ -44,6 +46,8 @@ function MonsterBrain.new(patrol: { Vector3 }): Brain
 		target = nil,
 		heardAt = -math.huge,
 		heardPos = nil,
+		targetPos = nil,
+		floorY = 0,
 		searchCenter = nil,
 		searchUntil = 0,
 		wander = nil,
@@ -58,9 +62,16 @@ local function arrived(pos: Vector3, goal: Vector3, cfg: any): boolean
 	return Vec.new(d.X, 0, d.Z).Magnitude <= cfg.arriveRadius
 end
 
+-- A spot at the Listener's own floor height (it can't climb: a noise from a shelf top is searched below).
+local function onFloor(b: Brain, p: Vector3): Vector3
+	return Vec.new(p.X, b.floorY, p.Z)
+end
+
 local function startSearch(b: Brain, now: number, center: Vector3, cfg: any)
+	center = onFloor(b, center)
 	b.state = "Search"
 	b.target = nil
+	b.targetPos = nil
 	b.searchCenter = center
 	b.searchUntil = now + cfg.searchSeconds
 	b.wander = center
@@ -80,6 +91,7 @@ function MonsterBrain.tick(
 	cfg: any,
 	hub: Vector3? -- players within cfg.safeRadius of this can't be caught
 ): Order
+	b.floorY = pos.Y
 	if b.state == "Recover" then
 		if now < b.recoverUntil then
 			return order(b, nil, 0, nil)
@@ -110,15 +122,21 @@ function MonsterBrain.tick(
 		elseif worthChasing and reachable(players[id :: number]) then
 			b.state = "Chase"
 			b.target = id
+			b.targetPos = players[id :: number]
 			b.heardAt, b.heardPos = now, heard.pos
 		elseif b.state ~= "Chase" then
 			b.state = "Investigate"
-			b.goal = heard.pos
+			b.goal = onFloor(b, heard.pos)
 		end
 	end
 
 	if b.state == "Chase" then
 		local p = if b.target then players[b.target :: number] else nil
+		-- it's blind: a chased player who jumped far between ticks (respawned) is gone, not tracked
+		if p and b.targetPos and (p - (b.targetPos :: Vector3)).Magnitude > cfg.respawnJump then
+			p = nil
+		end
+		b.targetPos = p
 		if p == nil then
 			startSearch(b, now, b.heardPos or pos, cfg) -- the player left or respawned
 		elseif now - b.heardAt > cfg.chaseMemory or not reachable(p) then
