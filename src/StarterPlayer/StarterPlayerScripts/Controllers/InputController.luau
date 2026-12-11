@@ -15,6 +15,7 @@ export type Snapshot = {
 	use: boolean, -- pressed this frame
 	drop: boolean,
 	throwHeld: boolean,
+	sprint: boolean, -- Shift held, left stick clicked (until you stop), or the phone Sprint toggle
 }
 
 local InputController = {}
@@ -23,6 +24,7 @@ local InputController = {}
 InputController.listeners = {} :: { (Snapshot) -> () }
 
 local jumpQueued, useQueued = false, false
+local padSprint = false -- left stick click: sprint until the stick is let go
 local dropDownAt: number? = nil
 local touchDropAt: number? = nil
 
@@ -39,6 +41,8 @@ function InputController.init()
 			useQueued = true
 		elseif k == Enum.KeyCode.Q or k == Enum.KeyCode.ButtonB then
 			dropDownAt = os.clock()
+		elseif k == Enum.KeyCode.ButtonL3 then
+			padSprint = true
 		end
 	end)
 	UserInputService.InputEnded:Connect(function(input)
@@ -80,8 +84,12 @@ end
 
 function InputController.read(camera: Camera): Snapshot
 	local stick = keyStick()
+	local pad = padStick()
+	if pad.Magnitude < 1e-3 then
+		padSprint = false -- stick let go: back to walking
+	end
 	if stick.Magnitude < 1e-3 then
-		stick = padStick()
+		stick = pad
 	end
 	if stick.Magnitude < 1e-3 and TouchControls.enabled then
 		stick = Vector3.new(TouchControls.stick.X, 0, TouchControls.stick.Y)
@@ -111,6 +119,10 @@ function InputController.read(camera: Camera): Snapshot
 		jump = jumpQueued or TouchControls.jumpQueued,
 		use = useQueued or TouchControls.useQueued,
 		drop = dropDownAt ~= nil or TouchControls.dropDown,
+		sprint = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
+			or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
+			or padSprint
+			or TouchControls.sprintOn,
 		throwHeld = (dropDownAt ~= nil and os.clock() - (dropDownAt :: number) > 0.3)
 			or (touchDropAt ~= nil and os.clock() - (touchDropAt :: number) > 0.3),
 	}

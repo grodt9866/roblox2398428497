@@ -12,7 +12,7 @@ local function run(
 	moveAt: (number) -> any,
 	seconds: number,
 	onStep: ((number, any) -> ())?,
-	opts: { jumpAt: { number }?, boxes: { any }?, slippery: boolean? }?
+	opts: { jumpAt: { number }?, boxes: { any }?, slippery: boolean?, walk: boolean? }?
 )
 	local o = opts or {}
 	local boxes = { { min = Vec.new(-500, -1, -500), max = Vec.new(500, 0, 500), slippery = o.slippery } }
@@ -24,7 +24,7 @@ local function run(
 	local a = Assist.new()
 	local n = math.floor(seconds / DT + 0.5)
 	for k = 1, n do
-		local l, r = Assist.intents(a, s, moveAt(k * DT), DT, Movement)
+		local l, r = Assist.intents(a, s, moveAt(k * DT), DT, Movement, not o.walk)
 		local jump = false
 		for _, jt in o.jumpAt or {} do
 			if math.abs(k * DT - jt) < DT / 2 then
@@ -43,7 +43,7 @@ local function flat(v)
 	return Vec.new(v.X, 0, v.Z)
 end
 
-local function runSpeed()
+local function runSpeed(walk: boolean?)
 	local p1
 	local s = run(function()
 		return Vec.new(0, 0, -1)
@@ -51,7 +51,7 @@ local function runSpeed()
 		if math.abs(t - 1) < 1e-6 then
 			p1 = st.root
 		end
-	end)
+	end, { walk = walk })
 	return flat(s.root - p1).Magnitude / 2
 end
 
@@ -60,6 +60,13 @@ return function(t)
 		local v = runSpeed()
 		Expect.gte(v, 19)
 		Expect.lte(v, 25)
+	end)
+
+	t.test("walk_is_slower_than_sprint", function()
+		local walk, sprint = runSpeed(true), runSpeed(false)
+		Expect.near(walk, Movement.walkSpeed, 1.5)
+		Expect.near(sprint, Movement.assistRunSpeed, 2)
+		Expect.lte(walk, sprint - 5)
 	end)
 
 	t.test("assist_idle_still", function()

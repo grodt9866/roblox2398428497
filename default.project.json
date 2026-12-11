@@ -17,7 +17,8 @@
       },
       "$properties": {
         "DevTouchMovementMode": "Scriptable",
-        "DevComputerMovementMode": "Scriptable"
+        "DevComputerMovementMode": "Scriptable",
+        "EnableMouseLockOption": false
       }
     },
     "Workspace": {

@@ -19,7 +19,8 @@ local Movement = {
 	maxFling = 45, -- studs/s, hard cap
 	chainSpeed = 32,
 	swingEase = 0.08, -- seconds: how fast the swing stick eases in (smaller = snappier)
-	assistRunSpeed = 21, -- studs/s auto-run (Kai: 22 too fast, then 19; "a little faster" -> 21, 2026-12-11)
+	assistRunSpeed = 21, -- studs/s sprint (hold Shift / click left stick / phone Sprint) (Kai: 22 too fast, then 19; "a little faster" -> 21, 2026-12-11)
+	walkSpeed = 13, -- studs/s normal walk, no sprint (Kai, 2026-12-11)
 	coyoteTime = 0.12,
 	jumpSpeed = 26,
 	gravity = Vec.new(0, -120, 0),

@@ -1,6 +1,6 @@
 --!strict
 -- Speed mutators (Turbo): returns a copy of the movement config with the speed values scaled.
-local SCALED = { "assistRunSpeed", "chainSpeed", "maxFling", "jumpSpeed", "wallJumpSpeed" }
+local SCALED = { "assistRunSpeed", "walkSpeed", "chainSpeed", "maxFling", "jumpSpeed", "wallJumpSpeed" }
 
 local MovementScale = {}
 

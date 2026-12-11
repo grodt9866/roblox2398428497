@@ -26,7 +26,8 @@ function AssistDriver.intents(
 	_s: State,
 	move: Vector3,
 	dt: number,
-	cfg: any
+	cfg: any,
+	sprint: boolean? -- false = walk; true or nil = sprint
 ): (HandIntent, HandIntent)
 	local mag = math.min(move.Magnitude, 1)
 	if mag < 0.05 then
@@ -40,7 +41,8 @@ function AssistDriver.intents(
 		switch = true
 	end
 	a.dir = dir
-	a.along -= cfg.assistRunSpeed * cfg.assistSpeedScale * mag * dt
+	local speed = if sprint == false then cfg.walkSpeed else cfg.assistRunSpeed
+	a.along -= speed * cfg.assistSpeedScale * mag * dt
 	if a.along < -cfg.assistStroke then
 		switch = true
 	end

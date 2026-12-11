@@ -29,6 +29,7 @@ local FIELDS: { Field } = {
 	{ key = "flingMax", step = 0.05, min = 1, max = 3 },
 	{ key = "chainSpeed", step = 1, min = 5, max = 80 },
 	{ key = "assistRunSpeed", step = 1, min = 5, max = 60 },
+	{ key = "walkSpeed", step = 1, min = 3, max = 40 },
 	{ key = "jumpSpeed", step = 1, min = 5, max = 80 },
 	{ key = "gravityY", step = 5, min = -400, max = -10 },
 	-- air steering

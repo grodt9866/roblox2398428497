@@ -280,3 +280,13 @@ Kai: "the hand looks a little weird when walking, also the hand glitches when gr
   physics fought them. Hands are now non-colliding (visual only; grabbing uses casts, unchanged).
 - Verification: Unit-tested (Lune) for the visual maths, 203 passed; lint clean; builds. Not tested in Studio:
   the look itself can only be judged in Studio.
+
+### 2026-12-11: Walk and sprint (branch `wall-moves`)
+Kai: "make it so there's a sprint and a walk; the sprint is the current speed and the walk is slower" (owner decision).
+- Walk 13 studs/s by default (`walkSpeed`); sprint 21 (`assistRunSpeed`, unchanged).
+- PC: hold Shift. Gamepad: click the left stick, sprint lasts until you let go of the stick. Phone/tablet: new
+  72 px **Sprint** toggle button left of Hand (highlighted while on).
+- Roblox's Shift-lock option turned off (`EnableMouseLockOption = false`) so Shift doesn't fight the camera.
+- Side effect, intended: a wall run needs 14 studs/s, so walking jumps don't wall run; sprint jumps do.
+- Turbo mutator scales walk speed too. New test `walk_is_slower_than_sprint`. Unit-tested (Lune), 204 passed;
+  lint clean; builds. Input wiring not tested in Studio.

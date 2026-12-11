@@ -1,5 +1,5 @@
 --!strict
--- Phone/tablet controls (GDD §3): left-thumb joystick, right-side Jump / Hand (toggle) / Use / Drop.
+-- Phone/tablet controls (GDD §3): left-thumb joystick, right-side Jump / Hand (toggle) / Sprint (toggle) / Use / Drop.
 -- Buttons are at least 72 px and scale with the screen through UIScale.
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 local TouchControls = {
 	stick = Vector2.zero, -- x = strafe, y = forward, magnitude 0..1
 	handOn = false, -- Hand toggle state
+	sprintOn = false, -- Sprint toggle state
 	jumpQueued = false,
 	useQueued = false,
 	dropDown = false,
@@ -60,6 +61,7 @@ function TouchControls.init()
 	local hand = button(gui, "Hand", "Hand", UDim2.new(1, -160, 1, -70))
 	local use = button(gui, "Use", "Use", UDim2.new(1, -80, 1, -170))
 	local drop = button(gui, "Drop", "Drop", UDim2.new(1, -170, 1, -160))
+	local sprint = button(gui, "Sprint", "Sprint", UDim2.new(1, -250, 1, -70))
 	drop.Visible = false -- shown while carrying (CarryController)
 	(TouchControls :: any).dropButton = drop
 
@@ -69,6 +71,12 @@ function TouchControls.init()
 	hand.Activated:Connect(function()
 		TouchControls.handOn = not TouchControls.handOn
 		hand.BackgroundColor3 = if TouchControls.handOn then Color3.fromRGB(255, 200, 90) else Color3.fromRGB(255, 250, 240)
+	end)
+	sprint.Activated:Connect(function()
+		TouchControls.sprintOn = not TouchControls.sprintOn
+		sprint.BackgroundColor3 = if TouchControls.sprintOn
+			then Color3.fromRGB(255, 200, 90)
+			else Color3.fromRGB(255, 250, 240)
 	end)
 	use.Activated:Connect(function()
 		TouchControls.useQueued = true

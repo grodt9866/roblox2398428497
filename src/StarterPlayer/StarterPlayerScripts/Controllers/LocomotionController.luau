@@ -186,7 +186,7 @@ local function onStep(dt: number)
 	if swinging then
 		left, right = SwingDriver.intents(r.swing, s, snap.stick, look, dt, Movement)
 	else
-		left, right = AssistDriver.intents(r.assist, s, snap.move, dt, Movement)
+		left, right = AssistDriver.intents(r.assist, s, snap.move, dt, Movement, snap.sprint)
 	end
 	local before = s.root
 	LocomotionCore.step(
