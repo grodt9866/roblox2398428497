@@ -209,7 +209,7 @@ How to run her:
 **Source** (`src/`):
 - `ReplicatedStorage/Shared/Config/Movement.luau`: all movement tuning.
 - `ReplicatedStorage/Shared/Util/Vec.luau`: Vector3 for both Roblox and Lune.
-- `ReplicatedStorage/Shared/Core/LocomotionCore.luau`, `AssistDriver.luau`, `SwingDriver.luau`, `MovementGuardCore.luau`.
+- `ReplicatedStorage/Shared/Core/LocomotionCore.luau`, `AssistDriver.luau`, `SwingDriver.luau`, `MovementGuardCore.luau`, `HandVisual.luau` (how hands/arms are drawn).
 - `ReplicatedStorage/Shared/Adapters/RobloxWorld.luau`: Spherecast-backed world.
 - `ReplicatedStorage/Shared/Rig/MonkeyRig.luau`.
 - `ReplicatedStorage/Shared/Net/Remotes.luau`: only `TuningApplied`, Studio only.

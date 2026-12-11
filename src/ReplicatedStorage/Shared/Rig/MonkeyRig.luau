@@ -105,7 +105,10 @@ function MonkeyRig.build(fur: Color3, face: Color3): Model
 
 	for _, side in { "L", "R" } do
 		local hand = ball("Hand" .. side, Movement.handRadius * 2, face)
-		hand.CanCollide = true
+		-- Visual only: grabbing is detected by casts in LocomotionCore. A solid hand pressed onto the
+		-- ground made Roblox physics fight the hand drive, so the hand jittered when grabbing.
+		hand.CanCollide = false
+		hand.CanTouch = false
 		hand.Massless = true
 		hand.CollisionGroup = "Hands"
 		local shoulder = if side == "L" then Movement.shoulderOffsetL else Movement.shoulderOffsetR

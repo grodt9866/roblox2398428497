@@ -12,6 +12,7 @@ local AssistDriver = require(Shared.Core.AssistDriver)
 local SwingDriver = require(Shared.Core.SwingDriver)
 local MovementScale = require(Shared.Core.MovementScale)
 local HandAction = require(Shared.Core.HandAction)
+local HandVisual = require(Shared.Core.HandVisual)
 local RobloxWorld = require(Shared.Adapters.RobloxWorld)
 local InputController = require(script.Parent.InputController)
 local CameraController = require(script.Parent.CameraController)
@@ -205,8 +206,12 @@ local function onStep(dt: number)
 	local driveR = r.handR:FindFirstChild("Drive") :: AlignPosition
 	-- a hand holding loot is drawn on the loot it holds
 	local heldL, heldR = CarryController.heldPart("L"), CarryController.heldPart("R")
-	driveL.Position = if heldL then heldL.Position else s.left.pos
-	driveR.Position = if heldR then heldR.Position else s.right.pos
+	driveL.Position = if heldL
+		then heldL.Position
+		else HandVisual.follow(driveL.Position, s.left.pos, s.left.planted, dt)
+	driveR.Position = if heldR
+		then heldR.Position
+		else HandVisual.follow(driveR.Position, s.right.pos, s.right.planted, dt)
 end
 
 function LocomotionController.init()

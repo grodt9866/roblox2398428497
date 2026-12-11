@@ -53,6 +53,8 @@ Mark each cell Pass / Fail / Not tested. Phone = a real phone or Studio's device
 | Climb wall: at the top, keep holding W | You climb over the edge and stand on top on your own (about 0.3 s); the hand lets go | | | |
 | Jump at a waist-high crate while holding W | You climb onto it | | | |
 | Spam-click both mouse buttons on a wall | No sudden speed bursts or launches; grabbing mid-air slows you smoothly, not a dead stop | | | |
+| Walk around and watch your hands | Arms bent at the elbow (not stretched straight); each hand swings forward smoothly, no popping | | | |
+| Grab the ground / floor with a hand | The hand sits still on the ground, no shaking | | | |
 | Ledge (3 studs) | Grab the top edge and pull up onto it | | | |
 | Fling gap 8 / 14 / 20 | Pull and release (or jump while planted) to clear each gap | | | |
 | Slippery panel | Hands slide when pushing; still possible to cross | | | |

@@ -269,3 +269,14 @@ Kai: "add an automatic climb over the top of walls and also make it when they sp
 - New tests: Mantle.spec (6 × 2 modes), `quick_tap_gives_no_fling`, `grab_mid_air_eases_momentum` (both fail
   on the old code). F2: mantleHeight, mantleTime, flingMinHold, grabEase.
 - Verification: Unit-tested (Lune), 199 passed; lint clean; builds. Not tested in Studio.
+
+### 2026-12-11: Hand look fixes (branch `wall-moves`)
+Kai: "the hand looks a little weird when walking, also the hand glitches when grabbing the ground".
+- Walking: drawn arms were 2 × 0.62 = 1.24 studs, but walking hands sit ~2.1 studs from the shoulder, so arms were
+  always stretched straight; and at each stride the back hand jumped to the front in one frame. Now arm segments
+  grow with the distance (always a slight elbow bend) and free hands glide to their target (~0.1 s); planted
+  hands are still drawn exactly where they hold. New pure module `Core/HandVisual` (4 tests).
+- Ground grab jitter: the hand balls were solid parts driven onto the ground by a rigid AlignPosition, so Roblox
+  physics fought them. Hands are now non-colliding (visual only; grabbing uses casts, unchanged).
+- Verification: Unit-tested (Lune) for the visual maths, 203 passed; lint clean; builds. Not tested in Studio:
+  the look itself can only be judged in Studio.
