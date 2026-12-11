@@ -17,8 +17,7 @@ local Movement = {
 	maxFling = 45, -- studs/s, hard cap
 	chainSpeed = 32,
 	swingEase = 0.08, -- seconds: how fast the swing stick eases in (smaller = snappier)
-	assistRunSpeed = 19, -- studs/s auto-run (Kai: 22 was a bit too fast to control, 2026-12-11)
-	climbSpeed = 14,
+	assistRunSpeed = 21, -- studs/s auto-run (Kai: 22 too fast, then 19; "a little faster" -> 21, 2026-12-11)
 	coyoteTime = 0.12,
 	jumpSpeed = 26,
 	gravity = Vec.new(0, -120, 0),
@@ -57,6 +56,8 @@ local Movement = {
 	assistLift = 0.4, -- free hand carried this much higher on its way forward
 	assistTurnDot = 0.9, -- below this, a direction change starts a fresh stroke
 	swingPullDot = 0.9, -- forward pulls toward the anchor only when it is this close to straight ahead
+	climbPullY = 0.3, -- climbing: forward always pulls toward a hand this far above you (0..1, 1 = straight up)...
+	climbLookY = 0.2, -- ...while you look up at least this much (0 = level). A hand nearly overhead always pulls.
 	assistSpeedScale = 1.2, -- the plant frame of each stroke moves nothing; this compensates
 }
 

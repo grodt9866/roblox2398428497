@@ -84,6 +84,41 @@ return function(t)
 		Expect.truthy(sw.move.Magnitude == 0, "no hands, no swing motion")
 	end)
 
+	for _, lookY in { 0.6, 0.3 } do
+		t.test("climb_wall_is_smooth_look" .. lookY, function()
+		-- Hand over hand up a 12-tall wall, holding W and looking up at it: steady upward speed, no stalls.
+		local wall = { min = Vec.new(-8, 0, -3), max = Vec.new(8, 12, -2) }
+		local w, sw = FakeWorld.new({ FLOOR, wall }), Swing.new()
+		local s = Core.new(Vec.new(0, Movement.bodyRadius, -0.9))
+		local look = Vec.new(0, lookY, -0.8).Unit
+		local nextSide, slowest, topAt = "L", math.huge, nil
+		for f = 1, 120 do
+			local cur = if nextSide == "L" then "R" else "L"
+			local h = sw[cur]
+			if not h.active or h.anchor.Y < head(s).Y - 0.3 then
+				local x = if nextSide == "L" then -0.5 else 0.5
+				local aimPt = Vec.new(x, head(s).Y + 2.2, -2)
+				if Swing.plant(sw, nextSide, s, head(s), (aimPt - head(s)).Unit, w, Movement) then
+					if h.active then
+						Swing.release(sw, cur)
+					end
+					nextSide = cur
+				end
+			end
+			local l, r = Swing.intents(sw, s, Vec.new(0, 0, 1), look, DT, Movement)
+			Core.step(s, { left = l, right = r, jump = false, aim = look }, w, DT, Movement)
+			if f > 8 and not topAt then
+				slowest = math.min(slowest, s.vel.Y)
+			end
+			if not topAt and s.root.Y > 10.5 then
+				topAt = f * DT
+			end
+		end
+		Expect.truthy(topAt ~= nil and topAt < 1.2, "reached the top in " .. tostring(topAt))
+		Expect.gte(slowest, 10) -- never stalls on the way up
+		end)
+	end
+
 	t.test("pull_toward_anchor", function()
 		local d0, d1 = anchorDist(1)
 		Expect.gte(d0 - d1, 1.2)

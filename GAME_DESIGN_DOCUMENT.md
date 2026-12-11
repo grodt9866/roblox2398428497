@@ -46,7 +46,7 @@ Kai's call: arm swinging is **fast**. Manual swing-chaining is the fastest way t
 
 Tuning targets (initial, fast-paced; 1 stud ≈ 0.28 m, monkey ≈ 3 studs tall): max arm reach 3.5 studs (Kai raised it from 2.2 to 3 on 2026-12-09 and to 3.5 on 2026-12-11; 12° grab aim assist; loot grab range 6)
 from shoulder, fling multiplier 1.3–1.6, **max fling 45 studs/s**, chained swings sustain ~32 studs/s,
-assisted run ≈ 22 studs/s (Roblox default walk is 16), quick wall-climb ≈ 14 studs/s, a short "coyote time"
+assisted run ≈ 21 studs/s (Roblox default walk is 16), quick wall-climb ≈ 14 studs/s, a short "coyote time"
 (0.12 s) so jumps off edges feel forgiving, climb on any wall with a "grippable" surface, slippery tag on ice/metal.
 
 ## 4. Modes

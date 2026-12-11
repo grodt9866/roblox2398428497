@@ -243,3 +243,15 @@ Kai: "jumping shouldn't make you travel faster" (owner decision).
 - Test changes: playtest bot angles toward the wall 5 studs before the edge (was 3); a 15° skim may end
   "blocked" or not start at all. New tests: `jump_adds_no_speed`, `standing_jump_goes_straight_up`, `wall_run_blocked_ends`.
 - Verification: Unit-tested (Lune), 183 passed; lint clean; builds. Not tested in Studio.
+
+### 2026-12-11: A little faster, smoother climbing (branch `wall-moves`)
+Kai: "make movement a little faster and make climbing less choppy and more smooth" (owner decision).
+- Assist run 19 → 21 studs/s (22 was too fast, 19 a bit slow).
+- Climbing cause found by simulating a hand-over-hand climb: with a hand planted above you on a wall, W only
+  pulled toward it when its *flat* direction lined up with the camera (`swingPullDot` 0.9). On a wall that
+  flat direction is tiny and noisy, so W often pushed you into the wall instead: the climber stalled until the
+  next grab. Now a hand above you (`climbPullY` 0.3) that you look up at (`climbLookY` 0.2), or one nearly
+  overhead, always pulls. The simulated climb went from stuck at 3 studs to a steady ~23 studs/s to the top.
+- Removed the unused `climbSpeed` setting. F2: `climbPullY`, `climbLookY` added.
+- New tests: `climb_wall_is_smooth_look0.6/0.3` (fail on the old code). Unit-tested (Lune), 185 passed; lint
+  clean; builds. Not tested in Studio.

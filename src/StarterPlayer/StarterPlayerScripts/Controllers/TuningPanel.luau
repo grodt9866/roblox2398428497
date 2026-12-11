@@ -19,6 +19,8 @@ local FIELDS: { Field } = {
 	{ key = "plantAssist", step = 1, min = 0, max = 30 },
 	{ key = "swingEase", step = 0.02, min = 0, max = 0.4 },
 	{ key = "swingPullDot", step = 0.05, min = 0.5, max = 1 },
+	{ key = "climbPullY", step = 0.05, min = 0, max = 1 },
+	{ key = "climbLookY", step = 0.05, min = -1, max = 1 },
 	{ key = "maxFling", step = 1, min = 10, max = 120 },
 	{ key = "flingMax", step = 0.05, min = 1, max = 3 },
 	{ key = "chainSpeed", step = 1, min = 5, max = 80 },

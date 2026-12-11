@@ -130,7 +130,14 @@ function SwingDriver.intents(
 		local flatToward = Vec.new(toward.X, 0, toward.Z)
 		local flatLook = Vec.new(camLook.X, 0, camLook.Z)
 		local forward = toward
-		if flatLook.Magnitude > 1e-6 and (flatToward.Magnitude < 1e-6 or flatToward.Unit:Dot(flatLook.Unit) < cfg.swingPullDot) then
+		-- Climbing: a hand above you that you look up at (or one nearly overhead) always pulls. There its
+		-- flat direction is tiny and noisy, and driving along the camera would push you into the wall.
+		local above = (toward.Y >= cfg.climbPullY and camLook.Y >= cfg.climbLookY) or toward.Y >= 0.8
+		if
+			not above
+			and flatLook.Magnitude > 1e-6
+			and (flatToward.Magnitude < 1e-6 or flatToward.Unit:Dot(flatLook.Unit) < cfg.swingPullDot)
+		then
 			forward = flatLook.Unit
 		end
 		local dir = forward * sw.stick.Z + right * sw.stick.X

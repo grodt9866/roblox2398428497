@@ -94,7 +94,8 @@ An original Roblox multiplayer game in the arm-locomotion genre (Gorilla Tag, GI
 | Fling multiplier | 1.3–1.6 |
 | Max fling | 45 |
 | Chain speed | 32 |
-| Assist run | 19 (Kai lowered it from 22 on 2026-12-11) |
+| Assist run | 21 (Kai: 22 → 19 → 21 on 2026-12-11) |
+| Climbing | W always pulls toward a hand above you while you look up (climbPullY 0.3, climbLookY 0.2) |
 | Coyote time | 0.12 s |
 | Gravity | 120 |
 | Air steering | turn 300°/s toward your view, keep 85% of speed on a U-turn |
