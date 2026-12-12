@@ -7,6 +7,7 @@
 | 2026-12-09 | Map is friendly, not scary. Only monsters and captures are scary. | Kai, chat |
 | 2026-12-12 | The Listener becomes a scary-looking monkey (original: gaunt, hairless, knuckle-walking, no face, brass horns with toothed throats where the face should be). Replaces "not ape-like". | Kai, chat |
 | 2026-12-12 | Don't change the screen for monster warnings: keep it working like GILLA (existing edge warning left as is; no shake or extra effects). | Kai, chat |
+| 2026-12-12 | **Main game = Hunt round** (like Among Us): each round one player is picked as the monster (the scary monkey) and has 2 minutes to catch every other monkey. Everyone knows who the monster is. Build it first; Salvage and High Water come later. | Kai, chat |
 | 2026-12-09 | **Phase 1 approved.** | Kai, chat |
 | 2026-12-09 | Made for Roblox (PC/phone/tablet/console), **not VR**. | Kai, chat |
 | 2026-12-09 | Fast-paced movement and gameplay; arm swinging fast (skill gap kept, manual swing fastest). | Kai, chat |
@@ -337,3 +338,6 @@ look, HUD and captures need Studio).
 
 Verification: Unit-tested (Lune), 253 passed; lint clean; builds. **Model and animation not tested in Studio.**
 - Later the same day (Kai: "make the monster a monkey", "the face should be a monkey"): added round ears, a long tail and a monkey face (muzzle, black eye sockets with glowing pupils, a mouth of teeth whose jaw drops when chasing). The horns moved to the top of its head.
+
+## 2026-12-12: Design research (5 agents) and Hunt-round plan
+Summary in docs/research/DESIGN_RESEARCH_2026-12-12.md. Plan: docs/superpowers/plans/2026-12-12-phase3c-hunt-round.md.
