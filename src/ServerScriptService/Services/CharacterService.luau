@@ -15,10 +15,17 @@ local FURS = { -- ART_DIRECTION default + a few starter colours
 	{ Color3.fromHex("5C5C66"), Color3.fromHex("D8D2C8") },
 }
 
--- Set by SalvageService during a run: spawn (and fall-respawn) inside the facility instead of the lobby.
+-- Set by SalvageService/HuntService during a run: spawn (and fall-respawn) inside the facility instead of the lobby.
 CharacterService.spawnAt = nil :: { CFrame }?
+-- Set by HuntService: a player-specific spawn (the monster's cage), checked first.
+CharacterService.spawnPointFor = nil :: ((Player) -> CFrame?)?
 
-local function spawnPoint(): CFrame
+local function spawnPoint(player: Player): CFrame
+	local hook = CharacterService.spawnPointFor
+	local own = hook and hook(player)
+	if own then
+		return own
+	end
 	local spots = CharacterService.spawnAt
 	if spots and #spots > 0 then
 		return spots[math.random(1, #spots)]
@@ -38,7 +45,7 @@ function CharacterService.spawn(player: Player)
 	local colours = FURS[(player.UserId % #FURS) + 1]
 	local model = MonkeyRig.build(colours[1], colours[2])
 	model.Name = player.Name
-	model:PivotTo(spawnPoint())
+	model:PivotTo(spawnPoint(player))
 	model.Parent = workspace
 	player.Character = model
 

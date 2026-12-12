@@ -1,13 +1,15 @@
 --!strict
 -- Remote events. The server creates them; clients wait for them.
 -- TuningApplied (Studio only). Salvage (Phase 3a): client→server GrabItem(id, side), ReleaseItem(side, throw),
--- VoteExtract(); server→client RunState(snapshot), Toast(text), MonsterNear(distance). Every server handler type-checks and rate-limits.
+-- VoteExtract(); server→client RunState(snapshot), Toast(text), MonsterNear(distance).
+-- Hunt (Phase 3c): server→client HuntState(snapshot), SonarPing({Vector3}); Lunge both ways (client asks, server
+-- confirms to the monster and every client sees the wind-up). Every server handler type-checks and rate-limits.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Remotes = {}
 
-local NAMES = { "TuningApplied", "GrabItem", "ReleaseItem", "VoteExtract", "RunState", "Toast", "MonsterNear" }
+local NAMES = { "TuningApplied", "GrabItem", "ReleaseItem", "VoteExtract", "RunState", "Toast", "MonsterNear", "HuntState", "SonarPing", "Lunge" }
 
 function Remotes.get(name: string): RemoteEvent
 	local folder = ReplicatedStorage:FindFirstChild("Remotes")

@@ -141,3 +141,24 @@ the far east of the Depot.
 | Jump off a high shelf and land near it | A hard landing is loud: it comes over | | |
 | F2 (Studio): change listener.chaseSpeed / hearRange, press apply | The Listener changes speed/hearing right away | | |
 | Two players: one sprints, one walks | It goes after the loud one | | |
+
+## Hunt round checklist (branch `phase3c-hunt`, the main game)
+Needs at least 2 players. In Studio: **Test** tab → set **Players** to 2 or 3 → **Start**. Each player gets its own
+window. Write Pass / Fail plus a note.
+
+| # | Check | Result |
+|---|---|---|
+| H1 | With 1 player the top says "Waiting for players"; with 2 a 10 s countdown starts | |
+| H2 | One player is picked as the monster; everyone sees who it is; the monster spawns in a cage | |
+| H3 | The monster looks like the scary monkey to the others (monkey face, horns on top, long arms, tail) | |
+| H4 | Survivors start at the hub and have 15 s to run before the cage disappears | |
+| H5 | The monster is a bit faster on the ground but can't wall-jump more than once | |
+| H6 | Touching a monkey as the monster catches it: puff of stuffing, "X was caught!" | |
+| H7 | A caught player sees "You were caught: watching ..." and E / Next switches who they watch | |
+| H8 | Monster: F (or Y on a gamepad, or the Lunge button on a phone) crouches half a second, then pounces forward; cooldown 6 s | |
+| H9 | Every 20 s the monster sees red columns where monkeys moved or made noise; a monkey who stands still doesn't show | |
+| H10 | Survivors see "SONAR in 3... freeze!" before each pulse | |
+| H11 | Catching everyone: "The monster wins!"; surviving 2:00: "The monkeys win!" | |
+| H12 | After results everyone returns to the lobby, the next round starts, and a different player is the monster | |
+| H13 | If the monster leaves mid-round, the monkeys win straight away | |
+| H14 | The screen itself isn't changed (no shake or extra effects) | |

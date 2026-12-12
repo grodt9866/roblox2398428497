@@ -61,9 +61,11 @@ function SalvageHud.init()
 	end
 
 	local timer = label(gui, "Timer", Enum.Font.FredokaOne, UDim2.fromOffset(200, 48), UDim2.new(0.5, -100, 0, 8))
+	timer.Visible = false -- only shown while a Salvage run is going (the Hunt round has its own HUD)
 	local bananas =
 		label(gui, "Bananas", Enum.Font.BuilderSans, UDim2.fromOffset(260, 40), UDim2.new(0.5, -130, 0, 62))
 	bananas.BackgroundColor3 = BANANA
+	bananas.Visible = false
 	local carry = label(gui, "Carry", Enum.Font.BuilderSans, UDim2.fromOffset(220, 34), UDim2.new(0.5, -110, 1, -120))
 	carry.Visible = false
 
@@ -196,6 +198,7 @@ function SalvageHud.init()
 		local muts = if typeof(s.mutators) == "table" and #s.mutators > 0
 			then "  [" .. table.concat(s.mutators, ", ") .. "]"
 			else ""
+		timer.Visible = true
 		if phase == "Lobby" then
 			timer.Text = "Next run in " .. fmtTime(left)
 		elseif phase == "Intro" then

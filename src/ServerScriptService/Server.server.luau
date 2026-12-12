@@ -9,4 +9,5 @@ require(Services.NoiseService).init()
 require(Services.MovementGuardService).init()
 require(Services.ItemService).init()
 require(Services.RecyclerService).init()
-require(Services.SalvageService).init()
+-- Kai, 2026-12-12: the Hunt round is the main game. Salvage stays in the code for later.
+require(Services.HuntService).init()

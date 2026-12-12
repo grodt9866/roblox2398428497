@@ -84,7 +84,10 @@ Pacing (Kai: fast-paced like GILLA): short rounds, quick restarts, and no long w
   - **The Ceiling Thing**: ambush monster. Waits in vents and drops when a player passes under quietly.
     It telegraphs with dripping and creaking first.
 
-### 4.2 Hunt (one player is the monster)
+### 4.2 Hunt (one player is the monster) — **the main game** (Kai, 2026-12-12)
+- Built in Phase 3c: 2+ players, 10 s intermission → 15 s head start (monster caged, everyone knows who it is) →
+  120 s hunt → results. Monster: faster on the ground (23), 1 wall jump, sonar every 20 s, lunge (F) with a 0.5 s
+  wind-up and 6 s cooldown. Tuning in `Config/Hunt.luau`. Bullets below are the original design.
 - 4–10 players (see §4.4). Monster chosen by a **fair rotation queue** (whoever waited longest; opt-out allowed).
 - Round: 10 s map vote → 15 s survivor head start (monster blinded) → 120 s hunt (configurable).
 - Monster: larger, faster on the ground, weaker climber, heavy footsteps survivors can hear.

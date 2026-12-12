@@ -341,3 +341,16 @@ Verification: Unit-tested (Lune), 253 passed; lint clean; builds. **Model and an
 
 ## 2026-12-12: Design research (5 agents) and Hunt-round plan
 Summary in docs/research/DESIGN_RESEARCH_2026-12-12.md. Plan: docs/superpowers/plans/2026-12-12-phase3c-hunt-round.md.
+
+## 2026-12-12: Phase 3c Hunt round built (branch `phase3c-hunt`)
+- The game now runs Hunt rounds instead of Salvage (Salvage code kept for later).
+- Pure `HuntRound` (phases, fair monster rotation, catches, leaving players) and `Sonar` (only movers/noisy
+  monkeys show, jittered), with 17 new Lune tests.
+- `HuntService` builds The Depot each round. The monster is caged during the head start and plays with the normal
+  monkey physics under monster tuning, wearing the scary-monkey model. Catches happen on contact (4.5 studs) and
+  leave a short stuffing puff. Sonar pings go to the monster only, and the lunge is server-confirmed.
+- Client: `HuntHud` (banner, timer, role, lunge button, in-world sonar columns, spectating). The camera follows a
+  survivor when you're caught. Lunge is F / gamepad Y (Q and X were already taken).
+- Not done yet: Audrey review (Kai said pause after the build).
+
+Verification: Unit-tested (Lune), 270 passed; lint clean; builds. **Not tested in Studio** (all of the Roblox side).

@@ -46,7 +46,10 @@ An original Roblox multiplayer game in the arm-locomotion genre (Gorilla Tag, GI
 - Nothing has been tested in Studio, multiplayer or on devices.
 
 ### What's left (next steps, in order)
-0. **Newest work (2026-12-11):** branch `phase3b-listener` (built on `wall-moves`, which has all movement changes:
+0. **Newest work (2026-12-12):** branch `phase3c-hunt` (built on `phase3b-listener`). Kai made the **Hunt round
+   the main game** (one player is the monster, 2 minutes to catch everyone; Salvage/High Water later). Built, not
+   yet reviewed by Audrey (Kai said pause). Next: Kai's Studio test (TESTING_GUIDE "Hunt round checklist").
+   **Previous (2026-12-11):** branch `phase3b-listener` (built on `wall-moves`, which has all movement changes:
    walk/sprint, wall run/jump, mantle, air steering, reach 3.5) adds Phase 3b, the Listener and noise. Waiting on
    Audrey's 3b review fixes (see AUDREY_REPORTS) and then Kai's Studio test (TESTING_GUIDE "Phase 3b Listener
    checklist"). Nothing is merged to `main`.

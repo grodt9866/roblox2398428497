@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage.Shared
 local Movement = require(Shared.Config.Movement)
+local Hunt = require(Shared.Config.Hunt)
 local LocomotionCore = require(Shared.Core.LocomotionCore)
 local AssistDriver = require(Shared.Core.AssistDriver)
 local SwingDriver = require(Shared.Core.SwingDriver)
@@ -44,12 +45,21 @@ local function applyMoveScale()
 	if typeof(slow) ~= "number" or slow ~= slow or slow < 0.3 or slow > 1 then
 		slow = 1
 	end
-	for k, v in MovementScale.apply(baseMovement, (scale :: number) * (slow :: number)) do
+	local base = baseMovement
+	if Players.LocalPlayer:GetAttribute("HuntRole") == "Monster" then
+		-- the Hunt monster: faster on the ground, worse at climbing (Config/Hunt)
+		base = table.clone(baseMovement)
+		for k, v in Hunt.monster do
+			base[k] = v
+		end
+	end
+	for k, v in MovementScale.apply(base, (scale :: number) * (slow :: number)) do
 		(Movement :: any)[k] = v
 	end
 end
 workspace:GetAttributeChangedSignal("MoveScale"):Connect(applyMoveScale)
 Players.LocalPlayer:GetAttributeChangedSignal("CarrySlow"):Connect(applyMoveScale)
+Players.LocalPlayer:GetAttributeChangedSignal("HuntRole"):Connect(applyMoveScale)
 applyMoveScale()
 local world = RobloxWorld.new({})
 local EYE = Vector3.new(0, 0.85, 0)
@@ -98,6 +108,14 @@ local function setup(model: Model)
 		swing = SwingDriver.new(),
 	}
 	world.setIgnore(characterList())
+end
+
+-- Hunt monster lunge (server-confirmed): freeze for the wind-up, then pounce.
+local frozenUntil = 0
+local pounceAt: number? = nil
+function LocomotionController.lunge(windup: number)
+	frozenUntil = os.clock() + windup
+	pounceAt = frozenUntil
 end
 
 -- After a climb-over, a hand still held down doesn't re-grab until you let go and click again.
@@ -153,6 +171,21 @@ local function onStep(dt: number)
 	local snap = InputController.read(camera)
 	local look = CameraController.lookVector()
 	local s = r.state
+	local now = os.clock()
+	if now < frozenUntil then
+		-- monster lunge wind-up: crouch in place, then pounce along the view
+		snap.move = Vector3.zero
+		snap.jump = false
+		snap.plantL, snap.plantR, snap.handToggle = false, false, false
+	elseif pounceAt and now >= pounceAt then
+		pounceAt = nil
+		local flat = Vector3.new(look.X, 0, look.Z)
+		flat = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.new(0, 0, -1)
+		s.vel = flat * Hunt.lungeSpeed + Vector3.new(0, Hunt.lungeUp, 0)
+		s.grounded = false
+		s.coyote = 0
+		s.noGrab = math.max(s.noGrab, 0.4)
+	end
 	s.root = r.root.Position -- accept what Roblox physics did (pushed by boxes, etc.)
 	local aimFrom = s.root + EYE
 

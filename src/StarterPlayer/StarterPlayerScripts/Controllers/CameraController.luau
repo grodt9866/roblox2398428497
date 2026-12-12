@@ -12,6 +12,7 @@ local CameraController = {
 	mouseFree = false, -- set by the Studio tuning panel
 	yaw = 0,
 	pitch = 0,
+	follow = nil :: BasePart?, -- Hunt spectating: when you have no character, watch this player from behind
 }
 
 local MOUSE_SENS = 0.0035
@@ -77,10 +78,14 @@ function CameraController.init()
 
 		local character = Players.LocalPlayer.Character
 		local root = character and character.PrimaryPart
+		local rot = CFrame.fromEulerAnglesYXZ(CameraController.pitch, CameraController.yaw, 0)
 		if not root then
+			local target = CameraController.follow
+			if target and target.Parent then
+				camera.CFrame = rot + target.Position - rot.LookVector * (THIRD_BACK + 3) + Vector3.new(0, 2, 0)
+			end
 			return
 		end
-		local rot = CFrame.fromEulerAnglesYXZ(CameraController.pitch, CameraController.yaw, 0)
 		local eye = root.Position + EYE
 		if CameraController.thirdPerson then
 			camera.CFrame = rot + eye - rot.LookVector * THIRD_BACK + Vector3.new(0, 1, 0)
