@@ -1,13 +1,15 @@
 --!strict
 -- The Listener, built from parts. Kai, 2026-12-12: "the monster isn't scary... make it a scary looking monkey".
 -- Original design (ART_DIRECTION): a tall, gaunt, hairless monkey that knuckle-walks on arms far too long for it.
--- It has no face: where a face should be, a cluster of old brass listening horns grows out of a smooth head.
--- Each horn's throat is lined with pale teeth and glows red when it hunts. The horns swivel toward what it hears.
+-- Monkey face (Kai): long muzzle, deep black eye sockets with pinprick pupils, a gaping mouth of jagged teeth.
+-- A cluster of old brass listening horns grows out of the top of its head, throats lined with teeth; pupils and
+-- throats glow red when it hunts. The whole head turns toward what it hears.
 -- To chase it rears up on its hind legs and reaches forward with both arms.
 -- Greybox-level art; the real model comes with the Phase 3d art milestone.
 local ListenerModel = {}
 
 local SKIN = Color3.fromRGB(196, 186, 176) -- pallid, hairless
+local MUZZLE = Color3.fromRGB(150, 128, 122) -- darker, leathery
 local SHADE = Color3.fromRGB(120, 104, 100) -- knuckles, joints, ribs
 local ICHOR = Color3.fromRGB(16, 14, 18)
 local BRASS = Color3.fromRGB(150, 112, 50)
@@ -19,7 +21,7 @@ local GLOW_HUNT = Color3.fromRGB(255, 40, 30)
 local HIP = Vector3.new(0, 2.6, 1.6)
 local SHOULDER = Vector3.new(1.5, 4.6, -0.6)
 local HIP_JOINT = Vector3.new(0.9, 2.6, 1.8)
-local FACE = Vector3.new(0, 5.0, -2.3)
+local HEAD = Vector3.new(0, 5.0, -1.8)
 
 -- kind: "body" (rigid with the upper body), "hips" (rigid with the pelvis), "arm"/"leg" (swing about `joint`),
 -- "horn" (posed with the head aim)
@@ -77,15 +79,34 @@ function ListenerModel.build(at: Vector3): Rig
 	end
 	add(part(m, "Ichor", Enum.PartType.Ball, Vector3.new(1.1, 0.4, 1.4), ICHOR), CFrame.new(0.5, 5.7, 0.1), "body")
 
-	-- smooth, faceless head hanging low in front of the shoulders
+	-- a monkey head hanging low in front of the shoulders; it turns toward what it hears (posed with the aim)
 	add(part(m, "Neck", Enum.PartType.Ball, Vector3.one * 1.1, SKIN), CFrame.new(0, 5.0, -1.4), "body")
-	add(part(m, "Head", Enum.PartType.Ball, Vector3.one * 1.9, SKIN), CFrame.new(0, 5.0, -1.8), "body")
-	-- big round monkey ears so it reads as a monkey at a glance
+	add(part(m, "Head", Enum.PartType.Ball, Vector3.one * 1.9, SKIN), CFrame.new(), "horn")
+	add(part(m, "Brow", Enum.PartType.Block, Vector3.new(1.6, 0.35, 0.5), SHADE), CFrame.new(0, 0.38, -0.72) * CFrame.Angles(-0.2, 0, 0), "horn")
+	add(part(m, "Muzzle", Enum.PartType.Ball, Vector3.one * 1.3, MUZZLE), CFrame.new(0, -0.4, -0.72), "horn")
 	for _, side in { -1, 1 } do
+		-- deep black eye sockets with tiny glowing pupils
+		add(part(m, "Socket", Enum.PartType.Ball, Vector3.one * 0.55, ICHOR), CFrame.new(side * 0.4, 0.12, -0.72), "horn")
+		local pupil = part(m, "Pupil", Enum.PartType.Ball, Vector3.one * 0.14, GLOW_IDLE)
+		pupil.Material = Enum.Material.Neon
+		add(pupil, CFrame.new(side * 0.4, 0.12, -0.98), "horn")
+		table.insert(throats, pupil)
+		add(part(m, "Nostril", Enum.PartType.Ball, Vector3.one * 0.14, ICHOR), CFrame.new(side * 0.14, -0.2, -1.33), "horn")
+		-- big round monkey ears
 		local ear = part(m, "Ear", Enum.PartType.Cylinder, Vector3.new(0.2, 1.1, 1.1), SKIN)
-		add(ear, CFrame.new(side * 1.0, 5.3, -1.6) * CFrame.Angles(0, side * 0.3, 0), "body")
+		add(ear, CFrame.new(side * 1.0, 0.3, 0.2) * CFrame.Angles(0, side * 0.3, 0), "horn")
 		local inner = part(m, "EarInner", Enum.PartType.Cylinder, Vector3.new(0.22, 0.7, 0.7), SHADE)
-		add(inner, CFrame.new(side * 1.02, 5.3, -1.6) * CFrame.Angles(0, side * 0.3, 0), "body")
+		add(inner, CFrame.new(side * 1.02, 0.3, 0.2) * CFrame.Angles(0, side * 0.3, 0), "horn")
+	end
+	-- gaping mouth full of jagged teeth; the lower jaw drops open when it chases
+	add(part(m, "Mouth", Enum.PartType.Block, Vector3.new(0.95, 0.45, 0.3), ICHOR), CFrame.new(0, -0.68, -1.22), "horn")
+	add(part(m, "Jaw", Enum.PartType.Block, Vector3.new(1.0, 0.22, 0.75), MUZZLE), CFrame.new(0, -0.98, -1.0), "jaw")
+	for k = -3, 3 do
+		local x = k * 0.13
+		local up = part(m, "Tooth", Enum.PartType.Wedge, Vector3.new(0.1, 0.26, 0.12), TOOTH)
+		add(up, CFrame.new(x, -0.55, -1.34) * CFrame.Angles(math.rad(180), 0, 0), "horn")
+		local low = part(m, "Tooth", Enum.PartType.Wedge, Vector3.new(0.1, 0.22, 0.12), TOOTH)
+		add(low, CFrame.new(x, -0.82, -1.34), "jaw")
 	end
 	-- long thin tail curling up and over from the pelvis
 	for i = 1, 7 do
@@ -115,20 +136,24 @@ function ListenerModel.build(at: Vector3): Rig
 		add(part(m, "Foot", Enum.PartType.Block, Vector3.new(0.7, 0.3, 1.2), SHADE), CFrame.new(0, -2.45, -0.1), "leg", side, j)
 	end
 
-	-- the "face": brass horns grow out where the face should be, throats lined with teeth (posed with the aim)
-	add(part(m, "Hub", Enum.PartType.Ball, Vector3.one * 0.9, BRASS), CFrame.new(), "horn")
+	-- brass listening horns grow out of the top of its head, throats lined with teeth (posed with the aim)
+	local crown = CFrame.new(0, 0.95, 0.25) * CFrame.Angles(0.6, 0, 0)
+	local function addHorn(p: BasePart, cf: CFrame)
+		add(p, crown * cf, "horn")
+	end
+	addHorn(part(m, "Hub", Enum.PartType.Ball, Vector3.one * 0.7, BRASS), CFrame.new())
 	local dirs = { { 0, 0.45, 1.2 }, { -0.75, 0, 1.0 }, { 0.75, 0, 1.0 }, { 0, -0.5, 0.9 } }
 	for i, d in dirs do
-		local tip = Vector3.new(d[1], d[2], -d[3]) * 1.5
-		local pipe = part(m, "Pipe" .. i, Enum.PartType.Cylinder, Vector3.new(tip.Magnitude, 0.3, 0.3), BRASS)
-		add(pipe, CFrame.lookAt(tip / 2, tip) * CFrame.Angles(0, math.rad(90), 0), "horn")
+		local tip = Vector3.new(d[1], d[2], -d[3]) * 1.0
+		local pipe = part(m, "Pipe" .. i, Enum.PartType.Cylinder, Vector3.new(tip.Magnitude, 0.22, 0.22), BRASS)
+		addHorn(pipe, CFrame.lookAt(tip / 2, tip) * CFrame.Angles(0, math.rad(90), 0))
 		local bellAt = CFrame.lookAt(tip, tip * 1.2)
-		local bell = part(m, "Bell" .. i, Enum.PartType.Cylinder, Vector3.new(0.5, 1.3, 1.3), BRASS)
+		local bell = part(m, "Bell" .. i, Enum.PartType.Cylinder, Vector3.new(0.4, 0.9, 0.9), BRASS)
 		bell.Material = Enum.Material.Metal
-		add(bell, bellAt * CFrame.Angles(0, math.rad(90), 0), "horn")
-		local throat = part(m, "Throat" .. i, Enum.PartType.Cylinder, Vector3.new(0.52, 0.8, 0.8), GLOW_IDLE)
+		addHorn(bell, bellAt * CFrame.Angles(0, math.rad(90), 0))
+		local throat = part(m, "Throat" .. i, Enum.PartType.Cylinder, Vector3.new(0.42, 0.55, 0.55), GLOW_IDLE)
 		throat.Material = Enum.Material.Neon
-		add(throat, bellAt * CFrame.Angles(0, math.rad(90), 0), "horn")
+		addHorn(throat, bellAt * CFrame.Angles(0, math.rad(90), 0))
 		table.insert(throats, throat)
 		local light = Instance.new("PointLight")
 		light.Color = GLOW_HUNT
@@ -138,8 +163,8 @@ function ListenerModel.build(at: Vector3): Rig
 		table.insert(lights, light)
 		for t = 0, 5 do
 			local a = t / 6 * math.pi * 2
-			local tooth = part(m, "Tooth", Enum.PartType.Wedge, Vector3.new(0.12, 0.3, 0.18), TOOTH)
-			add(tooth, bellAt * CFrame.Angles(0, 0, a) * CFrame.new(0, 0.52, -0.18) * CFrame.Angles(math.rad(180), 0, 0), "horn")
+			local tooth = part(m, "Tooth", Enum.PartType.Wedge, Vector3.new(0.08, 0.2, 0.12), TOOTH)
+			addHorn(tooth, bellAt * CFrame.Angles(0, 0, a) * CFrame.new(0, 0.36, -0.12) * CFrame.Angles(math.rad(180), 0, 0))
 		end
 	end
 
@@ -170,7 +195,7 @@ function ListenerModel.pose(rig: Rig, at: Vector3, facing: Vector3, lookAt: Vect
 	end
 
 	-- horns: aim at the sound; when listening, snap in small twitches (held for 0.15 s at a time)
-	local face = upper * CFrame.new(FACE)
+	local face = upper * CFrame.new(HEAD)
 	local aim = if lookAt and (lookAt - face.Position).Magnitude > 0.5
 		then CFrame.lookAt(face.Position, lookAt)
 		else face
@@ -187,6 +212,8 @@ function ListenerModel.pose(rig: Rig, at: Vector3, facing: Vector3, lookAt: Vect
 		local cf: CFrame
 		if p.kind == "horn" then
 			cf = aim * p.base
+		elseif p.kind == "jaw" then
+			cf = aim * CFrame.new(0, if chase then -0.3 - 0.1 * math.sin(t * 20) else 0, 0) * p.base
 		elseif p.kind == "arm" then
 			-- knuckle-walk: arms swing in turn; chasing, they reach forward and claw (and undo the body's rear-up)
 			local swing = if chase
@@ -207,9 +234,11 @@ function ListenerModel.pose(rig: Rig, at: Vector3, facing: Vector3, lookAt: Vect
 	workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
 
 	local glow = if chase then 0.6 + 0.4 * math.sin(t * 14) elseif listen then 0.25 else 0
-	for i, th in rig.throats do
+	for _, th in rig.throats do
 		th.Color = GLOW_IDLE:Lerp(GLOW_HUNT, glow)
-		rig.lights[i].Brightness = glow * 3
+	end
+	for _, l in rig.lights do
+		l.Brightness = glow * 3
 	end
 end
 

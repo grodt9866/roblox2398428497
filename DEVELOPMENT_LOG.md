@@ -336,3 +336,4 @@ look, HUD and captures need Studio).
   screen warning is unchanged (Kai: "don't change the screen").
 
 Verification: Unit-tested (Lune), 253 passed; lint clean; builds. **Model and animation not tested in Studio.**
+- Later the same day (Kai: "make the monster a monkey", "the face should be a monkey"): added round ears, a long tail and a monkey face (muzzle, black eye sockets with glowing pupils, a mouth of teeth whose jaw drops when chasing). The horns moved to the top of its head.
