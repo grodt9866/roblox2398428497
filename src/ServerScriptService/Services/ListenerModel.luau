@@ -80,6 +80,20 @@ function ListenerModel.build(at: Vector3): Rig
 	-- smooth, faceless head hanging low in front of the shoulders
 	add(part(m, "Neck", Enum.PartType.Ball, Vector3.one * 1.1, SKIN), CFrame.new(0, 5.0, -1.4), "body")
 	add(part(m, "Head", Enum.PartType.Ball, Vector3.one * 1.9, SKIN), CFrame.new(0, 5.0, -1.8), "body")
+	-- big round monkey ears so it reads as a monkey at a glance
+	for _, side in { -1, 1 } do
+		local ear = part(m, "Ear", Enum.PartType.Cylinder, Vector3.new(0.2, 1.1, 1.1), SKIN)
+		add(ear, CFrame.new(side * 1.0, 5.3, -1.6) * CFrame.Angles(0, side * 0.3, 0), "body")
+		local inner = part(m, "EarInner", Enum.PartType.Cylinder, Vector3.new(0.22, 0.7, 0.7), SHADE)
+		add(inner, CFrame.new(side * 1.02, 5.3, -1.6) * CFrame.Angles(0, side * 0.3, 0), "body")
+	end
+	-- long thin tail curling up and over from the pelvis
+	for i = 1, 7 do
+		local a = i / 7 * math.pi * 1.1
+		local r = 2.4
+		local seg = part(m, "Tail", Enum.PartType.Ball, Vector3.one * (0.5 - i * 0.03), SKIN)
+		add(seg, CFrame.new(0, 2.6 + math.sin(a) * r, 2.6 + (1 - math.cos(a)) * r * 0.6), "hips")
+	end
 
 	-- arms far too long: they reach the floor from high shoulders, with big knuckled hands
 	for _, side in { -1, 1 } do
