@@ -397,7 +397,16 @@ local function substep(s: State, input: Input, world: World, h: number, cfg: any
 	end
 
 	if count > 0 then
-		s.wallJumps = cfg.maxWallJumps
+		-- Auto-run hands brush walls in mid-air: those touches must not refill jumps, or holding into a wall
+		-- and mashing Jump climbs it forever (Kai, 2026-12-12). Only a floor under you, or a real swing grab, refills.
+		local refill = not input.noFling
+		if not refill then
+			local floor = world.sphereCast(s.root, s.root + Vec.new(0, -cfg.groundProbe, 0), cfg.bodyRadius - SKIN)
+			refill = floor ~= nil and floor.normal.Y > 0.5
+		end
+		if refill then
+			s.wallJumps = cfg.maxWallJumps
+		end
 		local old = s.root
 		local move = total / count
 		if icy then
@@ -418,7 +427,9 @@ local function substep(s: State, input: Input, world: World, h: number, cfg: any
 		s.wasPlanted = true
 		s.plantedFor += h
 		s.grounded = false
-		s.coyote = cfg.coyoteTime
+		if refill then
+			s.coyote = cfg.coyoteTime
+		end
 		return
 	end
 

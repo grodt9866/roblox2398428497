@@ -173,7 +173,7 @@ local function move(dt: number)
 			end
 		end
 	end
-	ListenerModel.pose(r, pos, facing, if ord then ord.lookAt else nil)
+	ListenerModel.pose(r, pos, facing, if ord then ord.lookAt else nil, if ord then ord.state else nil, os.clock())
 end
 
 local function warnNearby()

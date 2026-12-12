@@ -19,7 +19,7 @@ dismemberment (stuffing and ichor, never realistic blood). See the sample page i
 ## Monsters (original)
 | Monster | Silhouette | Signature |
 |---|---|---|
-| The Listener | Low slug-like body carrying a cluster of brass listening horns. Not ape-like | Gramophone crackle. Horns swivel toward noise |
+| The Listener | A tall, gaunt, hairless monkey that knuckle-walks on arms too long for it. No face: a cluster of brass listening horns, throats lined with teeth, grows where the face should be (Kai, 2026-12-12) | Gramophone crackle. Horns swivel toward noise; throats glow red when it hunts |
 | The Warden | Boxy security-robot torso on stilt legs, one lamp eye | Searchlight cone and a servo whine |
 | The Ceiling Thing | Hairy bundle with long dangling arms | Dripping and creak before it drops |
 | The Drowner (High Water dock) | Pale eel with a lure light | Bubbles and a lure glow rising before it strikes |

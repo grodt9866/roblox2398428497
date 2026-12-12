@@ -5,6 +5,8 @@
 |---|---|---|
 | 2026-12-09 | Build an original Roblox game in GILLA VR's genre. Movement and character first. Audrey reviews every phase. | Kai's master brief |
 | 2026-12-09 | Map is friendly, not scary. Only monsters and captures are scary. | Kai, chat |
+| 2026-12-12 | The Listener becomes a scary-looking monkey (original: gaunt, hairless, knuckle-walking, no face, brass horns with toothed throats where the face should be). Replaces "not ape-like". | Kai, chat |
+| 2026-12-12 | Don't change the screen for monster warnings: keep it working like GILLA (existing edge warning left as is; no shake or extra effects). | Kai, chat |
 | 2026-12-09 | **Phase 1 approved.** | Kai, chat |
 | 2026-12-09 | Made for Roblox (PC/phone/tablet/console), **not VR**. | Kai, chat |
 | 2026-12-09 | Fast-paced movement and gameplay; arm swinging fast (skill gap kept, manual swing fastest). | Kai, chat |
@@ -321,3 +323,16 @@ Rulings during the build (also in the SDD ledger):
 
 Verification: Unit-tested (Lune), 230 passed; lint clean; builds. **Not tested in Studio** (pathfinding, model
 look, HUD and captures need Studio).
+
+## 2026-12-12: No more flying up walls; scarier Listener
+- **Bug (Kai):** "I can fly when I double jump". Holding into a wall and mashing Jump climbed it forever (55 studs in
+  a test). The auto-run hands touched the wall in mid-air, and each touch refilled your jump and wall jumps.
+  Fix: auto-run hand touches only refill jumps when there's floor under you. Swing-mode grabs still refill.
+  New `tests/NoFly.spec.luau` (20 cases, failed before the fix).
+- **Listener look (Kai):** "the monster isn't scary", "make it a scary looking monkey". It's now a tall,
+  gaunt, hairless, knuckle-walking monkey with arms too long for it. It has no face: brass horns with toothed,
+  glowing throats grow where the face should be. It freezes and twitches its horns when listening. It rears up and
+  claws forward when chasing, with the throats glowing red. Visual only: speeds and rules are unchanged. The
+  screen warning is unchanged (Kai: "don't change the screen").
+
+Verification: Unit-tested (Lune), 253 passed; lint clean; builds. **Model and animation not tested in Studio.**
