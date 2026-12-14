@@ -452,3 +452,7 @@ Verification: Unit-tested (Lune), 297 passed; lint clean; builds. Not tested in 
   points: no overlaps. Used by Salvage and the Hunt Depot arena.
 
 Verification: Unit-tested (Lune), 297 passed; lint clean; builds. Not tested in Studio.
+
+
+### 2026-12-14: monster matches Kai's reference picture
+Kai sent a picture ("monster like this"): a charcoal-black rocky ape crawling on huge long arms, long-fingered hands, small head, pale bone face, glowing white eyes, huge flat-toothed grin. `ListenerModel` was rebuilt in code to match (horns removed; grin gapes when chasing). Used by the Hunt monster and the Salvage Listener. Verification: Unit-tested (Lune) 297 passed, lint clean, builds. Not tested — blocked: needs Studio on Kai's machine.

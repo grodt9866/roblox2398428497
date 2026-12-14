@@ -49,3 +49,7 @@ No unvetted free models. Every imported asset is logged in `assets/ASSET_LOG.md`
 owner).
 
 - 2026-12-14 (Kai: "more scary"): the monkey monster is 35% bigger, red glowing eyes light its face, wide fanged maw that gapes in a chase, hooked claws, mangy fur, scars, stuffing from a torn shoulder, twitchy head.
+
+
+## Monkey monster (Kai's reference, 2026-12-14)
+Charcoal-black, rough stone-like skin (Slate). Crawls low on enormous long arms with huge long-fingered hands. Small dark head between massive shoulders, pale bone face, deep sockets with glowing white eyes, a far-too-wide grin of flat teeth that gapes open in a chase. No horns. Built from parts in code.
