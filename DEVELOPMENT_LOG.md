@@ -464,3 +464,6 @@ Kai: "if you're the monster you can select attacks and add a shop with skins and
 - **12 new monkey skins**, later ones rank-locked.
 - **XP and ranks** (Core/Progression): 20 XP per game + 2 per banana. Ranks Sprout, Climber, Swinger, Canopy, Treetop, Jungle Legend. Lobby XP bar, Level and Rank on the leaderboard, level-up message.
 Verification: Unit-tested (Lune) 304 passed, lint clean, builds. Not tested — blocked: needs Studio on Kai's machine.
+
+### 2026-12-14: party, friends and invites
+Kai: "Add party friends and invite system". Party button (top right, whenever you're not in a game, title screen included): invite anyone in your server (Roblox friends listed first with a star), Join/No pop-up, up to 4 per party, leave party. The leader's mode pick takes the whole party. "Invite friends to the game" opens Roblox's own invite window (SocialService). Core/Party (pure), PartyService, PartyHud. Verification: Unit-tested (Lune) 308 passed, lint clean, builds. Not tested — blocked: needs Studio on Kai's machine (Roblox's invite window only works in a published game, not in Studio).

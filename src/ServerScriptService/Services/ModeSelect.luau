@@ -11,10 +11,20 @@ local TokenBucket = require(Shared.Core.TokenBucket)
 local Remotes = require(Shared.Net.Remotes)
 local SalvageService = require(script.Parent.SalvageService)
 local CharacterService = require(script.Parent.CharacterService)
+local PartyService = require(script.Parent.PartyService)
 
 local ModeSelect = {}
 
 local limit = TokenBucket.new(3)
+
+local function apply(player: Player, mode: string)
+	player:SetAttribute("Mode", mode)
+	if mode == "Salvage" and SalvageService.joinable() then
+		SalvageService.join(player) -- co-op: hop into a run that's already going
+	elseif not player.Character then
+		CharacterService.spawn(player) -- you were out (caught / drowned): back to the lobby to wait for the next game
+	end
+end
 
 local function onPick(player: Player, mode: any)
 	if typeof(mode) ~= "string" or #mode > 20 or not Modes.byId[mode] then
@@ -23,11 +33,13 @@ local function onPick(player: Player, mode: any)
 	if not TokenBucket.take(limit, player, os.clock()) or player:GetAttribute("InGame") then
 		return
 	end
-	player:SetAttribute("Mode", mode)
-	if mode == "Salvage" and SalvageService.joinable() then
-		SalvageService.join(player) -- co-op: hop into a run that's already going
-	elseif not player.Character then
-		CharacterService.spawn(player) -- you were out (caught / drowned): back to the lobby to wait for the next game
+	apply(player, mode)
+	-- a party leader's pick takes the whole party along (anyone not in the middle of a game)
+	for _, m in PartyService.followers(player) do
+		if not m:GetAttribute("InGame") and m:GetAttribute("Mode") ~= mode then
+			apply(m, mode)
+			Remotes.get("Toast"):FireClient(m, ("Your party leader picked %s"):format(Modes.byId[mode].name))
+		end
 	end
 end
 

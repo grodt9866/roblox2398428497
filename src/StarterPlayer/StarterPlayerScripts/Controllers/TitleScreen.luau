@@ -204,6 +204,12 @@ function TitleScreen.init()
 		hide()
 	end
 	MenuHud.onChangeMode = show
+	-- your party leader picked a mode for you: into the lobby with them
+	player:GetAttributeChangedSignal("Mode"):Connect(function()
+		if gui.Enabled and player:GetAttribute("Mode") ~= nil then
+			hide()
+		end
+	end)
 	shop.Activated:Connect(function()
 		MenuHud.open("shop")
 	end)
