@@ -26,6 +26,9 @@ local NoiseService = require(script.Parent.NoiseService)
 local ListenerModel = require(script.Parent.ListenerModel)
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local Rewards = require(Shared.Core.Rewards)
+local MonsterGear = require(Shared.Config.MonsterGear)
+local MonsterAttacks = require(Shared.Core.MonsterAttacks)
+local Progression = require(Shared.Core.Progression)
 
 local HuntService = {}
 
@@ -63,6 +66,13 @@ local huntStartedAt = 0 -- 0 until the cage opens this round
 local currentMonster: number? = nil -- this round's monster, kept through the results screen
 local lastPos: { [number]: Vector3 } = {} -- sonar movement samples
 local trail: { pos: Vector3, at: number }? = nil -- the monster's last believable position (anti-teleport catches)
+-- the monster's attacks and gear this round (Config/MonsterGear); slowed monkeys; snares on the floor
+local attacks: MonsterAttacks.State = MonsterAttacks.new(1, nil)
+local slowUntil: { [Player]: number } = {}
+local snares: { { part: BasePart, until_: number } } = {}
+local ROAR_SECONDS = 3
+local SNARE_LIFE = 30
+local MAX_SNARES = 2
 local MAX_MOVE_SPEED = 60 -- studs/s: faster than anything legit (lunge 41, fling cap 45) plus lag slack
 
 -- True while this player is the monster or a free monkey in the current round.
@@ -84,8 +94,7 @@ local function payOut(now: number)
 				then 0
 				else math.clamp((e.caughtAt or now) - huntStartedAt, 0, Hunt.huntSeconds)
 			local bananas = Rewards.forRound({ role = e.role, won = won, catches = e.catches, survivedSeconds = survived })
-			PlayerDataService.update(p, function(d)
-				d.bananas += bananas
+			PlayerDataService.reward(p, bananas, if won then " (you won!)" else "", function(d)
 				d.rounds += 1
 				d.catches += e.catches
 				if won then
@@ -95,7 +104,6 @@ local function payOut(now: number)
 					end
 				end
 			end)
-			Remotes.get("Toast"):FireClient(p, ("+%d bananas%s"):format(bananas, if won then " (you won!)" else ""))
 		end
 	end
 	entries = {}
@@ -167,7 +175,14 @@ local function makeBody(monster: Player)
 	dropBody()
 	local root = rootOf(monster)
 	local start = if root then root.Position else monsterHome
-	local rig = ListenerModel.build(start)
+	local d = PlayerDataService.get(monster)
+	local skin = MonsterGear.byId[d and d.equipped.mskin or MonsterGear.defaultSkin]
+	local rig = ListenerModel.build(start, {
+		hide = skin and skin.hide,
+		bone = skin and skin.bone,
+		glow = skin and skin.glow,
+		weapon = d and d.equipped.mweapon,
+	})
 	rig.model.Name = "Monster_" .. monster.Name
 	rig.model:SetAttribute("UserId", monster.UserId)
 	body = rig
@@ -287,6 +302,8 @@ local function startRound()
 	end }
 	lungeAt = -math.huge
 	setRoles()
+	local md = round.monster and PlayerDataService.get(playerById(round.monster) :: Player)
+	attacks = MonsterAttacks.new(if md then Progression.level(md.xp) else 1, md and md.equipped.mweapon)
 	sonar = Sonar.new()
 	huntStartedAt = 0
 	lastDecoy = {}
@@ -322,7 +339,19 @@ local function startRound()
 	end
 end
 
+local function clearEffects()
+	for p in slowUntil do
+		p:SetAttribute("MoveScale", nil)
+	end
+	slowUntil = {}
+	for _, sn in snares do
+		sn.part:Destroy()
+	end
+	snares = {}
+end
+
 local function endRound()
+	clearEffects()
 	dropCage()
 	dropBody()
 	CharacterService.modes.Hunt = nil
@@ -361,7 +390,7 @@ local function catchCheck()
 	trail = { pos = mr.Position, at = now }
 	for _, p in Players:GetPlayers() do
 		local r = rootOf(p)
-		if r and round.alive[p.UserId] and (r.Position - mr.Position).Magnitude <= Hunt.catchRadius then
+		if r and round.alive[p.UserId] and (r.Position - mr.Position).Magnitude <= attacks.stats.catchRadius then
 			if HuntRound.catch(round, os.clock(), monster.UserId, p.UserId) then
 				puff(r.Position)
 				local me, them = entries[monster.UserId], entries[p.UserId]
@@ -425,6 +454,16 @@ local function pulse()
 end
 
 local nextPulse = math.huge
+-- what the monster's attack bar shows: each attack with seconds until ready (-1 = locked, needs a higher level)
+local function attackList(now: number): { any }
+	local out = {}
+	for _, a in MonsterGear.attacks do
+		local wait = MonsterAttacks.readyIn(attacks, a.id, now)
+		table.insert(out, { id = a.id, name = a.name, level = a.level, readyIn = if wait == math.huge then -1 else math.ceil(wait) })
+	end
+	return out
+end
+
 local function broadcast()
 	local now = os.clock()
 	local monster = playerById(round.monster)
@@ -443,23 +482,115 @@ local function broadcast()
 			monsterName = if monster then monster.DisplayName else "",
 			winner = round.lastWinner or "",
 			sonarIn = if round.phase == "Hunt" then math.max(0, math.ceil(nextPulse - now)) else -1,
+			attacks = if p.UserId == round.monster then attackList(now) else nil,
 		})
 	end
 end
 
-local function onLunge(player: Player)
+-- A short-lived ring on the floor so everyone sees a roar.
+local function ring(at: Vector3, radius: number, color: Color3)
+	local r = Instance.new("Part")
+	r.Shape = Enum.PartType.Cylinder
+	r.Anchored = true
+	r.CanCollide = false
+	r.CanQuery = false
+	r.CanTouch = false
+	r.Material = Enum.Material.Neon
+	r.Color = color
+	r.Transparency = 0.5
+	r.Size = Vector3.new(0.2, radius * 2, radius * 2)
+	r.CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90))
+	r.Parent = workspace:FindFirstChild("Monsters") or workspace
+	Debris:AddItem(r, 0.6)
+end
+
+local function slow(p: Player, scale: number, seconds: number)
+	p:SetAttribute("MoveScale", scale)
+	slowUntil[p] = math.max(slowUntil[p] or 0, os.clock() + seconds)
+end
+
+-- 10 Hz: wear off slows; spring snares on the first monkey to step in.
+local function tickEffects(now: number)
+	for p, untilAt in slowUntil do
+		if now >= untilAt or p.Parent ~= Players then
+			p:SetAttribute("MoveScale", nil)
+			slowUntil[p] = nil
+		end
+	end
+	for i = #snares, 1, -1 do
+		local sn = snares[i]
+		local sprung = false
+		if now < sn.until_ then
+			for _, p in Players:GetPlayers() do
+				local r = rootOf(p)
+				if r and round.alive[p.UserId] and (r.Position - sn.part.Position).Magnitude <= 3.5 then
+					slow(p, 0.08, attacks.stats.snareSeconds)
+					Remotes.get("Toast"):FireClient(p, "You're stuck in a snare!")
+					sprung = true
+					break
+				end
+			end
+		end
+		if sprung or now >= sn.until_ then
+			sn.part:Destroy()
+			table.remove(snares, i)
+		end
+	end
+end
+
+-- The monster uses one of its attacks (client asks with MonsterAttack(id) or the old Lunge remote).
+local function onAttack(player: Player, id: any)
 	local now = os.clock()
-	if not TokenBucket.take(lungeLimit, player, now) then
+	if typeof(id) ~= "string" or not TokenBucket.take(lungeLimit, player, now) then
 		return
 	end
-	if round.phase ~= "Hunt" or player.UserId ~= round.monster then
+	if round.phase ~= "Hunt" or player.UserId ~= round.monster or not MonsterGear.attackById[id] then
 		return
 	end
-	if now - lungeAt < Hunt.lungeCooldown then
+	local r = rootOf(player)
+	if not r or not MonsterAttacks.use(attacks, id, now) then
 		return
 	end
-	lungeAt = now
-	Remotes.get("Lunge"):FireClient(player, Hunt.lungeWindup)
+	local st = attacks.stats
+	local floor = r.Position - Vector3.new(0, r.Size.Y / 2, 0)
+	if id == "lunge" then
+		lungeAt = now
+		Remotes.get("Lunge"):FireClient(player, Hunt.lungeWindup, st.lungeSpeed)
+	elseif id == "roar" then
+		ring(floor + Vector3.new(0, 0.2, 0), st.roarRadius, Color3.fromRGB(200, 40, 40))
+		for _, p in Players:GetPlayers() do
+			local pr = rootOf(p)
+			if pr and round.alive[p.UserId] and (pr.Position - r.Position).Magnitude <= st.roarRadius then
+				slow(p, st.roarSlow, ROAR_SECONDS)
+				Remotes.get("Toast"):FireClient(p, "The monster ROARED: you're slowed!")
+			end
+		end
+	elseif id == "echo" then
+		ring(floor + Vector3.new(0, 0.2, 0), 8, Color3.fromRGB(255, 255, 255))
+		pulse()
+	elseif id == "snare" then
+		if #snares >= MAX_SNARES then
+			snares[1].part:Destroy()
+			table.remove(snares, 1)
+		end
+		local trap = Instance.new("Part")
+		trap.Name = "Snare"
+		trap.Shape = Enum.PartType.Cylinder
+		trap.Anchored = true
+		trap.CanCollide = false
+		trap.CanQuery = false
+		trap.CanTouch = false
+		trap.Material = Enum.Material.Slate
+		trap.Color = Color3.fromRGB(30, 26, 28)
+		trap.Size = Vector3.new(0.15, 5, 5)
+		trap.CFrame = CFrame.new(floor + Vector3.new(0, 0.08, 0)) * CFrame.Angles(0, 0, math.rad(90))
+		trap.Parent = workspace:FindFirstChild("Monsters") or workspace
+		table.insert(snares, { part = trap, until_ = now + SNARE_LIFE })
+	end
+end
+
+local function onLunge(player: Player)
+	onAttack(player, "lunge")
 end
 
 -- A monkey throws a decoy: a fake noise a little in front of them that shows on the monster's next sonar pulse.
@@ -504,9 +635,11 @@ function HuntService.init()
 		return
 	end
 	Remotes.get("Lunge").OnServerEvent:Connect(onLunge)
+	Remotes.get("MonsterAttack").OnServerEvent:Connect(onAttack)
 	Players.PlayerRemoving:Connect(function(p)
 		HuntRound.leave(round, p.UserId, os.clock())
 		TokenBucket.forget(lungeLimit, p)
+		slowUntil[p] = nil
 		TokenBucket.forget(decoyLimit, p)
 		lastDecoy[p.UserId] = nil
 		lastPos[p.UserId] = nil
@@ -575,9 +708,10 @@ function HuntService.init()
 					elseif round.phase == "Hunt" then
 						dropCage()
 						huntStartedAt = now
-						nextPulse = now + Hunt.sonarEvery
+						nextPulse = now + attacks.stats.sonarEvery
 						toast("The monster is loose! Survive 2:00. Moving or making noise shows up on its sonar.")
 					elseif round.phase == "Results" then
+						clearEffects()
 						dropCage()
 						dropBody()
 						setRoles()
@@ -598,12 +732,13 @@ function HuntService.init()
 					end
 				end
 				if round.phase == "Hunt" then
+					tickEffects(now)
 					if now >= nextSample then
 						nextSample = now + SAMPLE
 						sampleSonar()
 					end
 					if now >= nextPulse then
-						nextPulse = now + Hunt.sonarEvery
+						nextPulse = now + attacks.stats.sonarEvery
 						pulse()
 					end
 				else

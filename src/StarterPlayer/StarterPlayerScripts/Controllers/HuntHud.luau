@@ -135,10 +135,11 @@ function HuntHud.init()
 			decoyReadyAt = os.clock() + cooldown
 		end
 	end)
-	Remotes.get("Lunge").OnClientEvent:Connect(function(windup: any)
+	Remotes.get("Lunge").OnClientEvent:Connect(function(windup: any, speed: any)
 		if typeof(windup) == "number" and windup >= 0 and windup <= 2 then
 			lastLunge = os.clock()
-			LocomotionController.lunge(windup)
+			local sp = if typeof(speed) == "number" and speed >= 20 and speed <= 45 then speed else nil
+			LocomotionController.lunge(windup, sp)
 		end
 	end)
 
@@ -163,9 +164,7 @@ function HuntHud.init()
 		if processed then
 			return
 		end
-		if input.KeyCode == Enum.KeyCode.F or input.KeyCode == Enum.KeyCode.ButtonY then
-			askLunge()
-		elseif input.KeyCode == Enum.KeyCode.G or input.KeyCode == Enum.KeyCode.DPadUp then
+		if input.KeyCode == Enum.KeyCode.G or input.KeyCode == Enum.KeyCode.DPadUp then
 			askDecoy()
 		elseif input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.Right or input.KeyCode == Enum.KeyCode.DPadRight then
 			watchNext()
@@ -267,7 +266,7 @@ function HuntHud.init()
 		banner.BackgroundColor3 = if monster and running then DANGER else CREAM
 		banner.TextColor3 = if monster and running then CREAM else INK
 
-		lungeButton.Visible = monster and s.phase == "Hunt" and TouchControls.enabled
+		lungeButton.Visible = false -- the monster's attack bar (MonsterAttackHud) does this now
 		decoyButton.Visible = s.role == "Survivor" and s.phase == "Hunt" and TouchControls.enabled
 		decoyButton.Text = if now < decoyReadyAt then tostring(math.ceil(decoyReadyAt - now)) else "Decoy"
 		lungeButton.Text = if now - lastLunge < Hunt.lungeCooldown

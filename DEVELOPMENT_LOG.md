@@ -456,3 +456,11 @@ Verification: Unit-tested (Lune), 297 passed; lint clean; builds. Not tested in 
 
 ### 2026-12-14: monster matches Kai's reference picture
 Kai sent a picture ("monster like this"): a charcoal-black rocky ape crawling on huge long arms, long-fingered hands, small head, pale bone face, glowing white eyes, huge flat-toothed grin. `ListenerModel` was rebuilt in code to match (horns removed; grin gapes when chasing). Used by the Hunt monster and the Salvage Listener. Verification: Unit-tested (Lune) 297 passed, lint clean, builds. Not tested — blocked: needs Studio on Kai's machine.
+
+### 2026-12-14: monster attacks, monster shop, more monkey skins, XP and ranks
+Kai: "if you're the monster you can select attacks and add a shop with skins and weapons for the monster that do different things. Also create a ranking system and experience", then "all skins for players".
+- **Monster attack bar** (MonsterAttackHud): 1 Lunge, 2 Roar (monkeys nearby slowed 3 s), 3 Echo (sonar now), 4 Snare (sticky trap). Echo needs level 3, Snare level 5. Server-checked (MonsterAttack remote, Core/MonsterAttacks).
+- **Monster shop** (Config/MonsterGear): 6 skins (colour sets) and 5 weapons, each a trade-off: Long Hooks (reach + / lunge slower), Knuckle Spikes (faster lunges / less reach), Echo Bell (sonar every 14 s / weaker roar), Drag Chains (big roar, longer snares / slower lunges). Weapons show on the monster.
+- **12 new monkey skins**, later ones rank-locked.
+- **XP and ranks** (Core/Progression): 20 XP per game + 2 per banana. Ranks Sprout, Climber, Swinger, Canopy, Treetop, Jungle Legend. Lobby XP bar, Level and Rank on the leaderboard, level-up message.
+Verification: Unit-tested (Lune) 304 passed, lint clean, builds. Not tested — blocked: needs Studio on Kai's machine.

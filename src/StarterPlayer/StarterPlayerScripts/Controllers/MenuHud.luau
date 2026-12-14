@@ -7,6 +7,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Cosmetics = require(ReplicatedStorage.Shared.Config.Cosmetics)
+local MonsterGear = require(ReplicatedStorage.Shared.Config.MonsterGear)
+local Progression = require(ReplicatedStorage.Shared.Core.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Net.Remotes)
 local CameraController = require(script.Parent.CameraController)
 
@@ -55,14 +57,17 @@ local HOW_TO_PLAY = table.concat({
 	"Monkeys: when you see \"SONAR in 3\", freeze to stay hidden! G (or d-pad up) throws a decoy noise.",
 	"Don't want to be the monster? Turn it off in Settings.",
 	"",
-	"Earn bananas every round and spend them in the Shop on fur and hats.",
+	"Earn bananas and XP every game. XP levels you up: Sprout, Climber, Swinger, Canopy, Treetop, Jungle Legend.",
+	"Spend bananas in the Shop: monkey skins and hats, and skins and weapons for when you're the monster.",
+	"As the monster, pick an attack from the bar: 1 Lunge, 2 Roar (slows monkeys), 3 Echo (sonar now), 4 Snare (trap).",
 }, "\n")
 
 type Profile = {
 	bananas: number,
 	wins: number,
+	xp: number?,
 	owned: { [string]: boolean },
-	equipped: { fur: string, hat: string },
+	equipped: { [string]: string },
 	seenTutorial: boolean,
 	settings: { thirdPerson: boolean, sensitivity: number },
 }
@@ -136,6 +141,30 @@ function MenuHud.init()
 		MenuHud.onChangeMode()
 	end)
 
+	-- your level and rank, with an XP bar (top of the screen in the lobby)
+	local rankBar = Instance.new("Frame")
+	rankBar.AnchorPoint = Vector2.new(0.5, 0)
+	rankBar.Position = UDim2.new(0.5, 0, 0, 8)
+	rankBar.Size = UDim2.fromOffset(300, 44)
+	rankBar.BackgroundColor3 = CREAM
+	Instance.new("UICorner", rankBar).CornerRadius = UDim.new(0, 10)
+	local fill = Instance.new("Frame")
+	fill.Position = UDim2.fromOffset(6, 30)
+	fill.Size = UDim2.new(0, 0, 0, 8)
+	fill.BorderSizePixel = 0
+	Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
+	fill.Parent = rankBar
+	local rankText = Instance.new("TextLabel")
+	rankText.Size = UDim2.new(1, -12, 0, 26)
+	rankText.Position = UDim2.fromOffset(6, 2)
+	rankText.BackgroundTransparency = 1
+	rankText.Font = Enum.Font.FredokaOne
+	rankText.TextScaled = true
+	rankText.TextColor3 = INK
+	rankText.Text = "Level 1: Sprout"
+	rankText.Parent = rankBar
+	rankBar.Parent = gui
+
 	local profile: Profile? = nil
 	local open: Frame? = nil
 	local function show(f: Frame?)
@@ -185,18 +214,31 @@ function MenuHud.init()
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	list.CanvasSize = UDim2.new()
 	local grid = Instance.new("UIGridLayout")
-	grid.CellSize = UDim2.fromOffset(160, 110)
+	grid.CellSize = UDim2.fromOffset(170, 140)
 	grid.CellPadding = UDim2.fromOffset(10, 10)
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = list
 	list.Parent = shop
 	local cards: { [string]: { status: TextButton } } = {}
-	for i, item in Cosmetics.items do
+	-- monkey skins and hats first, then the monster's skins and weapons
+	local all: { any } = {}
+	local itemById: { [string]: any } = {}
+	for _, it in Cosmetics.items do
+		table.insert(all, it)
+	end
+	for _, it in MonsterGear.items do
+		table.insert(all, it)
+	end
+	for _, it in all do
+		itemById[it.id] = it
+	end
+	local KIND_LABEL = { fur = "Monkey skin", hat = "Monkey hat", mskin = "Monster skin", mweapon = "Monster weapon" }
+	for i, item in all do
 		local card = Instance.new("Frame")
 		card.LayoutOrder = i
 		card.BackgroundColor3 = Color3.fromRGB(245, 236, 220)
 		Instance.new("UICorner", card).CornerRadius = UDim.new(0, 10)
-		local swatchColor = item.fur or (item.parts and item.parts[1].color) or { 200, 200, 200 }
+		local swatchColor = item.fur or item.hide or (item.parts and item.parts[1].color) or { 120, 118, 122 }
 		local swatch = Instance.new("Frame")
 		swatch.Size = UDim2.fromOffset(28, 28)
 		swatch.Position = UDim2.fromOffset(8, 8)
@@ -211,9 +253,20 @@ function MenuHud.init()
 		name.TextScaled = true
 		name.TextXAlignment = Enum.TextXAlignment.Left
 		name.TextColor3 = INK
-		name.Text = item.name .. (if item.kind == "hat" then " (hat)" else "")
+		name.Text = item.name
 		name.Parent = card
-		local status = button(card, "", UDim2.new(1, -16, 0, 56), UDim2.fromOffset(8, 46), BANANA)
+		local desc = Instance.new("TextLabel")
+		desc.Size = UDim2.new(1, -16, 0, 34)
+		desc.Position = UDim2.fromOffset(8, 40)
+		desc.BackgroundTransparency = 1
+		desc.Font = Enum.Font.BuilderSans
+		desc.TextScaled = true
+		desc.TextWrapped = true
+		desc.TextXAlignment = Enum.TextXAlignment.Left
+		desc.TextColor3 = Color3.fromRGB(110, 95, 85)
+		desc.Text = KIND_LABEL[item.kind] .. (if item.blurb then ": " .. item.blurb else "")
+		desc.Parent = card
+		local status = button(card, "", UDim2.new(1, -16, 0, 54), UDim2.fromOffset(8, 78), BANANA)
 		status.Activated:Connect(function()
 			local p = profile
 			if not p then
@@ -289,6 +342,7 @@ function MenuHud.init()
 		local playing = role == "Monster" or role == "Survivor" or player:GetAttribute("InGame") == true
 		local side = not playing and not MenuHud.titleUp
 		shopBtn.Visible, helpBtn.Visible, setBtn.Visible, modeBtn.Visible = side, side, side, side
+		rankBar.Visible = side
 		if playing then
 			show(nil)
 		end
@@ -322,16 +376,24 @@ function MenuHud.init()
 		local p = snap :: Profile
 		profile = p
 		shopBtn.Text = ("Shop  %d bananas"):format(p.bananas)
+		local level, into, need = Progression.level(p.xp or 0)
+		local rank = Progression.rank(level)
+		rankText.Text = ("Level %d: %s   %d / %d XP"):format(level, rank.name, into, need)
+		fill.BackgroundColor3 = Color3.fromRGB(rank.color[1], rank.color[2], rank.color[3])
+		fill.Size = UDim2.new(math.clamp(into / need, 0, 1), -12, 0, 8)
 		for id, c in cards do
-			local item = Cosmetics.byId[id]
-			if not p.owned[id] then
+			local item = itemById[id]
+			if not p.owned[id] and item.level and level < item.level then
+				c.status.Text = ("Level %d"):format(item.level)
+				c.status.BackgroundColor3 = Color3.fromRGB(210, 200, 185)
+			elseif not p.owned[id] then
 				c.status.Text = ("Buy: %d"):format(item.price)
 				c.status.BackgroundColor3 = if p.bananas >= item.price then BANANA else Color3.fromRGB(210, 200, 185)
-			elseif p.equipped.fur == id or p.equipped.hat == id then
+			elseif p.equipped[item.kind] == id then
 				c.status.Text = if item.kind == "hat" then "Wearing (tap to remove)" else "Wearing"
 				c.status.BackgroundColor3 = GREEN
 			else
-				c.status.Text = "Wear"
+				c.status.Text = if item.kind == "mweapon" then "Equip" else "Wear"
 				c.status.BackgroundColor3 = CREAM
 			end
 		end

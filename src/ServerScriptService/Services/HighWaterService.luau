@@ -238,15 +238,12 @@ local function payOut(r: HighWaterRound.Run)
 		if p then
 			local rounds, won = HighWaterRound.standing(r, id)
 			local bananas = Rewards.forHighWater(rounds, won)
-			PlayerDataService.update(p, function(d)
-				d.bananas += bananas
+			PlayerDataService.reward(p, bananas, (" (%d rounds dry%s)"):format(rounds, if won then ", you won!" else ""), function(d)
 				d.rounds += 1
 				if won then
 					d.wins += 1
 				end
 			end)
-			Remotes.get("Toast")
-				:FireClient(p, ("+%d bananas (%d rounds dry%s)"):format(bananas, rounds, if won then ", you won!" else ""))
 		end
 	end
 end

@@ -154,12 +154,10 @@ local function playOnce()
 	for id, share in r.perPlayer do
 		local p = Players:GetPlayerByUserId(id)
 		local bananas = Rewards.forSalvage(share)
-		if p and bananas > 0 then
-			PlayerDataService.update(p, function(d)
-				d.bananas += bananas
+		if p then
+			PlayerDataService.reward(p, bananas, " from the Recycler", function(d)
 				d.rounds += 1
 			end)
-			Remotes.get("Toast"):FireClient(p, ("+%d bananas from the Recycler"):format(bananas))
 		end
 	end
 	ItemService.setEnabled(false)

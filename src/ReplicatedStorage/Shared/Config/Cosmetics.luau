@@ -8,6 +8,7 @@ export type Item = {
 	kind: "fur" | "hat",
 	name: string,
 	price: number,
+	level: number?, -- rank level needed to buy it (Core/Progression)
 	fur: { number }?,
 	face: { number }?,
 	parts: { Part }?,
@@ -23,6 +24,19 @@ local items: { Item } = {
 	{ id = "fur_mint", kind = "fur", name = "Mint", price = 300, fur = { 120, 200, 170 }, face = { 236, 250, 240 } },
 	{ id = "fur_berry", kind = "fur", name = "Berry", price = 300, fur = { 170, 70, 130 }, face = { 250, 214, 230 } },
 	{ id = "fur_gold", kind = "fur", name = "Golden", price = 600, fur = { 222, 170, 60 }, face = { 255, 236, 190 } },
+	-- more monkey skins (Kai, 2026-12-14: "all skins for players"); the later ones unlock with rank
+	{ id = "fur_sky", kind = "fur", name = "Sky Blue", price = 150, fur = { 110, 170, 235 }, face = { 236, 244, 252 } },
+	{ id = "fur_lime", kind = "fur", name = "Lime", price = 150, fur = { 150, 210, 70 }, face = { 240, 250, 220 } },
+	{ id = "fur_tangerine", kind = "fur", name = "Tangerine", price = 180, fur = { 245, 140, 40 }, face = { 255, 230, 200 } },
+	{ id = "fur_bubblegum", kind = "fur", name = "Bubblegum", price = 250, level = 2, fur = { 255, 150, 200 }, face = { 255, 236, 244 } },
+	{ id = "fur_grape", kind = "fur", name = "Grape", price = 300, level = 3, fur = { 120, 70, 170 }, face = { 230, 210, 245 } },
+	{ id = "fur_cherry", kind = "fur", name = "Cherry", price = 350, level = 4, fur = { 200, 40, 50 }, face = { 255, 220, 210 } },
+	{ id = "fur_ocean", kind = "fur", name = "Ocean", price = 400, level = 5, fur = { 30, 110, 150 }, face = { 200, 236, 240 } },
+	{ id = "fur_midnight", kind = "fur", name = "Midnight", price = 500, level = 7, fur = { 30, 32, 60 }, face = { 170, 180, 230 } },
+	{ id = "fur_lava", kind = "fur", name = "Lava", price = 650, level = 9, fur = { 60, 20, 16 }, face = { 255, 120, 40 } },
+	{ id = "fur_ghost", kind = "fur", name = "Ghost", price = 800, level = 12, fur = { 210, 225, 235 }, face = { 255, 255, 255 } },
+	{ id = "fur_rainbow", kind = "fur", name = "Prism", price = 1200, level = 15, fur = { 90, 220, 200 }, face = { 255, 200, 240 } },
+	{ id = "fur_legend", kind = "fur", name = "Legend Gold", price = 2000, level = 25, fur = { 255, 200, 40 }, face = { 255, 250, 220 } },
 	-- hats
 	{
 		id = "hat_party",

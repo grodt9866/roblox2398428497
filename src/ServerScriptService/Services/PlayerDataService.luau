@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local PlayerDataCore = require(Shared.Core.PlayerDataCore)
+local Progression = require(Shared.Core.Progression)
 local Remotes = require(Shared.Net.Remotes)
 
 local PlayerDataService = {}
@@ -59,7 +60,10 @@ local function leaderstats(p: Player, d: PlayerDataCore.Data)
 	if not ls then
 		ls = Instance.new("Folder")
 		ls.Name = "leaderstats"
-		for _, n in { "Wins", "Bananas" } do
+		local rank = Instance.new("StringValue")
+		rank.Name = "Rank"
+		rank.Parent = ls
+		for _, n in { "Level", "Wins", "Bananas" } do
 			local v = Instance.new("IntValue")
 			v.Name = n
 			v.Parent = ls
@@ -70,6 +74,11 @@ local function leaderstats(p: Player, d: PlayerDataCore.Data)
 	local bananas = (ls :: Instance):FindFirstChild("Bananas") :: IntValue
 	wins.Value = d.wins
 	bananas.Value = d.bananas
+	local level = Progression.level(d.xp)
+	local levelValue = (ls :: Instance):FindFirstChild("Level") :: IntValue
+	local rankValue = (ls :: Instance):FindFirstChild("Rank") :: StringValue
+	levelValue.Value = level
+	rankValue.Value = Progression.rank(level).name
 end
 
 local function push(p: Player)
@@ -85,6 +94,7 @@ local function push(p: Player)
 		monsterWins = d.monsterWins,
 		catches = d.catches,
 		rounds = d.rounds,
+		xp = d.xp,
 		owned = table.clone(d.owned),
 		equipped = table.clone(d.equipped),
 		seenTutorial = d.seenTutorial,
@@ -191,6 +201,24 @@ function PlayerDataService.update(p: Player, fn: (PlayerDataCore.Data) -> ())
 	fn(s.data)
 	s.changes += 1
 	push(p)
+end
+
+-- Pay a player for one game: bananas plus XP (Core/Progression), with a toast and a level-up message.
+-- `extra` changes anything else (wins, rounds...) in the same save.
+function PlayerDataService.reward(p: Player, bananas: number, note: string, extra: ((PlayerDataCore.Data) -> ())?)
+	PlayerDataService.update(p, function(d)
+		local xp, up = Progression.grant(d, bananas)
+		if extra then
+			extra(d)
+		end
+		Remotes.get("Toast"):FireClient(p, ("+%d bananas, +%d XP%s"):format(math.max(0, math.floor(bananas)), xp, note))
+		if up then
+			local r = Progression.rank(up)
+			task.delay(1.5, function()
+				Remotes.get("Toast"):FireClient(p, ("LEVEL UP! Level %d: %s"):format(up, r.name))
+			end)
+		end
+	end)
 end
 
 function PlayerDataService.init()

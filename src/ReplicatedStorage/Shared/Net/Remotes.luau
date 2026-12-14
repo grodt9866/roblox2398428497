@@ -11,7 +11,7 @@ local RunService = game:GetService("RunService")
 local Remotes = {}
 
 local NAMES = { "PickMode", "LeaveMode", "ModeState", "TuningApplied", "GrabItem", "ReleaseItem", "VoteExtract", "RunState", "Toast", "MonsterNear", "HuntState", "SonarPing", "Lunge",
-	"Profile", "ShopBuy", "ShopEquip", "SaveSettings", "TutorialSeen", "Decoy" }
+	"Profile", "ShopBuy", "ShopEquip", "SaveSettings", "TutorialSeen", "Decoy", "MonsterAttack" }
 
 function Remotes.get(name: string): RemoteEvent
 	local folder = ReplicatedStorage:FindFirstChild("Remotes")

@@ -2,6 +2,7 @@
 -- What we save for each player, and how a loaded record is cleaned before use. Anything missing, broken or unknown
 -- (old saves, tampered values) falls back to a safe default, so a bad save can never break the game.
 local Cosmetics = if script then require(script.Parent.Parent.Config.Cosmetics) else require("../Config/Cosmetics")
+local MonsterGear = if script then require(script.Parent.Parent.Config.MonsterGear) else require("../Config/MonsterGear")
 
 export type Data = {
 	version: number,
@@ -10,8 +11,9 @@ export type Data = {
 	monsterWins: number,
 	catches: number,
 	rounds: number,
+	xp: number,
 	owned: { [string]: boolean },
-	equipped: { fur: string, hat: string },
+	equipped: { fur: string, hat: string, mskin: string, mweapon: string },
 	seenTutorial: boolean,
 	settings: { thirdPerson: boolean, sensitivity: number, noMonster: boolean },
 }
@@ -44,8 +46,9 @@ function PlayerDataCore.default(): Data
 		monsterWins = 0,
 		catches = 0,
 		rounds = 0,
-		owned = { [Cosmetics.defaultFur] = true },
-		equipped = { fur = Cosmetics.defaultFur, hat = "none" },
+		xp = 0,
+		owned = { [Cosmetics.defaultFur] = true, [MonsterGear.defaultSkin] = true, [MonsterGear.defaultWeapon] = true },
+		equipped = { fur = Cosmetics.defaultFur, hat = "none", mskin = MonsterGear.defaultSkin, mweapon = MonsterGear.defaultWeapon },
 		seenTutorial = false,
 		settings = { thirdPerson = false, sensitivity = 1, noMonster = false },
 	}
@@ -63,13 +66,13 @@ function PlayerDataCore.sanitize(raw: any): Data
 	if type(raw) ~= "table" then
 		return d
 	end
-	for _, k in { "bananas", "wins", "monsterWins", "catches", "rounds" } do
+	for _, k in { "bananas", "wins", "monsterWins", "catches", "rounds", "xp" } do
 		local dAny: any = d
 		dAny[k] = count(raw[k])
 	end
 	if type(raw.owned) == "table" then
 		for id, v in raw.owned do
-			if type(id) == "string" and v == true and Cosmetics.byId[id] then
+			if type(id) == "string" and v == true and (Cosmetics.byId[id] or MonsterGear.byId[id]) then
 				d.owned[id] = true
 			end
 		end
@@ -81,6 +84,14 @@ function PlayerDataCore.sanitize(raw: any): Data
 		end
 		if type(hat) == "string" and d.owned[hat] and Cosmetics.byId[hat].kind == "hat" then
 			d.equipped.hat = hat
+		end
+		for _, slot in { "mskin", "mweapon" } do
+			local id = raw.equipped[slot]
+			local gear = type(id) == "string" and MonsterGear.byId[id]
+			if gear and gear.kind == slot and d.owned[id] then
+				local e: any = d.equipped
+				e[slot] = id
+			end
 		end
 	end
 	d.seenTutorial = raw.seenTutorial == true

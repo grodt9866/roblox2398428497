@@ -116,9 +116,11 @@ end
 -- Hunt monster lunge (server-confirmed): freeze for the wind-up, then pounce.
 local frozenUntil = 0
 local pounceAt: number? = nil
-function LocomotionController.lunge(windup: number)
+local pounceSpeed = Hunt.lungeSpeed
+function LocomotionController.lunge(windup: number, speed: number?)
 	frozenUntil = os.clock() + windup
 	pounceAt = frozenUntil
+	pounceSpeed = speed or Hunt.lungeSpeed
 end
 
 -- After a climb-over, a hand still held down doesn't re-grab until you let go and click again.
@@ -184,7 +186,7 @@ local function onStep(dt: number)
 		pounceAt = nil
 		local flat = Vector3.new(look.X, 0, look.Z)
 		flat = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.new(0, 0, -1)
-		s.vel = flat * Hunt.lungeSpeed + Vector3.new(0, Hunt.lungeUp, 0)
+		s.vel = flat * pounceSpeed + Vector3.new(0, Hunt.lungeUp, 0)
 		s.grounded = false
 		s.coyote = 0
 		s.noGrab = math.max(s.noGrab, 0.4)
