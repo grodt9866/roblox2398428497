@@ -438,3 +438,17 @@ Verification: Unit-tested (Lune), 297 passed; lint clean; every script compiles;
   scars, stuffing poking from a torn shoulder (gore option A), jerky head twitches and a heaving chest.
 
 Verification: Unit-tested (Lune), 297 passed; lint clean; builds. Not tested in Studio.
+
+## 2026-12-14: Gold made you fly; The Depot gets a roof and more structure
+- Kai: "picking up gold makes me fly" (Studio log: MovementGuard "reset (flying)"). The carried item (welded next
+  to you, non-solid) was still hit by the movement sphere casts, so you could stand on and climb your own loot.
+  `RobloxWorld` now sets `RespectCanCollide`: movement only touches solid parts (carried loot, ropes, water,
+  lamp glass are ignored).
+- Kai: "the warehouse should have a roof and more walls and structures." `DepotBuilder` adds the building
+  around every layout: 30-stud walls with a high window strip, a roof with beams, skylights and hanging lamps
+  (PointLights, so it stays bright), inner walls with a 24-wide doorway on the hub side and a wall by the office
+  wing, a mezzanine walkway along the north wall with stairs, support pillars, two forklifts, and pallet/crate
+  stacks. Checked against every loot spawn, the hub, the hopper, the player spawns and the Listener's patrol
+  points: no overlaps. Used by Salvage and the Hunt Depot arena.
+
+Verification: Unit-tested (Lune), 297 passed; lint clean; builds. Not tested in Studio.

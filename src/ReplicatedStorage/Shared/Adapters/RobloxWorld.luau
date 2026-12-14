@@ -9,6 +9,8 @@ function RobloxWorld.new(ignore: { Instance }): LocomotionCore.World & { setIgno
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = ignore
 	params.IgnoreWater = true
+	-- only solid things: carried loot (non-solid while held), ropes and water are not something to stand on or climb
+	params.RespectCanCollide = true
 
 	local world = {}
 	function world.sphereCast(from: Vector3, to: Vector3, radius: number): LocomotionCore.Hit?
