@@ -21,6 +21,7 @@ globals:
   NumberRange: {any: true}
   ColorSequence: {any: true}
   NumberSequence: {any: true}
+  NumberSequenceKeypoint: {any: true}
   PhysicalProperties: {any: true}
   tick: {any: true}
   time: {any: true}

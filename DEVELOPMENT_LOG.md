@@ -10,6 +10,7 @@
 | 2026-12-12 | **Main game = Hunt round** (like Among Us): each round one player is picked as the monster (the scary monkey) and has 2 minutes to catch every other monkey. Everyone knows who the monster is. Build it first; Salvage and High Water come later. | Kai, chat |
 | 2026-12-14 | "Finish the game" / "we can make changes later": Claude finishes v1 of the Hunt game (saving, rewards, cosmetic shop for bananas, how-to-play, settings, leaderboard, publishing guide) without further questions. | Kai, chat |
 | 2026-12-14 | "Skip all the testing, just make it and revise later": keep building without waiting for Studio tests (Claude still runs the automatic checks). | Kai, chat |
+| 2026-12-14 | "Make the maps and game modes and the starting page": players now vote between Hunt (main), Salvage and High Water in the lobby; all 8 GDD maps exist; a title screen with PLAY. | Kai, chat |
 | 2026-12-09 | **Phase 1 approved.** | Kai, chat |
 | 2026-12-09 | Made for Roblox (PC/phone/tablet/console), **not VR**. | Kai, chat |
 | 2026-12-09 | Fast-paced movement and gameplay; arm swinging fast (skill gap kept, manual swing fastest). | Kai, chat |
@@ -386,3 +387,26 @@ See AUDREY_REPORTS. Unit-tested (Lune), 283 passed; lint clean; builds. Not test
 - No Audrey review this batch (Kai: skip testing).
 
 Verification: Unit-tested (Lune), 288 passed; lint clean; builds. Not tested in Studio.
+
+## 2026-12-14: Client crash fixed; title screen, mode vote, High Water, 4 more maps
+- **Crash fix:** Kai's Studio log showed the player script failing to load (`ArmVisuals:45` ambiguous syntax), so
+  nothing on the player's side ran. Fixed it and 8 similar lines. `tools/check.sh` now compiles every script with
+  the real Luau compiler (`tools/parse_all.luau`). After the fix, Kai's next play session logged no game errors.
+- **Title screen** (`TitleScreen`): game name (working title PROJECT SIMIAN), tagline, the three mode cards, PLAY,
+  Shop, How to play, Settings, over a slow camera circle of the lobby. Only players who pressed PLAY ("Ready")
+  vote and play; the others wait in the lobby.
+- **Mode vote** (`ModeDirector`, `Core/ModeVote`, `LobbyHud`): 20 s lobby vote (30 s the first time) with keys 1/2/3,
+  d-pad left/right or a tap. Most votes wins; ties random; no votes picks a mode other than the last one. Hunt
+  needs 2 players. Hunt and Salvage now run one game when asked (`playOnce`); Salvage pays your Recycler share
+  in bananas.
+- **High Water** (`HighWaterService`, `Core/HighWaterRound`, `HighWaterHud`): 7 rounds, the tide rises each round,
+  stay in the water too long (1.5 s, down to 0.9 s) and the Drowner (an original lure-eel) takes you; a lure light
+  and bubbles warn first. Floating crates ride the tide and sink while you stand on them, pallets and logs drift
+  (round 3+), crane hooks swing (round 4+), sluice gates rise and fall. Rewards: 5 + 3 per dry round + 30 for
+  lasting all 7.
+- **Maps:** Cold Storage (ice patches, frosted freezer you can't grip, racks, pipes) and The Foundry (catwalk
+  ring, high bridges, furnace) join the Hunt rotation; Storm Dock and Spillway are the High Water maps. With
+  The Depot, Greenhouse Labs, Rooftops and the lobby (Training Yard) that's all 8 GDD maps.
+- No Audrey review (Kai: skip testing).
+
+Verification: Unit-tested (Lune), 301 passed; lint clean; every script compiles; builds. Not tested in Studio.

@@ -176,3 +176,15 @@ message saying so).
 | V5 | Settings: camera toggle and look speed work and are remembered next visit | |
 | V6 | Stop and start again: bananas, wins and cosmetics are still there | |
 | V7 | Menu buttons hide while you're the monster or a monkey in a round, and come back in the lobby | |
+
+## Title screen, mode vote and High Water checklist (2026-12-14)
+| # | Do this | Expected | Result |
+|---|---|---|---|
+| T1 | Press Play in Studio | Title screen over a slowly circling lobby; PLAY, Shop, How to play, Settings work | |
+| T2 | Press PLAY (or Enter) | Title goes away, you can move, a vote panel shows at the top | |
+| T3 | Press 2 or 3 (alone) | Your card gets an outline; Hunt says "needs 2 players" | |
+| T4 | Let the vote end on High Water | You land on Storm Dock or Spillway; banner counts down, water rises in round 1 | |
+| T5 | Jump in the water | A pale light and bubbles, then the eel pulls you under; you watch the others | |
+| T6 | Stand on a floating crate | It slowly sinks while you stand on it, floats back when you leave | |
+| T7 | Vote Salvage | The Depot run; bananas for your Recycler share at the end | |
+| T8 | 2 players (Test > Clients and Servers), vote Hunt | Hunt on one of 5 arenas incl. Cold Storage / The Foundry | |

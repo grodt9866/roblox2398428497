@@ -23,6 +23,11 @@ None yet (no code).
 ## Hunt v1 deferred (Audrey, 2026-12-14)
 - A survivor who falls off the map respawns at a random hub spawn (could escape the monster). Rare: the Depot is walled.
 - "Monster blinded" during the head start is replaced by the cage (Kai: don't change the screen).
+- Not built yet from GDD §4.3/§4.6: High Water storm gusts and hand-catch rescue (getting out of the water in time
+  is the rescue for now); Cold Storage freezer-door timers; Foundry conveyors and hot pipes (look only); Rooftops
+  wind and ziplines; mutator vote. Salvage still runs only on The Depot.
+- Unchecked (built 2026-12-14 without Studio): do players stand still on moving parts (floating crates, drifting
+  pallets, gates) or slide off? Can every High Water step line be climbed? Title-screen layout on a phone.
 - Opt-out and decoy noise built 2026-12-14. Greenhouse Labs and Rooftops added; the other GDD maps come later.
 - Unchecked (built without Studio, Kai: "skip all the testing"): Rooftops ramp slopes may face the wrong way;
   Greenhouse leaf platforms and stalk spacing not play-tested for reach.

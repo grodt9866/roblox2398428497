@@ -10,7 +10,24 @@ local Cosmetics = require(ReplicatedStorage.Shared.Config.Cosmetics)
 local Remotes = require(ReplicatedStorage.Shared.Net.Remotes)
 local CameraController = require(script.Parent.CameraController)
 
-local MenuHud = {}
+local MenuHud = {
+	titleUp = true, -- the title screen hides the side buttons
+}
+local openByName: { [string]: () -> () } = {}
+local refreshButtons: () -> () = function() end
+
+-- Open a menu from elsewhere (the title screen): "shop", "help" or "settings".
+function MenuHud.open(name: string)
+	local f = openByName[name]
+	if f then
+		f()
+	end
+end
+
+-- Call when titleUp changes.
+function MenuHud.refresh()
+	refreshButtons()
+end
 
 local INK = Color3.fromRGB(43, 29, 22)
 local CREAM = Color3.fromRGB(255, 250, 240)
@@ -20,9 +37,10 @@ local GREEN = Color3.fromRGB(120, 200, 130)
 local player = Players.LocalPlayer
 
 local HOW_TO_PLAY = table.concat({
-	"WHAT TO DO",
-	"Each round one player is picked as the MONSTER. Everyone else is a monkey.",
-	"Monkeys: stay free for 2:00. Monster: catch every monkey before time runs out.",
+	"GAME MODES (vote in the lobby: 1 / 2 / 3, d-pad, or tap)",
+	"HUNT: one player is the MONSTER. Monkeys: stay free for 2:00. Monster: catch every monkey.",
+	"SALVAGE: grab loot (E) and throw it in the Recycler. Sneak: the Listener hears running.",
+	"HIGH WATER: 7 rounds. The tide rises each round: climb high, ride floating crates, stay dry.",
 	"",
 	"MOVING",
 	"W A S D run on your hands. Hold Shift (or click the left stick) to sprint: sprinting is loud!",
@@ -254,16 +272,28 @@ function MenuHud.init()
 	end)
 	refreshSettings()
 
-	-- menus are for the lobby: hidden while you're playing a round
+	-- menus are for the lobby: hidden while you're playing a game (and behind the title screen's own buttons)
 	local function onRole()
 		local role = player:GetAttribute("HuntRole")
-		local playing = role == "Monster" or role == "Survivor"
-		shopBtn.Visible, helpBtn.Visible, setBtn.Visible = not playing, not playing, not playing
+		local playing = role == "Monster" or role == "Survivor" or player:GetAttribute("InGame") == true
+		local side = not playing and not MenuHud.titleUp
+		shopBtn.Visible, helpBtn.Visible, setBtn.Visible = side, side, side
 		if playing then
 			show(nil)
 		end
 	end
 	player:GetAttributeChangedSignal("HuntRole"):Connect(onRole)
+	player:GetAttributeChangedSignal("InGame"):Connect(onRole)
+	refreshButtons = onRole
+	openByName.help = function()
+		show(help)
+	end
+	openByName.settings = function()
+		show(settings)
+	end
+	openByName.shop = function()
+		show(shop)
+	end
 	onRole()
 
 	-- Escape-free close: Backspace / B button closes the open menu

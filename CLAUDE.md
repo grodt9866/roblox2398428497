@@ -46,7 +46,10 @@ An original Roblox multiplayer game in the arm-locomotion genre (Gorilla Tag, GI
 - Nothing has been tested in Studio, multiplayer or on devices.
 
 ### What's left (next steps, in order)
-0. **Newest work (2026-12-14):** same branch `phase3c-hunt`: v1 completed in code (saving, rewards, cosmetics shop,
+0. **Newest work (2026-12-14, later):** same branch: title screen (PLAY = "Ready"), lobby mode vote (ModeDirector:
+   Hunt / Salvage / High Water), High Water mode, maps Cold Storage, The Foundry, Storm Dock, Spillway. Claude can
+   read Kai's Studio logs on his Mac (`~/Library/Logs/Roblox/*_last.log`, grep CreatorError) when the Mac is attached.
+   **Earlier (2026-12-14):** same branch `phase3c-hunt`: v1 completed in code (saving, rewards, cosmetics shop,
    how-to-play, settings, leaderboard, PUBLISHING_GUIDE.md). Next: Kai's Studio test (TESTING_GUIDE "Hunt round"
    and "v1 menus" checklists), then publish.
    **Before that (2026-12-12):** branch `phase3c-hunt` (built on `phase3b-listener`). Kai made the **Hunt round

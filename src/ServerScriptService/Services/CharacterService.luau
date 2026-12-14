@@ -24,12 +24,19 @@ CharacterService.spawnAt = nil :: { CFrame }?
 CharacterService.spawnPointFor = nil :: ((Player) -> CFrame?)?
 
 local function spawnPoint(player: Player): CFrame
-	local hook = CharacterService.spawnPointFor
+	-- still on the title screen (or between games): the lobby
+	local hook = if player:GetAttribute("Ready") then CharacterService.spawnPointFor else nil
+	local spots = if player:GetAttribute("Ready") then CharacterService.spawnAt else nil
+	if not player:GetAttribute("Ready") then
+		local pad = workspace:FindFirstChild("SpawnPad", true)
+		if pad and pad:IsA("BasePart") then
+			return pad.CFrame * CFrame.new(0, pad.Size.Y / 2 + 1.5, 0)
+		end
+	end
 	local own = hook and hook(player)
 	if own then
 		return own
 	end
-	local spots = CharacterService.spawnAt
 	if spots and #spots > 0 then
 		return spots[math.random(1, #spots)]
 	end

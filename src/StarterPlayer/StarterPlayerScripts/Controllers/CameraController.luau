@@ -14,6 +14,7 @@ local CameraController = {
 	pitch = 0,
 	sensitivity = 1, -- player setting (0.3–2), saved with your progress
 	follow = nil :: BasePart?, -- Hunt spectating: when you have no character, watch this player from behind
+	titleOrbit = false, -- the title screen: slowly circle the lobby
 }
 
 local MOUSE_SENS = 0.0035
@@ -72,6 +73,14 @@ function CameraController.init()
 	end)
 
 	RunService:BindToRenderStep("SimianCamera", Enum.RenderPriority.Camera.Value, function(dt)
+		if CameraController.titleOrbit then
+			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+			local pad = workspace:FindFirstChild("SpawnPad", true)
+			local centre = if pad and pad:IsA("BasePart") then pad.Position else Vector3.zero
+			local a = os.clock() * 0.08
+			camera.CFrame = CFrame.lookAt(centre + Vector3.new(math.cos(a) * 48, 22, math.sin(a) * 48), centre + Vector3.new(0, 4, 0))
+			return
+		end
 		if not TouchControls.enabled then
 			UserInputService.MouseBehavior = if CameraController.mouseFree
 				then Enum.MouseBehavior.Default

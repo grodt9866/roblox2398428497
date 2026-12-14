@@ -36,6 +36,9 @@ local STUFFING = Color3.fromRGB(250, 244, 226)
 local ICHOR = Color3.fromRGB(16, 14, 18)
 
 local round = HuntRound.new(Hunt)
+-- The ModeDirector runs one Hunt game at a time (HuntService.playOnce); between games the round stays Waiting.
+local active = false
+local done = false
 local sonar = Sonar.new()
 local function roll(): number
 	return math.random()
@@ -105,10 +108,13 @@ local function playerById(id: number?): Player?
 	return if id then Players:GetPlayerByUserId(id) else nil
 end
 
+-- only players who pressed Play on the title screen take part
 local function ids(): { number }
 	local out = {}
 	for _, p in Players:GetPlayers() do
-		table.insert(out, p.UserId)
+		if p:GetAttribute("Ready") then
+			table.insert(out, p.UserId)
+		end
 	end
 	return out
 end
@@ -480,10 +486,29 @@ local function onDecoy(player: Player)
 	Remotes.get("Decoy"):FireClient(player, Hunt.decoyCooldown)
 end
 
+-- Play one Hunt game (the ModeDirector calls this). Returns when it's over.
+function HuntService.playOnce()
+	done = false
+	round.phase, round.phaseEnds = "Intermission", os.clock() -- straight to picking the monster
+	active = true
+	local giveUp = os.clock() + Hunt.headStart + Hunt.huntSeconds + Hunt.results + 30
+	while not done and os.clock() < giveUp do
+		task.wait(0.2)
+	end
+	if not done then
+		warn("[Hunt] game didn't finish in time: ending it")
+		active = false
+		endRound()
+		round.phase = "Waiting"
+	end
+end
+
 function HuntService.init()
 	for _, a in Arenas.list do
 		local good, bad = ArenaSchema.validate(a)
-		if good then
+		if a.mode == "HighWater" then
+			continue -- High Water maps aren't Hunt arenas
+		elseif good then
 			table.insert(arenaIds, a.id)
 		else
 			warn(("[Hunt] arena %s skipped: %s"):format(a.id, tostring(bad)))
@@ -556,7 +581,9 @@ function HuntService.init()
 						optOut[p.UserId] = true
 					end
 				end
-				HuntRound.tick(round, now, ids(), roll, optOut)
+				if active then
+					HuntRound.tick(round, now, ids(), roll, optOut)
+				end
 				if round.phase ~= prev then
 					local was = prev
 					prev = round.phase -- set first: if a handler errors, it isn't run again next tick
@@ -585,6 +612,11 @@ function HuntService.init()
 					end
 					if was == "Results" or ((was == "HeadStart" or was == "Hunt") and round.phase ~= "Hunt" and round.phase ~= "Results") then
 						endRound()
+					end
+					-- one game per playOnce: back to Waiting when it's over (or couldn't start)
+					if was == "Results" or (was == "Intermission" and round.phase == "Waiting") then
+						active, done = false, true
+						round.phase, prev = "Waiting", "Waiting"
 					end
 				end
 				if round.phase == "Hunt" then

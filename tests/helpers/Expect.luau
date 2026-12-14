@@ -7,6 +7,12 @@ local function fmt(v: any): string
 	return tostring(v)
 end
 
+function Expect.eq(a: any, b: any, msg: string?)
+	if a ~= b then
+		error((msg or "") .. " expected " .. fmt(b) .. ", got " .. fmt(a), 2)
+	end
+end
+
 function Expect.near(a: number, b: number, eps: number)
 	if a ~= a or math.abs(a - b) > eps then
 		error(string.format("expected %s ≈ %s (±%s)", fmt(a), fmt(b), fmt(eps)), 2)

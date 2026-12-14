@@ -18,20 +18,31 @@ local RecyclerService = require(script.Parent.RecyclerService)
 local CharacterService = require(script.Parent.CharacterService)
 local MovementGuardService = require(script.Parent.MovementGuardService)
 local MonsterService = require(script.Parent.MonsterService)
+local PlayerDataService = require(script.Parent.PlayerDataService)
+local Rewards = require(Shared.Core.Rewards)
 
 local SalvageService = {}
 
 local ORIGIN = Vector3.new(300, 0, 0)
-local LOBBY_SECONDS = 20
 local RESULTS_SECONDS = 10
 local BASE_CAPS = { maxSpeed = Movement.maxFling, terminal = Movement.terminalFall }
 
 local run: RunState.Run? = nil
 local voteLimit = TokenBucket.new(2)
 
+local function readyPlayers(): { Player }
+	local out = {}
+	for _, p in Players:GetPlayers() do
+		if p:GetAttribute("Ready") then
+			table.insert(out, p)
+		end
+	end
+	return out
+end
+
 local function userIds(): { number }
 	local ids = {}
-	for _, p in Players:GetPlayers() do
+	for _, p in readyPlayers() do
 		table.insert(ids, p.UserId)
 	end
 	return ids
@@ -74,11 +85,12 @@ local function broadcast(phase: string, secondsLeft: number, mutators: { string 
 end
 
 local function respawnAll()
-	for _, p in Players:GetPlayers() do
+	for _, p in readyPlayers() do
 		task.spawn(CharacterService.spawn, p)
 	end
 end
 
+-- Play one Salvage run (the ModeDirector calls this). Returns when it's over.
 local function playOnce()
 	local round = RoundSetup.build(Depot, "Salvage", os.time(), nil)
 	workspace:SetAttribute("MoveScale", round.moveScale)
@@ -118,6 +130,17 @@ local function playOnce()
 
 	-- run over: no more grabs or payouts during the results screen
 	MonsterService.stop()
+	for id, share in r.perPlayer do
+		local p = Players:GetPlayerByUserId(id)
+		local bananas = Rewards.forSalvage(share)
+		if p and bananas > 0 then
+			PlayerDataService.update(p, function(d)
+				d.bananas += bananas
+				d.rounds += 1
+			end)
+			Remotes.get("Toast"):FireClient(p, ("+%d bananas from the Recycler"):format(bananas))
+		end
+	end
 	ItemService.setEnabled(false)
 	RecyclerService.setHopper(nil, nil)
 	ItemService.clear()
@@ -157,34 +180,27 @@ function SalvageService.init()
 	Players.PlayerRemoving:Connect(function(p)
 		TokenBucket.forget(voteLimit, p)
 	end)
-	task.spawn(function()
-		while true do
-			if #Players:GetPlayers() == 0 then
-				task.wait(1)
-				continue
-			end
-			local lobbyEnd = os.clock() + LOBBY_SECONDS
-			while os.clock() < lobbyEnd and #Players:GetPlayers() > 0 do
-				broadcast("Lobby", lobbyEnd - os.clock(), {})
-				task.wait(0.5)
-			end
-			if #Players:GetPlayers() > 0 then
-				local okRun, err = pcall(playOnce)
-				if not okRun then
-					warn("[Salvage] run failed: " .. tostring(err))
-					CharacterService.spawnAt = nil
-					ItemService.setEnabled(false)
-					RecyclerService.setHopper(nil, nil)
-					ItemService.clear()
-					local leftover = workspace:FindFirstChild("Depot")
-					if leftover then
-						leftover:Destroy()
-					end
-					task.wait(5)
-				end
-			end
+end
+
+function SalvageService.playOnce()
+	local okRun, err = pcall(playOnce)
+	if not okRun then
+		warn("[Salvage] run failed: " .. tostring(err))
+		CharacterService.spawnAt = nil
+		MonsterService.stop()
+		ItemService.setEnabled(false)
+		RecyclerService.setHopper(nil, nil)
+		ItemService.clear()
+		local leftover = workspace:FindFirstChild("Depot")
+		if leftover then
+			leftover:Destroy()
 		end
-	end)
+		run = nil
+		workspace:SetAttribute("MoveScale", 1)
+		MovementGuardService.setCaps(BASE_CAPS)
+		ItemService.setCaps(BASE_CAPS)
+		respawnAll()
+	end
 end
 
 return SalvageService

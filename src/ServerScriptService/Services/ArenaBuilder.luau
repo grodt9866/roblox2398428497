@@ -9,6 +9,7 @@ local MATERIALS = {
 	Grass = Enum.Material.Grass,
 	Metal = Enum.Material.Metal,
 	Wood = Enum.Material.WoodPlanks,
+	Concrete = Enum.Material.Concrete,
 }
 local SHAPES = { Block = Enum.PartType.Block, Wedge = Enum.PartType.Wedge, Cylinder = Enum.PartType.Cylinder }
 
@@ -64,7 +65,7 @@ function ArenaBuilder.build(id: string, origin: Vector3): Model
 			w.Size = size
 			w.CFrame = cf
 			w.Color = rgb(b.color)
-			w.Material = Enum.Material.SmoothPlastic
+			w.Material = if b.material and MATERIALS[b.material] then MATERIALS[b.material] else Enum.Material.SmoothPlastic
 			w.Parent = m
 			continue
 		else
@@ -75,6 +76,24 @@ function ArenaBuilder.build(id: string, origin: Vector3): Model
 		end
 		if b.alpha then
 			p.Transparency = b.alpha
+		end
+		if b.slippery then
+			p:SetAttribute("Surface", "Slippery") -- hands slide, you keep sliding (LocomotionCore)
+			if not b.material then
+				p.Material = Enum.Material.Ice
+			end
+		end
+		if b.kind then
+			-- High Water moving part: HighWaterService moves it from this home position
+			p:SetAttribute("Kind", b.kind)
+			p:SetAttribute("Amp", b.amp or 0)
+			p:SetAttribute("Home", p.CFrame)
+			if b.rope then
+				local rope = part(p, Vector3.new(0.3, 0.3, b.rope), CFrame.new(), Color3.fromRGB(60, 55, 50))
+				rope.Name = "Rope"
+				rope.CanCollide = false
+				rope:SetAttribute("Length", b.rope)
+			end
 		end
 	end
 	m.Parent = workspace

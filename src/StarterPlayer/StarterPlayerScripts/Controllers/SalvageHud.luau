@@ -189,8 +189,20 @@ function SalvageHud.init()
 
 	gui.Parent = player:WaitForChild("PlayerGui")
 
+	-- run labels only during a Salvage game (toasts and the carry label stay)
+	local function onMode()
+		if workspace:GetAttribute("Mode") ~= "Salvage" then
+			activeRun = false
+			timer.Visible, bananas.Visible, vote.Visible, meter.Visible, fill.Visible = false, false, false, false, false
+		end
+	end
+	workspace:GetAttributeChangedSignal("Mode"):Connect(onMode)
+
 	Remotes.get("RunState").OnClientEvent:Connect(function(s: any)
 		if typeof(s) ~= "table" then
+			return
+		end
+		if workspace:GetAttribute("Mode") ~= "Salvage" then
 			return
 		end
 		local phase, left = tostring(s.phase), tonumber(s.secondsLeft) or 0

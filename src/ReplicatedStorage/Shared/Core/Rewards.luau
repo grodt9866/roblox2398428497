@@ -26,4 +26,20 @@ function Rewards.forRound(r: Result): number
 	return math.min(b, Rewards.MAX)
 end
 
+-- High Water: a little for playing, more for each round you stayed dry, a bonus for lasting all 7.
+Rewards.PER_ROUND = 3
+Rewards.HIGH_WATER_WIN = 30
+function Rewards.forHighWater(roundsSurvived: number, won: boolean): number
+	local b = Rewards.PLAYED + Rewards.PER_ROUND * math.max(0, math.floor(roundsSurvived))
+	if won then
+		b += Rewards.HIGH_WATER_WIN
+	end
+	return math.min(b, Rewards.MAX)
+end
+
+-- Salvage: your share of what the team recycled (the run already splits it), capped like every mode.
+function Rewards.forSalvage(share: number): number
+	return math.clamp(math.floor(share), 0, Rewards.MAX)
+end
+
 return Rewards

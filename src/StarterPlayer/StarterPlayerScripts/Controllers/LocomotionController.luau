@@ -19,7 +19,9 @@ local InputController = require(script.Parent.InputController)
 local CameraController = require(script.Parent.CameraController)
 local CarryController = require(script.Parent.CarryController)
 
-local LocomotionController = {}
+local LocomotionController = {
+	paused = false, -- the title screen is up: don't move
+}
 
 type Rig = {
 	model: Model,
@@ -173,8 +175,8 @@ local function onStep(dt: number)
 	local look = CameraController.lookVector()
 	local s = r.state
 	local now = os.clock()
-	if now < frozenUntil then
-		-- monster lunge wind-up: crouch in place, then pounce along the view
+	if LocomotionController.paused or now < frozenUntil then
+		-- title screen up, or the monster's lunge wind-up: crouch in place (then pounce along the view)
 		snap.move = Vector3.zero
 		snap.jump = false
 		snap.plantL, snap.plantR, snap.handToggle = false, false, false
