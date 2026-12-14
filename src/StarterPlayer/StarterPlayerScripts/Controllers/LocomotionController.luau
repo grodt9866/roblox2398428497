@@ -36,10 +36,10 @@ type Rig = {
 
 local rig: Rig? = nil
 
--- Round speed mutator (Turbo): the server sets Workspace attribute MoveScale; scale our Movement copy in place.
+-- Round speed mutator (Turbo): the server sets your MoveScale attribute for a Salvage run; scale our Movement copy.
 local baseMovement = table.clone(Movement)
 local function applyMoveScale()
-	local scale = workspace:GetAttribute("MoveScale")
+	local scale = Players.LocalPlayer:GetAttribute("MoveScale")
 	if typeof(scale) ~= "number" or scale ~= scale or scale < 0.5 or scale > 2 then
 		scale = 1
 	end
@@ -60,7 +60,7 @@ local function applyMoveScale()
 		movementAny[k] = v
 	end
 end
-workspace:GetAttributeChangedSignal("MoveScale"):Connect(applyMoveScale)
+Players.LocalPlayer:GetAttributeChangedSignal("MoveScale"):Connect(applyMoveScale)
 Players.LocalPlayer:GetAttributeChangedSignal("CarrySlow"):Connect(applyMoveScale)
 Players.LocalPlayer:GetAttributeChangedSignal("HuntRole"):Connect(applyMoveScale)
 applyMoveScale()

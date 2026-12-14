@@ -1,6 +1,7 @@
 --!strict
--- Runs Salvage rounds on The Depot: RoundSetup → build → RunState loop (4 Hz) → results → back to the lobby.
--- The Gym stays as the lobby; the Depot is built 300 studs away for each run.
+-- Runs Salvage runs on The Depot for the players who picked Salvage: lobby countdown → RoundSetup → build →
+-- RunState loop (4 Hz) → results → back to the lobby. Players who pick Salvage mid-run jump straight in.
+-- Hunt and High Water run at the same time in their own areas.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -23,17 +24,28 @@ local Rewards = require(Shared.Core.Rewards)
 
 local SalvageService = {}
 
-local ORIGIN = Vector3.new(300, 0, 0)
+local ORIGIN = Vector3.new(300, 0, -350)
+local LOBBY_SECONDS = 12
 local RESULTS_SECONDS = 10
 local BASE_CAPS = { maxSpeed = Movement.maxFling, terminal = Movement.terminalFall }
 
 local run: RunState.Run? = nil
+local built: Model? = nil
+local moveScale = 1
+
+local function toastMode(text: string)
+	for _, p in Players:GetPlayers() do
+		if p:GetAttribute("Mode") == "Salvage" then
+			Remotes.get("Toast"):FireClient(p, text)
+		end
+	end
+end
 local voteLimit = TokenBucket.new(2)
 
 local function readyPlayers(): { Player }
 	local out = {}
 	for _, p in Players:GetPlayers() do
-		if p:GetAttribute("Ready") then
+		if p:GetAttribute("Mode") == "Salvage" then
 			table.insert(out, p)
 		end
 	end
@@ -72,13 +84,16 @@ local function broadcast(phase: string, secondsLeft: number, mutators: { string 
 		end
 	end
 	for _, p in Players:GetPlayers() do
+		if p:GetAttribute("Mode") ~= "Salvage" then
+			continue
+		end
 		Remotes.get("RunState"):FireClient(p, {
 			phase = phase,
 			secondsLeft = math.max(0, math.floor(secondsLeft)),
 			pool = if r then r.pool else 0,
 			share = if r then (r.perPlayer[p.UserId] or 0) else 0,
 			votes = votes,
-			players = #Players:GetPlayers(),
+			players = #readyPlayers(),
 			mutators = mutators,
 		})
 	end
@@ -93,11 +108,12 @@ end
 -- Play one Salvage run (the ModeDirector calls this). Returns when it's over.
 local function playOnce()
 	local round = RoundSetup.build(Depot, "Salvage", os.time(), nil)
-	workspace:SetAttribute("MoveScale", round.moveScale)
+
 	MovementGuardService.setCaps(round.guardCaps)
 	ItemService.setCaps(round.guardCaps)
 
 	local model = DepotBuilder.build(Depot, round.variantId, ORIGIN)
+	built = model
 	ItemService.spawn(round.lootPlan, ORIGIN)
 	local r = RunState.new(Depot.salvage.runSeconds, os.clock())
 	run = r
@@ -109,11 +125,16 @@ local function playOnce()
 	for _, p in Depot.spawnSets.Salvage do
 		table.insert(spots, CFrame.new(ORIGIN + p))
 	end
-	CharacterService.spawnAt = spots
+	CharacterService.modes.Salvage = { spawnAt = spots }
+	moveScale = round.moveScale
 	MonsterService.start(ORIGIN, Depot, function()
 		return r.phase == "Active"
 	end)
-	Remotes.get("Toast"):FireAllClients("Salvage run starting! Grab loot (E) and throw it in the Recycler. Something is listening: walk quietly, Shift sprints loudly.")
+	for _, p in readyPlayers() do
+		p:SetAttribute("InGame", true)
+		p:SetAttribute("MoveScale", moveScale)
+	end
+	toastMode("Salvage run starting! Grab loot (E) and throw it in the Recycler. Something is listening: walk quietly, Shift sprints loudly.")
 	task.wait(1)
 	respawnAll()
 
@@ -152,11 +173,15 @@ local function playOnce()
 
 	RecyclerService.setHopper(nil, nil)
 	ItemService.clear()
-	CharacterService.spawnAt = nil
+	CharacterService.modes.Salvage = nil
+	for _, p in readyPlayers() do
+		p:SetAttribute("InGame", nil)
+		p:SetAttribute("MoveScale", nil)
+	end
 	respawnAll()
 	model:Destroy()
+	built = nil
 	run = nil
-	workspace:SetAttribute("MoveScale", 1)
 	MovementGuardService.setCaps(BASE_CAPS)
 	ItemService.setCaps(BASE_CAPS)
 end
@@ -180,27 +205,66 @@ function SalvageService.init()
 	Players.PlayerRemoving:Connect(function(p)
 		TokenBucket.forget(voteLimit, p)
 	end)
+	SalvageService.startLoop()
 end
 
-function SalvageService.playOnce()
+local function safeRun()
 	local okRun, err = pcall(playOnce)
 	if not okRun then
 		warn("[Salvage] run failed: " .. tostring(err))
-		CharacterService.spawnAt = nil
+		CharacterService.modes.Salvage = nil
 		MonsterService.stop()
 		ItemService.setEnabled(false)
 		RecyclerService.setHopper(nil, nil)
 		ItemService.clear()
-		local leftover = workspace:FindFirstChild("Depot")
-		if leftover then
-			leftover:Destroy()
+		if built then
+			built:Destroy()
+			built = nil
 		end
 		run = nil
-		workspace:SetAttribute("MoveScale", 1)
 		MovementGuardService.setCaps(BASE_CAPS)
 		ItemService.setCaps(BASE_CAPS)
+		for _, p in readyPlayers() do
+			p:SetAttribute("InGame", nil)
+			p:SetAttribute("MoveScale", nil)
+		end
 		respawnAll()
+		task.wait(5)
 	end
+end
+
+-- A run is on that a new Salvage player can join.
+function SalvageService.joinable(): boolean
+	local r = run
+	return r ~= nil and r.phase ~= "Results"
+end
+
+-- Someone picked Salvage while a run is on: put them in it.
+function SalvageService.join(p: Player)
+	if SalvageService.joinable() then
+		p:SetAttribute("InGame", true)
+		p:SetAttribute("MoveScale", moveScale)
+		task.spawn(CharacterService.spawn, p)
+	end
+end
+
+function SalvageService.startLoop()
+	task.spawn(function()
+		while true do
+			if #readyPlayers() == 0 then
+				task.wait(1)
+				continue
+			end
+			local lobbyEnd = os.clock() + LOBBY_SECONDS
+			while os.clock() < lobbyEnd and #readyPlayers() > 0 do
+				broadcast("Lobby", lobbyEnd - os.clock(), {})
+				task.wait(0.5)
+			end
+			if #readyPlayers() > 0 then
+				safeRun()
+			end
+		end
+	end)
 end
 
 return SalvageService

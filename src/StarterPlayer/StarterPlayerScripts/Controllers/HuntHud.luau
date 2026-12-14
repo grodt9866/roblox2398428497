@@ -231,8 +231,8 @@ function HuntHud.init()
 			end
 		end
 
-		-- only during a Hunt game (the lobby and the other modes have their own banners)
-		gui.Enabled = workspace:GetAttribute("Mode") == "Hunt"
+		-- only for players who picked Hunt (the other modes have their own banners)
+		gui.Enabled = player:GetAttribute("Mode") == "Hunt"
 		local s = state
 		if not s then
 			banner.Text = "Hunt"
@@ -241,9 +241,12 @@ function HuntHud.init()
 		end
 		local monster = s.role == "Monster"
 		local running = s.phase == "HeadStart" or s.phase == "Hunt"
-		if s.phase == "Waiting" or s.phase == "Intermission" then
-			banner.Text = "Hunt"
-			info.Text = "Picking the monster..."
+		if s.phase == "Waiting" then
+			banner.Text = "Hunt: waiting for players"
+			info.Text = ("%d / %d players picked Hunt"):format(s.players, s.minPlayers)
+		elseif s.phase == "Intermission" then
+			banner.Text = "Next Hunt in " .. fmtTime(s.secondsLeft)
+			info.Text = "One of you will be the monster..."
 		elseif s.phase == "HeadStart" then
 			banner.Text = if monster
 				then "You are the MONSTER! Out in " .. fmtTime(s.secondsLeft)

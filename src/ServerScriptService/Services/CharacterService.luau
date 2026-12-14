@@ -18,21 +18,17 @@ local FURS = { -- ART_DIRECTION default + a few starter colours
 	{ Color3.fromHex("5C5C66"), Color3.fromHex("D8D2C8") },
 }
 
--- Set by SalvageService/HuntService during a run: spawn (and fall-respawn) inside the facility instead of the lobby.
-CharacterService.spawnAt = nil :: { CFrame }?
--- Set by HuntService: a player-specific spawn (the monster's cage), checked first.
-CharacterService.spawnPointFor = nil :: ((Player) -> CFrame?)?
+-- Each mode, while its game runs, sets where its players spawn (and fall-respawn): a list of spots, and optionally a
+-- per-player rule checked first (the Hunt monster's cage; "back to the lobby" for someone who's out).
+-- Players with no mode picked (title screen) or whose mode has no game on spawn in the lobby.
+export type ModeSpawns = { spawnAt: { CFrame }?, spawnPointFor: ((Player) -> CFrame?)? }
+CharacterService.modes = {} :: { [string]: ModeSpawns }
 
 local function spawnPoint(player: Player): CFrame
-	-- still on the title screen (or between games): the lobby
-	local hook = if player:GetAttribute("Ready") then CharacterService.spawnPointFor else nil
-	local spots = if player:GetAttribute("Ready") then CharacterService.spawnAt else nil
-	if not player:GetAttribute("Ready") then
-		local pad = workspace:FindFirstChild("SpawnPad", true)
-		if pad and pad:IsA("BasePart") then
-			return pad.CFrame * CFrame.new(0, pad.Size.Y / 2 + 1.5, 0)
-		end
-	end
+	local mode = player:GetAttribute("Mode")
+	local rules = if typeof(mode) == "string" then CharacterService.modes[mode] else nil
+	local hook = rules and rules.spawnPointFor
+	local spots = rules and rules.spawnAt
 	local own = hook and hook(player)
 	if own then
 		return own

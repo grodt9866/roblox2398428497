@@ -3,7 +3,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Services = script.Parent.Services
 
 require(ReplicatedStorage.Shared.Net.Remotes).createAll()
-require(Services.GymBuilder).build()
+-- Monkey Grove is the lobby (Kai, 2026-12-14). The movement test gym (GymBuilder) is no longer built.
+require(Services.LobbyBuilder).build()
 require(Services.PlayerDataService).init()
 require(Services.CharacterService).init()
 require(Services.NoiseService).init()
@@ -13,5 +14,6 @@ require(Services.RecyclerService).init()
 require(Services.HuntService).init()
 require(Services.SalvageService).init()
 require(Services.ShopService).init()
--- Lobby vote between Hunt (the main game), Salvage and High Water (Kai, 2026-12-14: "make the game modes")
-require(Services.ModeDirector).init()
+require(Services.HighWaterService).init()
+-- Pick Hunt (the main game), Salvage or High Water on the title screen; all three run side by side (Kai, 2026-12-14)
+require(Services.ModeSelect).init()

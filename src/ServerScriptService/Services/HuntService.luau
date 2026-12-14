@@ -36,9 +36,6 @@ local STUFFING = Color3.fromRGB(250, 244, 226)
 local ICHOR = Color3.fromRGB(16, 14, 18)
 
 local round = HuntRound.new(Hunt)
--- The ModeDirector runs one Hunt game at a time (HuntService.playOnce); between games the round stays Waiting.
-local active = false
-local done = false
 local sonar = Sonar.new()
 local function roll(): number
 	return math.random()
@@ -108,11 +105,11 @@ local function playerById(id: number?): Player?
 	return if id then Players:GetPlayerByUserId(id) else nil
 end
 
--- only players who pressed Play on the title screen take part
+-- only players who picked Hunt on the title screen take part
 local function ids(): { number }
 	local out = {}
 	for _, p in Players:GetPlayers() do
-		if p:GetAttribute("Ready") then
+		if p:GetAttribute("Mode") == "Hunt" then
 			table.insert(out, p.UserId)
 		end
 	end
@@ -280,15 +277,14 @@ local function startRound()
 	for _, p in spawnList do
 		table.insert(spots, CFrame.new(ORIGIN + p))
 	end
-	CharacterService.spawnAt = spots
-	CharacterService.spawnPointFor = function(p: Player): CFrame?
+	CharacterService.modes.Hunt = { spawnAt = spots, spawnPointFor = function(p: Player): CFrame?
 		if p.UserId == round.monster then
 			return monsterAt
 		elseif round.alive[p.UserId] then
 			return nil -- the facility spawns
 		end
 		return lobbyPoint() -- joined mid-round: wait in the lobby for the next round
-	end
+	end }
 	lungeAt = -math.huge
 	setRoles()
 	sonar = Sonar.new()
@@ -307,6 +303,7 @@ local function startRound()
 	end
 	for _, p in Players:GetPlayers() do
 		if round.alive[p.UserId] or p.UserId == round.monster then
+			p:SetAttribute("InGame", true)
 			task.spawn(CharacterService.spawn, p)
 		end
 	end
@@ -328,15 +325,17 @@ end
 local function endRound()
 	dropCage()
 	dropBody()
-	CharacterService.spawnAt = nil
-	CharacterService.spawnPointFor = nil
+	CharacterService.modes.Hunt = nil
 	if map then
 		map:Destroy()
 		map = nil
 	end
 	setRoles()
 	for _, p in Players:GetPlayers() do
-		task.spawn(CharacterService.spawn, p) -- everyone back to the lobby
+		if p:GetAttribute("Mode") == "Hunt" then
+			p:SetAttribute("InGame", nil)
+			task.spawn(CharacterService.spawn, p) -- back to the lobby until the next round
+		end
 	end
 end
 
@@ -388,7 +387,7 @@ end
 local function sampleSonar()
 	local now = os.clock()
 	local loudBy: { [number]: number } = {}
-	for _, n in NoiseService.drain() do
+	for _, n in NoiseService.drain("Hunt") do
 		if n.userId then
 			loudBy[n.userId] = math.max(loudBy[n.userId] or 0, n.loudness)
 		end
@@ -438,7 +437,7 @@ local function broadcast()
 			secondsLeft = math.floor(HuntRound.secondsLeft(round, now) + 0.5),
 			role = HuntRound.role(round, p.UserId),
 			survivors = total,
-			players = #Players:GetPlayers(),
+			players = #ids(),
 			minPlayers = Hunt.minPlayers,
 			monsterName = if monster then monster.DisplayName else "",
 			winner = round.lastWinner or "",
@@ -484,23 +483,6 @@ local function onDecoy(player: Player)
 	flat = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.new(0, 0, -1)
 	Sonar.decoy(sonar, r.Position + flat * Hunt.decoyDistance, now)
 	Remotes.get("Decoy"):FireClient(player, Hunt.decoyCooldown)
-end
-
--- Play one Hunt game (the ModeDirector calls this). Returns when it's over.
-function HuntService.playOnce()
-	done = false
-	round.phase, round.phaseEnds = "Intermission", os.clock() -- straight to picking the monster
-	active = true
-	local giveUp = os.clock() + Hunt.headStart + Hunt.huntSeconds + Hunt.results + 30
-	while not done and os.clock() < giveUp do
-		task.wait(0.2)
-	end
-	if not done then
-		warn("[Hunt] game didn't finish in time: ending it")
-		active = false
-		endRound()
-		round.phase = "Waiting"
-	end
 end
 
 function HuntService.init()
@@ -581,9 +563,7 @@ function HuntService.init()
 						optOut[p.UserId] = true
 					end
 				end
-				if active then
-					HuntRound.tick(round, now, ids(), roll, optOut)
-				end
+				HuntRound.tick(round, now, ids(), roll, optOut)
 				if round.phase ~= prev then
 					local was = prev
 					prev = round.phase -- set first: if a handler errors, it isn't run again next tick
@@ -613,11 +593,6 @@ function HuntService.init()
 					if was == "Results" or ((was == "HeadStart" or was == "Hunt") and round.phase ~= "Hunt" and round.phase ~= "Results") then
 						endRound()
 					end
-					-- one game per playOnce: back to Waiting when it's over (or couldn't start)
-					if was == "Results" or (was == "Intermission" and round.phase == "Waiting") then
-						active, done = false, true
-						round.phase, prev = "Waiting", "Waiting"
-					end
 				end
 				if round.phase == "Hunt" then
 					if now >= nextSample then
@@ -629,7 +604,7 @@ function HuntService.init()
 						pulse()
 					end
 				else
-					NoiseService.drain() -- nobody is listening: don't let noise pile up
+					NoiseService.drain("Hunt") -- nobody is listening: don't let noise pile up
 				end
 				if now >= nextBroadcast then
 					nextBroadcast = now + TICK

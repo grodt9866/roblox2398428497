@@ -24,6 +24,9 @@ function MenuHud.open(name: string)
 	end
 end
 
+-- Set by the title screen: show it again so you can pick another mode.
+MenuHud.onChangeMode = function() end
+
 -- Call when titleUp changes.
 function MenuHud.refresh()
 	refreshButtons()
@@ -124,6 +127,14 @@ function MenuHud.init()
 	local shopBtn = button(gui, "Shop", UDim2.fromOffset(150, 72), UDim2.new(0, 12, 0.5, -120), BANANA)
 	local helpBtn = button(gui, "How to play", UDim2.fromOffset(150, 72), UDim2.new(0, 12, 0.5, -40), CREAM)
 	local setBtn = button(gui, "Settings", UDim2.fromOffset(150, 72), UDim2.new(0, 12, 0.5, 40), CREAM)
+	local modeBtn = button(gui, "Change mode", UDim2.fromOffset(150, 72), UDim2.new(0, 12, 0.5, 120), CREAM)
+	modeBtn.Activated:Connect(function()
+		if player:GetAttribute("InGame") then
+			return
+		end
+		Remotes.get("LeaveMode"):FireServer()
+		MenuHud.onChangeMode()
+	end)
 
 	local profile: Profile? = nil
 	local open: Frame? = nil
@@ -277,7 +288,7 @@ function MenuHud.init()
 		local role = player:GetAttribute("HuntRole")
 		local playing = role == "Monster" or role == "Survivor" or player:GetAttribute("InGame") == true
 		local side = not playing and not MenuHud.titleUp
-		shopBtn.Visible, helpBtn.Visible, setBtn.Visible = side, side, side
+		shopBtn.Visible, helpBtn.Visible, setBtn.Visible, modeBtn.Visible = side, side, side, side
 		if playing then
 			show(nil)
 		end

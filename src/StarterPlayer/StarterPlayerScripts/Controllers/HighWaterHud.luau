@@ -70,7 +70,7 @@ function HighWaterHud.init()
 		local list = {}
 		for _, p in Players:GetPlayers() do
 			local root = p ~= player and p.Character and p.Character.PrimaryPart
-			if root and root.Position.X > 150 then -- in the map (the lobby is near the origin)
+			if root and p:GetAttribute("Mode") == "HighWater" and p:GetAttribute("InGame") then
 				table.insert(list, root)
 			end
 		end
@@ -101,7 +101,7 @@ function HighWaterHud.init()
 
 	local wasWatching = false
 	RunService.RenderStepped:Connect(function()
-		local on = workspace:GetAttribute("Mode") == "HighWater"
+		local on = player:GetAttribute("Mode") == "HighWater"
 		gui.Enabled = on
 		local watching = on and role == "Out" and not (player.Character and player.Character.PrimaryPart)
 		spectate.Visible, nextButton.Visible = watching, watching

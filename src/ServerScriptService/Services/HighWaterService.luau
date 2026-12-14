@@ -19,7 +19,8 @@ local PlayerDataService = require(script.Parent.PlayerDataService)
 
 local HighWaterService = {}
 
-local ORIGIN = Vector3.new(300, 0, 0)
+local ORIGIN = Vector3.new(300, 0, 350)
+local LOBBY_SECONDS = 10
 local TICK = 0.1
 local WATER_DEPTH = 80
 local LURE = Color3.fromRGB(225, 255, 235)
@@ -27,6 +28,14 @@ local EEL = Color3.fromRGB(40, 70, 80)
 local FOAM = Color3.fromRGB(240, 250, 255)
 
 local run: HighWaterRound.Run? = nil
+
+local function toastMode(text: string)
+	for _, p in Players:GetPlayers() do
+		if p:GetAttribute("Mode") == "HighWater" then
+			Remotes.get("Toast"):FireClient(p, text)
+		end
+	end
+end
 
 local function rootOf(p: Player): BasePart?
 	local c = p.Character
@@ -194,6 +203,9 @@ local function broadcast(r: HighWaterRound.Run, now: number, mapName: string)
 	local left = math.max(0, math.ceil(r.phaseEnds - now))
 	local aliveN = HighWaterRound.aliveCount(r)
 	for _, p in Players:GetPlayers() do
+		if p:GetAttribute("Mode") ~= "HighWater" then
+			continue
+		end
 		local playing = table.find(r.players, p.UserId) ~= nil
 		local title, info
 		if r.phase == "Intro" then
@@ -239,8 +251,8 @@ local function payOut(r: HighWaterRound.Run)
 	end
 end
 
--- Play one High Water game (the ModeDirector calls this). Returns when it's over.
-function HighWaterService.playOnce(mapId: string?)
+-- Play one High Water game with everyone who picked High Water. Returns when it's over.
+local function playOnce(mapId: string?)
 	local ids, maps = {}, {}
 	for _, a in Arenas.list do
 		if a.mode == "HighWater" then
@@ -251,7 +263,7 @@ function HighWaterService.playOnce(mapId: string?)
 	local a = Arenas.byId[id]
 	local participants: { Player } = {}
 	for _, p in Players:GetPlayers() do
-		if p:GetAttribute("Ready") then
+		if p:GetAttribute("Mode") == "HighWater" then
 			table.insert(ids, p.UserId)
 			table.insert(participants, p)
 		end
@@ -289,14 +301,17 @@ function HighWaterService.playOnce(mapId: string?)
 	for _, s in a.spawns do
 		table.insert(spots, CFrame.new(ORIGIN + s))
 	end
-	CharacterService.spawnAt = spots
-	CharacterService.spawnPointFor = function(p: Player): CFrame?
-		return if r.alive[p.UserId] then nil else lobbyPoint()
-	end
+	CharacterService.modes.HighWater = {
+		spawnAt = spots,
+		spawnPointFor = function(p: Player): CFrame?
+			return if r.alive[p.UserId] then nil else lobbyPoint()
+		end,
+	}
 	for _, p in participants do
+		p:SetAttribute("InGame", true)
 		task.spawn(CharacterService.spawn, p)
 	end
-	Remotes.get("Toast"):FireAllClients(
+	toastMode(
 		("High Water on %s! The tide rises every round. Climb high, stay dry: the Drowner waits in the water."):format(a.name)
 	)
 
@@ -345,7 +360,7 @@ function HighWaterService.playOnce(mapId: string?)
 					if c then
 						c:Destroy()
 					end
-					Remotes.get("Toast"):FireAllClients(
+					toastMode(
 						("The Drowner got %s! %d left."):format(p.DisplayName, HighWaterRound.aliveCount(r))
 					)
 				end
@@ -364,14 +379,66 @@ function HighWaterService.playOnce(mapId: string?)
 
 	hb:Disconnect()
 	run = nil
-	CharacterService.spawnAt = nil
-	CharacterService.spawnPointFor = nil
+	CharacterService.modes.HighWater = nil
 	map:Destroy()
 	for _, p in participants do
+		p:SetAttribute("InGame", nil)
 		if p.Parent then
 			task.spawn(CharacterService.spawn, p)
 		end
 	end
+end
+
+local function waiting(): { Player }
+	local out = {}
+	for _, p in Players:GetPlayers() do
+		if p:GetAttribute("Mode") == "HighWater" then
+			table.insert(out, p)
+		end
+	end
+	return out
+end
+
+-- Runs games back to back while anyone has High Water picked; a short countdown in the lobby between them.
+function HighWaterService.init()
+	task.spawn(function()
+		while true do
+			if #waiting() == 0 then
+				task.wait(1)
+				continue
+			end
+			local start = os.clock() + LOBBY_SECONDS
+			while os.clock() < start and #waiting() > 0 do
+				for _, p in waiting() do
+					Remotes.get("ModeState"):FireClient(p, {
+						mode = "HighWater",
+						title = "High Water",
+						info = ("Next game in %d · %d monkeys ready"):format(math.ceil(start - os.clock()), #waiting()),
+						role = "Waiting",
+						danger = false,
+					})
+				end
+				task.wait(0.5)
+			end
+			if #waiting() > 0 then
+				local ok, err = pcall(playOnce, nil)
+				if not ok then
+					warn("[HighWater] game failed: " .. tostring(err))
+					CharacterService.modes.HighWater = nil
+					run = nil
+					local leftover = workspace:FindFirstChild("Arena_stormdock") or workspace:FindFirstChild("Arena_spillway")
+					if leftover then
+						leftover:Destroy()
+					end
+					for _, p in waiting() do
+						p:SetAttribute("InGame", nil)
+						task.spawn(CharacterService.spawn, p)
+					end
+					task.wait(5)
+				end
+			end
+		end
+	end)
 end
 
 function HighWaterService.isPlaying(userId: number): boolean

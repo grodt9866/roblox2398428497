@@ -11,6 +11,8 @@
 | 2026-12-14 | "Finish the game" / "we can make changes later": Claude finishes v1 of the Hunt game (saving, rewards, cosmetic shop for bananas, how-to-play, settings, leaderboard, publishing guide) without further questions. | Kai, chat |
 | 2026-12-14 | "Skip all the testing, just make it and revise later": keep building without waiting for Studio tests (Claude still runs the automatic checks). | Kai, chat |
 | 2026-12-14 | "Make the maps and game modes and the starting page": players now vote between Hunt (main), Salvage and High Water in the lobby; all 8 GDD maps exist; a title screen with PLAY. | Kai, chat |
+| 2026-12-14 | "Make it so you can select the game mode before you even go into the game": no lobby vote; you pick Hunt, Salvage or High Water on the title screen and all three run side by side. | Kai, chat |
+| 2026-12-14 | "Make the map just like a Gilla map": the grey test gym lobby is replaced by Monkey Grove, an original jungle-clearing lobby in that style (GILLA layouts and art are not copied: originality rule). | Kai, chat |
 | 2026-12-09 | **Phase 1 approved.** | Kai, chat |
 | 2026-12-09 | Made for Roblox (PC/phone/tablet/console), **not VR**. | Kai, chat |
 | 2026-12-09 | Fast-paced movement and gameplay; arm swinging fast (skill gap kept, manual swing fastest). | Kai, chat |
@@ -410,3 +412,17 @@ Verification: Unit-tested (Lune), 288 passed; lint clean; builds. Not tested in 
 - No Audrey review (Kai: skip testing).
 
 Verification: Unit-tested (Lune), 301 passed; lint clean; every script compiles; builds. Not tested in Studio.
+
+## 2026-12-14: Pick your mode on the title screen; Monkey Grove lobby
+- The vote is gone (`ModeDirector`, `ModeVote`, `LobbyHud` removed). Each title-screen card has its own PLAY
+  (keys 1/2/3). `ModeSelect` stores your pick (player attribute `Mode`); Hunt, Salvage and High Water each loop
+  on their own for the players who picked them, in their own area (Hunt x=300 z=0, Salvage z=-350, High Water
+  z=+350). Salvage lets you join a run in progress. "Change mode" in the lobby menu brings the title back (not
+  during a game).
+- Shared pieces made per-mode: spawn rules (`CharacterService.modes[mode]`), noise queues (`NoiseService.drain(who)`),
+  the Turbo speed (player attribute `MoveScale`), HUDs follow your own `Mode`.
+- **Monkey Grove** (`LobbyBuilder`) replaces the grey test gym as the place you spawn: six giant trees with
+  spiralling branch platforms, rope bridges between them, a treehouse, a pond with stepping stones and a log,
+  monkey bars, mushrooms, banana crates, a rocky rim. The test gym code is kept but no longer built.
+
+Verification: Unit-tested (Lune), 297 passed; lint clean; every script compiles; builds. Not tested in Studio.

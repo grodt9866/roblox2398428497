@@ -1,15 +1,10 @@
 local Modes = require("../src/ReplicatedStorage/Shared/Config/Modes")
-local ModeVote = require("../src/ReplicatedStorage/Shared/Core/ModeVote")
 local HighWater = require("../src/ReplicatedStorage/Shared/Config/HighWater")
 local HighWaterRound = require("../src/ReplicatedStorage/Shared/Core/HighWaterRound")
 local Rewards = require("../src/ReplicatedStorage/Shared/Core/Rewards")
 local Arenas = require("../src/ReplicatedStorage/Shared/Config/Arenas")
 local ArenaSchema = require("../src/ReplicatedStorage/Shared/Core/ArenaSchema")
 local Expect = require("./helpers/Expect")
-
-local function rng()
-	return 0.5
-end
 
 -- run a High Water game forward to the given time, 0.1 s at a time
 local function runTo(r, from, to)
@@ -22,53 +17,14 @@ local function runTo(r, from, to)
 end
 
 return function(t)
-	t.test("vote_hunt_needs_two_players", function()
-		local one = ModeVote.available(Modes.list, 1)
-		Expect.truthy(table.find(one, "Hunt") == nil, "no Hunt alone")
-		Expect.truthy(table.find(one, "Salvage") ~= nil and table.find(one, "HighWater") ~= nil, "solo modes")
-		Expect.eq(#ModeVote.available(Modes.list, 2), 3)
-		Expect.eq(#ModeVote.available(Modes.list, 0), 0)
-	end)
-	t.test("vote_most_votes_wins_and_change_vote", function()
-		local v = ModeVote.new()
-		local all = ModeVote.available(Modes.list, 3)
-		ModeVote.cast(v, 1, "Salvage", all)
-		ModeVote.cast(v, 2, "HighWater", all)
-		ModeVote.cast(v, 3, "HighWater", all)
-		Expect.eq(ModeVote.winner(v, all, rng, nil), "HighWater")
-		ModeVote.cast(v, 3, "Salvage", all) -- changed their mind
-		Expect.eq(ModeVote.counts(v).Salvage, 2)
-		Expect.eq(ModeVote.winner(v, all, rng, nil), "Salvage")
-		ModeVote.forget(v, 1)
-		ModeVote.forget(v, 3)
-		Expect.eq(ModeVote.winner(v, all, rng, nil), "HighWater")
-	end)
-	t.test("vote_rejects_unavailable_and_unknown", function()
-		local v = ModeVote.new()
-		local solo = ModeVote.available(Modes.list, 1)
-		Expect.truthy(not ModeVote.cast(v, 1, "Hunt", solo), "Hunt not available alone")
-		Expect.truthy(not ModeVote.cast(v, 1, "Nope", solo), "unknown mode")
-		Expect.eq(ModeVote.counts(v).Hunt, nil)
-	end)
-	t.test("vote_no_votes_avoids_last_mode", function()
-		local all = ModeVote.available(Modes.list, 4)
-		for i = 0, 9 do
-			local w = ModeVote.winner(ModeVote.new(), all, function()
-				return i / 10
-			end, "Hunt")
-			Expect.truthy(w ~= "Hunt", "repeat avoided")
+	t.test("modes_three_with_hunt_first", function()
+		Expect.eq(#Modes.list, 3)
+		Expect.eq(Modes.list[1].id, "Hunt")
+		Expect.eq(Modes.byId.Hunt.minPlayers, 2)
+		for _, m in Modes.list do
+			Expect.truthy(Modes.byId[m.id] == m, m.id)
 		end
-		Expect.eq(ModeVote.winner(ModeVote.new(), { "Hunt" }, rng, "Hunt"), "Hunt")
-		Expect.eq(ModeVote.winner(ModeVote.new(), {}, rng, nil), nil)
 	end)
-	t.test("vote_stale_vote_for_unavailable_mode_ignored", function()
-		local v = ModeVote.new()
-		ModeVote.cast(v, 1, "Hunt", ModeVote.available(Modes.list, 2))
-		-- player 2 left: Hunt can't run any more
-		local w = ModeVote.winner(v, ModeVote.available(Modes.list, 1), rng, nil)
-		Expect.truthy(w ~= "Hunt", "stale Hunt vote can't start Hunt alone")
-	end)
-
 	t.test("highwater_tide_rises_each_round_to_seven", function()
 		Expect.eq(HighWater.rounds, 7)
 		local last = -math.huge

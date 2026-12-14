@@ -11,14 +11,13 @@ local TokenBucket = require(Shared.Core.TokenBucket)
 local Remotes = require(Shared.Net.Remotes)
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local CharacterService = require(script.Parent.CharacterService)
-local HuntService = require(script.Parent.HuntService)
 
 local ShopService = {}
 
 local limit = TokenBucket.new(4)
 
 local function refreshLook(p: Player)
-	if HuntService.isPlaying(p.UserId) then
+	if p:GetAttribute("InGame") then
 		return -- applies next time you spawn
 	end
 	local c = p.Character

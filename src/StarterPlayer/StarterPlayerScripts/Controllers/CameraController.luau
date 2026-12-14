@@ -78,7 +78,7 @@ function CameraController.init()
 			local pad = workspace:FindFirstChild("SpawnPad", true)
 			local centre = if pad and pad:IsA("BasePart") then pad.Position else Vector3.zero
 			local a = os.clock() * 0.08
-			camera.CFrame = CFrame.lookAt(centre + Vector3.new(math.cos(a) * 48, 22, math.sin(a) * 48), centre + Vector3.new(0, 4, 0))
+			camera.CFrame = CFrame.lookAt(centre + Vector3.new(math.cos(a) * 30, 16, math.sin(a) * 30), centre + Vector3.new(0, 4, 0))
 			return
 		end
 		if not TouchControls.enabled then

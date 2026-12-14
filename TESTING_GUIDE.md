@@ -181,10 +181,10 @@ message saying so).
 | # | Do this | Expected | Result |
 |---|---|---|---|
 | T1 | Press Play in Studio | Title screen over a slowly circling lobby; PLAY, Shop, How to play, Settings work | |
-| T2 | Press PLAY (or Enter) | Title goes away, you can move, a vote panel shows at the top | |
-| T3 | Press 2 or 3 (alone) | Your card gets an outline; Hunt says "needs 2 players" | |
-| T4 | Let the vote end on High Water | You land on Storm Dock or Spillway; banner counts down, water rises in round 1 | |
+| T2 | Look around before picking | You're in Monkey Grove: big trees, bridges, treehouse, pond | |
+| T3 | PLAY on Hunt (alone) | Banner "Hunt: waiting for players 1 / 2"; "Change mode" button brings the title back | |
+| T4 | PLAY on High Water | After a 10 s countdown you land on Storm Dock or Spillway; water rises in round 1 | |
 | T5 | Jump in the water | A pale light and bubbles, then the eel pulls you under; you watch the others | |
 | T6 | Stand on a floating crate | It slowly sinks while you stand on it, floats back when you leave | |
-| T7 | Vote Salvage | The Depot run; bananas for your Recycler share at the end | |
-| T8 | 2 players (Test > Clients and Servers), vote Hunt | Hunt on one of 5 arenas incl. Cold Storage / The Foundry | |
+| T7 | Pick Salvage | The Depot run; bananas for your Recycler share at the end | |
+| T8 | 2 players (Test > Clients and Servers), both pick Hunt | Hunt on one of 5 arenas incl. Cold Storage / The Foundry | |

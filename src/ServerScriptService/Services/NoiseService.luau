@@ -17,7 +17,7 @@ local SAMPLE = 0.1
 local MAX_QUEUE = 200 -- oldest noises are dropped if nobody drains (no monster this run)
 local TOUCH_RADIUS = Movement.bodyRadius + 0.6 -- floor under the feet, or a surface you're hand-running on
 
-local queue: { Hearing.Noise } = {}
+local queues: { [string]: { Hearing.Noise } } = {} -- one per listener: Hunt sonar, the Salvage Listener
 local last: { [Player]: { pos: Vector3, vel: Vector3, at: number } } = {}
 
 local overlap = OverlapParams.new()
@@ -28,16 +28,18 @@ function NoiseService.emit(pos: Vector3, loudness: number, userId: number?)
 	if loudness <= 0 then
 		return
 	end
-	table.insert(queue, { pos = pos, loudness = math.min(loudness, 1), userId = userId })
-	if #queue > MAX_QUEUE then
-		table.remove(queue, 1)
+	for _, queue in queues do
+		table.insert(queue, { pos = pos, loudness = math.min(loudness, 1), userId = userId })
+		if #queue > MAX_QUEUE then
+			table.remove(queue, 1)
+		end
 	end
 end
 
--- Everything heard since the last drain.
-function NoiseService.drain(): { Hearing.Noise }
-	local q = queue
-	queue = {}
+-- Everything `who` has heard since its last drain (its queue starts at the first drain).
+function NoiseService.drain(who: string): { Hearing.Noise }
+	local q = queues[who] or {}
+	queues[who] = {}
 	return q
 end
 

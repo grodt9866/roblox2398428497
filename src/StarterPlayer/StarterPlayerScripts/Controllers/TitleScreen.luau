@@ -1,6 +1,7 @@
 --!strict
--- The starting page: the game's name, the three modes, and PLAY / Shop / How to play / Settings, over a slow
--- camera circle of the lobby. PLAY (or Enter / Space / gamepad A) tells the server you're ready to play.
+-- The starting page: the game's name, then pick your mode (Hunt / Salvage / High Water: each card has its own
+-- PLAY button), plus Shop / How to play / Settings, over a slow camera circle of the lobby. Picking a mode tells
+-- the server; that mode's next game takes you. "Change mode" (lobby menu) brings this page back.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -66,6 +67,8 @@ end
 
 function TitleScreen.init()
 	local player = Players.LocalPlayer
+	local playButtons: { TextButton } = {}
+	local pick: (string) -> () = function() end
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "TitleScreen"
 	gui.ResetOnSpawn = false
@@ -116,7 +119,7 @@ function TitleScreen.init()
 	-- the three modes
 	local cards = Instance.new("Frame")
 	cards.BackgroundTransparency = 1
-	cards.Size = UDim2.fromOffset(860, 190)
+	cards.Size = UDim2.fromOffset(860, 240)
 	cards.Position = UDim2.new(0.5, 0, 0, 190)
 	cards.AnchorPoint = Vector2.new(0.5, 0)
 	cards.Parent = col
@@ -127,7 +130,7 @@ function TitleScreen.init()
 	layout.Parent = cards
 	for _, m in Modes.list do
 		local c = Instance.new("Frame")
-		c.Size = UDim2.fromOffset(270, 180)
+		c.Size = UDim2.fromOffset(270, 210)
 		c.BackgroundColor3 = CREAM
 		Instance.new("UICorner", c).CornerRadius = UDim.new(0, 16)
 		local s = Instance.new("UIStroke")
@@ -140,15 +143,19 @@ function TitleScreen.init()
 		Instance.new("UICorner", head).CornerRadius = UDim.new(0, 10)
 		text(c, m.blurb, Enum.Font.BuilderSans, UDim2.new(1, -24, 0, 80), UDim2.new(0.5, 0, 0, 62), INK)
 		local players = if m.minPlayers > 1 then ("%d+ players"):format(m.minPlayers) else "1+ players"
-		text(c, players, Enum.Font.BuilderSansBold, UDim2.new(1, -24, 0, 24), UDim2.new(0.5, 0, 0, 146), INK)
+		text(c, players, Enum.Font.BuilderSansBold, UDim2.new(1, -24, 0, 22), UDim2.new(0.5, 0, 0, 142), INK)
+		local play = button(c, "PLAY", UDim2.fromOffset(200, 56), UDim2.new(0.5, 0, 1, -28), LEAF)
+		play.Activated:Connect(function()
+			pick(m.id)
+		end)
+		table.insert(playButtons, play)
 		c.Parent = cards
 	end
 
-	local play = button(col, "PLAY", UDim2.fromOffset(320, 90), UDim2.new(0.5, 0, 0, 404), LEAF)
 	local row = Instance.new("Frame")
 	row.BackgroundTransparency = 1
 	row.Size = UDim2.fromOffset(660, 64)
-	row.Position = UDim2.new(0.5, 0, 0, 510)
+	row.Position = UDim2.new(0.5, 0, 0, 470)
 	row.AnchorPoint = Vector2.new(0.5, 0)
 	row.Parent = col
 	local rowLayout = Instance.new("UIListLayout")
@@ -161,38 +168,42 @@ function TitleScreen.init()
 	local settings = button(row, "Settings", UDim2.fromOffset(200, 60), UDim2.new(), CREAM)
 	local hint = text(
 		col,
-		"Press Enter / Space / (A) to play · Vote for the next mode in the lobby",
+		"Pick a mode to play · Keys 1 / 2 / 3 · Gamepad: move with the d-pad, (A) to pick",
 		Enum.Font.BuilderSans,
 		UDim2.fromOffset(700, 26),
-		UDim2.new(0.5, 0, 0, 590),
+		UDim2.new(0.5, 0, 0, 548),
 		INK
 	)
 	hint.TextTransparency = 0.2
 
 	gui.Parent = player:WaitForChild("PlayerGui")
-	CameraController.titleOrbit = true
-	LocomotionController.paused = true
-	MenuHud.titleUp = true
-	MenuHud.refresh()
-	if UserInputService.GamepadEnabled then
-		GuiService.SelectedObject = play
-	end
 
-	local started = false
-	local function start()
-		if started then
-			return
+	local function show()
+		gui.Enabled = true
+		CameraController.titleOrbit = true
+		LocomotionController.paused = true
+		MenuHud.titleUp = true
+		MenuHud.refresh()
+		if UserInputService.GamepadEnabled then
+			GuiService.SelectedObject = playButtons[1]
 		end
-		started = true
-		gui:Destroy()
+	end
+	local function hide()
+		gui.Enabled = false
 		CameraController.titleOrbit = false
 		LocomotionController.paused = false
 		MenuHud.titleUp = false
 		MenuHud.refresh()
 		GuiService.SelectedObject = nil
-		Remotes.get("Ready"):FireServer()
 	end
-	play.Activated:Connect(start)
+	pick = function(mode: string)
+		if not gui.Enabled then
+			return
+		end
+		Remotes.get("PickMode"):FireServer(mode)
+		hide()
+	end
+	MenuHud.onChangeMode = show
 	shop.Activated:Connect(function()
 		MenuHud.open("shop")
 	end)
@@ -202,14 +213,17 @@ function TitleScreen.init()
 	settings.Activated:Connect(function()
 		MenuHud.open("settings")
 	end)
+	local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three }
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if started or processed then
+		if not gui.Enabled or processed then
 			return
 		end
-		if input.KeyCode == Enum.KeyCode.Return or input.KeyCode == Enum.KeyCode.Space then
-			start()
+		local k = table.find(KEYS, input.KeyCode)
+		if k and Modes.list[k] then
+			pick(Modes.list[k].id)
 		end
 	end)
+	show()
 end
 
 return TitleScreen

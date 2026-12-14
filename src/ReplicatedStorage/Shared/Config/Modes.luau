@@ -1,5 +1,5 @@
 --!strict
--- The game modes players vote between in the lobby (GDD §4). Hunt is the main game (Kai, 2026-12-12).
+-- The game modes you pick on the title screen (GDD §4). Hunt is the main game (Kai, 2026-12-12).
 export type Mode = { id: string, name: string, blurb: string, minPlayers: number, color: { number } }
 
 local list: { Mode } = {
@@ -33,6 +33,4 @@ end
 return {
 	list = list,
 	byId = byId,
-	voteSeconds = 20, -- lobby vote before every game
-	firstVoteSeconds = 30, -- a longer first vote so people can look around
 }

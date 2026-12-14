@@ -91,7 +91,7 @@ local function livePlayers(): { [number]: Vector3 }
 	local out = {}
 	for _, p in Players:GetPlayers() do
 		local r = p.Character and p.Character.PrimaryPart
-		if r and not grabbed[p.UserId] then
+		if r and not grabbed[p.UserId] and p:GetAttribute("Mode") == "Salvage" then
 			out[p.UserId] = r.Position
 		end
 	end
@@ -124,7 +124,7 @@ local function think(hub: Vector3, isActive: () -> boolean)
 	if not b then
 		return
 	end
-	local noises = NoiseService.drain()
+	local noises = NoiseService.drain("Listener")
 	if not isActive() then
 		current = nil
 		return
@@ -229,7 +229,7 @@ function MonsterService.stop()
 	end
 	brain, current, route = nil, nil, nil
 	grabbed = {}
-	NoiseService.drain()
+	NoiseService.drain("Listener")
 end
 
 return MonsterService

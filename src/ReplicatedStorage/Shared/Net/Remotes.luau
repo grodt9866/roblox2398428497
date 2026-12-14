@@ -10,7 +10,7 @@ local RunService = game:GetService("RunService")
 
 local Remotes = {}
 
-local NAMES = { "Ready", "VoteMode", "LobbyState", "ModeState", "TuningApplied", "GrabItem", "ReleaseItem", "VoteExtract", "RunState", "Toast", "MonsterNear", "HuntState", "SonarPing", "Lunge",
+local NAMES = { "PickMode", "LeaveMode", "ModeState", "TuningApplied", "GrabItem", "ReleaseItem", "VoteExtract", "RunState", "Toast", "MonsterNear", "HuntState", "SonarPing", "Lunge",
 	"Profile", "ShopBuy", "ShopEquip", "SaveSettings", "TutorialSeen", "Decoy" }
 
 function Remotes.get(name: string): RemoteEvent
