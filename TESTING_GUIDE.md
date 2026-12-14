@@ -162,3 +162,17 @@ window. Write Pass / Fail plus a note.
 | H12 | After results everyone returns to the lobby, the next round starts, and a different player is the monster | |
 | H13 | If the monster leaves mid-round, the monkeys win straight away | |
 | H14 | The screen itself isn't changed (no shake or extra effects) | |
+
+## v1 menus, shop and saving checklist
+Turn on Game Settings → Security → "Enable Studio Access to API Services" first, or saving is off (you'll see a
+message saying so).
+
+| # | Check | Result |
+|---|---|---|
+| V1 | First time you join, "How to play" opens by itself; after closing it, it doesn't open again next visit | |
+| V2 | After a round you get "+N bananas"; the Shop button and the leaderboard (Tab) show your bananas and wins | |
+| V3 | Shop: buying a fur or hat with enough bananas puts it on you straight away; "Wear" swaps; a hat can be taken off | |
+| V4 | Can't buy with too few bananas ("Not enough bananas") | |
+| V5 | Settings: camera toggle and look speed work and are remembered next visit | |
+| V6 | Stop and start again: bananas, wins and cosmetics are still there | |
+| V7 | Menu buttons hide while you're the monster or a monkey in a round, and come back in the lobby | |

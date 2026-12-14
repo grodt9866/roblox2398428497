@@ -12,6 +12,7 @@ local CameraController = {
 	mouseFree = false, -- set by the Studio tuning panel
 	yaw = 0,
 	pitch = 0,
+	sensitivity = 1, -- player setting (0.3–2), saved with your progress
 	follow = nil :: BasePart?, -- Hunt spectating: when you have no character, watch this player from behind
 }
 
@@ -31,6 +32,14 @@ local function setLocalHidden(character: Model, hidden: boolean)
 			p.LocalTransparencyModifier = if hidden then 1 else 0
 		end
 	end
+	local hat = character:FindFirstChild("Hat")
+	if hat then
+		for _, d in hat:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.LocalTransparencyModifier = if hidden then 1 else 0
+			end
+		end
+	end
 end
 
 function CameraController.lookVector(): Vector3
@@ -44,11 +53,11 @@ function CameraController.init()
 
 	UserInputService.InputChanged:Connect(function(input, processed)
 		if input.UserInputType == Enum.UserInputType.MouseMovement then
-			CameraController.yaw -= input.Delta.X * MOUSE_SENS
-			CameraController.pitch -= input.Delta.Y * MOUSE_SENS
+			CameraController.yaw -= input.Delta.X * MOUSE_SENS * CameraController.sensitivity
+			CameraController.pitch -= input.Delta.Y * MOUSE_SENS * CameraController.sensitivity
 		elseif input == dragTouch and not processed then
-			CameraController.yaw -= input.Delta.X * TOUCH_SENS
-			CameraController.pitch -= input.Delta.Y * TOUCH_SENS
+			CameraController.yaw -= input.Delta.X * TOUCH_SENS * CameraController.sensitivity
+			CameraController.pitch -= input.Delta.Y * TOUCH_SENS * CameraController.sensitivity
 		end
 	end)
 	UserInputService.TouchStarted:Connect(function(input, processed)
@@ -70,8 +79,8 @@ function CameraController.init()
 		end
 		for _, state in UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1) do
 			if state.KeyCode == Enum.KeyCode.Thumbstick2 and state.Position.Magnitude > 0.15 then
-				CameraController.yaw -= state.Position.X * PAD_SENS * dt
-				CameraController.pitch += state.Position.Y * PAD_SENS * dt
+				CameraController.yaw -= state.Position.X * PAD_SENS * CameraController.sensitivity * dt
+				CameraController.pitch += state.Position.Y * PAD_SENS * CameraController.sensitivity * dt
 			end
 		end
 		CameraController.pitch = math.clamp(CameraController.pitch, -1.45, 1.45)

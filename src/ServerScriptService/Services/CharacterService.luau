@@ -4,6 +4,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MonkeyRig = require(ReplicatedStorage.Shared.Rig.MonkeyRig)
+local HatBuilder = require(ReplicatedStorage.Shared.Rig.HatBuilder)
+local Cosmetics = require(ReplicatedStorage.Shared.Config.Cosmetics)
+local PlayerDataService = require(script.Parent.PlayerDataService)
 
 local CharacterService = {}
 
@@ -37,15 +40,28 @@ local function spawnPoint(player: Player): CFrame
 	return CFrame.new(0, 10, 0)
 end
 
-function CharacterService.spawn(player: Player)
+local function rgb(c: { number }): Color3
+	return Color3.fromRGB(c[1], c[2], c[3])
+end
+
+-- Spawn (or respawn) a player's monkey. `at` keeps them where they are (e.g. after changing their look).
+function CharacterService.spawn(player: Player, at: CFrame?)
 	local old = player.Character
 	if old then
 		old:Destroy()
 	end
+	local data = PlayerDataService.get(player)
+	local furItem = data and Cosmetics.byId[data.equipped.fur]
 	local colours = FURS[(player.UserId % #FURS) + 1]
+	if furItem and furItem.fur and furItem.face then
+		colours = { rgb(furItem.fur), rgb(furItem.face) }
+	end
 	local model = MonkeyRig.build(colours[1], colours[2])
+	if data and data.equipped.hat ~= "none" then
+		HatBuilder.attach(model, data.equipped.hat)
+	end
 	model.Name = player.Name
-	model:PivotTo(spawnPoint(player))
+	model:PivotTo(at or spawnPoint(player))
 	model.Parent = workspace
 	player.Character = model
 

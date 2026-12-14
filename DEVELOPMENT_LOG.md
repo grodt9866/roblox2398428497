@@ -8,6 +8,7 @@
 | 2026-12-12 | The Listener becomes a scary-looking monkey (original: gaunt, hairless, knuckle-walking, no face, brass horns with toothed throats where the face should be). Replaces "not ape-like". | Kai, chat |
 | 2026-12-12 | Don't change the screen for monster warnings: keep it working like GILLA (existing edge warning left as is; no shake or extra effects). | Kai, chat |
 | 2026-12-12 | **Main game = Hunt round** (like Among Us): each round one player is picked as the monster (the scary monkey) and has 2 minutes to catch every other monkey. Everyone knows who the monster is. Build it first; Salvage and High Water come later. | Kai, chat |
+| 2026-12-14 | "Finish the game" / "we can make changes later": Claude finishes v1 of the Hunt game (saving, rewards, cosmetic shop for bananas, how-to-play, settings, leaderboard, publishing guide) without further questions. | Kai, chat |
 | 2026-12-09 | **Phase 1 approved.** | Kai, chat |
 | 2026-12-09 | Made for Roblox (PC/phone/tablet/console), **not VR**. | Kai, chat |
 | 2026-12-09 | Fast-paced movement and gameplay; arm swinging fast (skill gap kept, manual swing fastest). | Kai, chat |
@@ -354,3 +355,18 @@ Summary in docs/research/DESIGN_RESEARCH_2026-12-12.md. Plan: docs/superpowers/p
 - Not done yet: Audrey review (Kai said pause after the build).
 
 Verification: Unit-tested (Lune), 270 passed; lint clean; builds. **Not tested in Studio** (all of the Roblox side).
+
+## 2026-12-14: v1 complete (code side): progress, shop, menus
+- **Saving** (`PlayerDataService`): DataStore with retries, autosave every 2 min, save on leave and on shutdown.
+  If loading fails, the visit isn't saved, so an outage can't wipe a real save. `PlayerDataCore` cleans every
+  loaded record (tested against garbage and tampered saves).
+- **Rewards** (`Rewards`): 5 bananas for playing. Survivors get +1 per 10 s lasted and +30 for surviving. The monster
+  gets +10 per catch and +40 for catching everyone. Capped at 150 a round. Wins show on the Roblox leaderboard.
+- **Shop** (`Config/Cosmetics`, `Shop`, `ShopService`): 8 furs and 6 hats built from parts, bought with bananas only
+  (no Robux, no random boxes). A new look shows straight away in the lobby, or next round if you're mid-round.
+- **Menus** (`MenuHud`): Shop, How to play (opens by itself the first time), Settings (camera behind you or first
+  person, look speed). Hidden while you're playing a round. Mouse freed while a menu is open.
+- `PUBLISHING_GUIDE.md` for Kai: publish steps, API Services for saving, maturity questionnaire.
+
+Verification: Unit-tested (Lune), 279 passed; lint clean; builds. **Not tested in Studio** (saving, menus, shop,
+hats, rewards: all Roblox side).

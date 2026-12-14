@@ -21,6 +21,8 @@ local CharacterService = require(script.Parent.CharacterService)
 local DepotBuilder = require(script.Parent.DepotBuilder)
 local NoiseService = require(script.Parent.NoiseService)
 local ListenerModel = require(script.Parent.ListenerModel)
+local PlayerDataService = require(script.Parent.PlayerDataService)
+local Rewards = require(Shared.Core.Rewards)
 
 local HuntService = {}
 
@@ -45,6 +47,43 @@ local body: ListenerModel.Rig? = nil
 local bodyConn: RBXScriptConnection? = nil
 local lungeAt = -math.huge -- when the current lunge was confirmed (server clock)
 local lungeLimit = TokenBucket.new(2)
+
+-- who played this round, for rewards: role, catches (monster), when they were caught (survivors)
+type Entry = { role: string, catches: number, caughtAt: number? }
+local entries: { [number]: Entry } = {}
+local huntStartedAt = 0
+
+-- True while this player is the monster or a free monkey in the current round.
+function HuntService.isPlaying(userId: number): boolean
+	return (round.phase == "HeadStart" or round.phase == "Hunt")
+		and (userId == round.monster or round.alive[userId] == true)
+end
+
+local function payOut(now: number)
+	local monsterWon = round.lastWinner == "Monster"
+	for id, e in entries do
+		local p = Players:GetPlayerByUserId(id)
+		if p then
+			local isMonster = e.role == "Monster"
+			local won = if isMonster then monsterWon else (not monsterWon and e.caughtAt == nil)
+			local survived = if isMonster then 0 else math.max(0, (e.caughtAt or now) - huntStartedAt)
+			local bananas = Rewards.forRound({ role = e.role, won = won, catches = e.catches, survivedSeconds = survived })
+			PlayerDataService.update(p, function(d)
+				d.bananas += bananas
+				d.rounds += 1
+				d.catches += e.catches
+				if won then
+					d.wins += 1
+					if isMonster then
+						d.monsterWins += 1
+					end
+				end
+			end)
+			Remotes.get("Toast"):FireClient(p, ("+%d bananas%s"):format(bananas, if won then " (you won!)" else ""))
+		end
+	end
+	entries = {}
+end
 
 local function playerById(id: number?): Player?
 	return if id then Players:GetPlayerByUserId(id) else nil
@@ -218,6 +257,14 @@ local function startRound()
 	lungeAt = -math.huge
 	setRoles()
 	sonar = Sonar.new()
+	entries = {}
+	for _, p in Players:GetPlayers() do
+		if p.UserId == round.monster then
+			entries[p.UserId] = { role = "Monster", catches = 0 }
+		elseif round.alive[p.UserId] then
+			entries[p.UserId] = { role = "Survivor", catches = 0 }
+		end
+	end
 	for _, p in Players:GetPlayers() do
 		if round.alive[p.UserId] or p.UserId == round.monster then
 			task.spawn(CharacterService.spawn, p)
@@ -267,6 +314,13 @@ local function catchCheck()
 		if r and round.alive[p.UserId] and (r.Position - mr.Position).Magnitude <= Hunt.catchRadius then
 			if HuntRound.catch(round, os.clock(), monster.UserId, p.UserId) then
 				puff(r.Position)
+				local me, them = entries[monster.UserId], entries[p.UserId]
+				if me then
+					me.catches += 1
+				end
+				if them then
+					them.caughtAt = os.clock()
+				end
 				local c = p.Character
 				if c then
 					c:Destroy()
@@ -397,11 +451,13 @@ function HuntService.init()
 						startRound()
 					elseif round.phase == "Hunt" then
 						dropCage()
+						huntStartedAt = now
 						nextPulse = now + Hunt.sonarEvery
 						toast("The monster is loose! Survive 2:00. Moving or making noise shows up on its sonar.")
 					elseif round.phase == "Results" then
 						dropCage()
 						dropBody()
+						payOut(now)
 						toast(if round.lastWinner == "Monster"
 							then "The monster caught everyone!"
 							else "Time's up: the monkeys win!")

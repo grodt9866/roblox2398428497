@@ -13,7 +13,7 @@ Verification levels as defined in CLAUDE.md.
 | 6 High Water | Not started |
 | 7 Multiplayer & social | Not started |
 | 8 Art & polish | Not started |
-| 9 Progression & persistence | Not started |
+| 9 Progression & persistence | **v1 built** (saving, bananas, cosmetics shop, leaderboard; not tested in Studio) |
 | 10 Final QA | Not started |
 
 ## Phase 2: Character & movement prototype (detail)
