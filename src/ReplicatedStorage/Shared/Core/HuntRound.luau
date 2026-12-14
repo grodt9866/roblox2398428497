@@ -14,6 +14,8 @@ export type Round = {
 	waits: { [number]: number }, -- rounds each player has waited since last being the monster
 	lastMonster: number?,
 	lastWinner: ("Monster" | "Monkeys")?,
+	-- why the last round ended: everyone caught, the timer ran out, or the other side left (no win bonus for those)
+	lastReason: ("caught" | "timer" | "monsterLeft" | "survivorsLeft")?,
 }
 
 local HuntRound = {}
@@ -29,6 +31,7 @@ function HuntRound.new(cfg: any): Round
 		waits = {},
 		lastMonster = nil,
 		lastWinner = nil,
+		lastReason = nil,
 	}
 end
 
@@ -55,7 +58,8 @@ function HuntRound.pickMonster(r: Round, players: { number }, rng: () -> number)
 	return pick
 end
 
-local function finish(r: Round, now: number, winner: "Monster" | "Monkeys")
+local function finish(r: Round, now: number, winner: "Monster" | "Monkeys", reason: any)
+	r.lastReason = reason
 	r.phase = "Results"
 	r.phaseEnds = now + r.cfg.results
 	r.lastWinner = winner
@@ -98,7 +102,7 @@ function HuntRound.tick(r: Round, now: number, players: { number }, rng: () -> n
 		end
 	elseif r.phase == "Hunt" then
 		if now >= r.phaseEnds then
-			finish(r, now, "Monkeys")
+			finish(r, now, "Monkeys", "timer")
 			return r.phase
 		end
 	elseif r.phase == "Results" then
@@ -117,7 +121,19 @@ function HuntRound.catch(r: Round, now: number, monsterId: number, victimId: num
 	end
 	r.alive[victimId] = nil
 	if not anyAlive(r) then
-		finish(r, now, "Monster")
+		finish(r, now, "Monster", "caught")
+	end
+	return true
+end
+
+-- A monkey dropped out without being caught (pressed Reset, or died some other way). They're out of the round.
+function HuntRound.eliminate(r: Round, now: number, id: number): boolean
+	if (r.phase ~= "HeadStart" and r.phase ~= "Hunt") or not r.alive[id] then
+		return false
+	end
+	r.alive[id] = nil
+	if not anyAlive(r) then
+		finish(r, now, "Monster", "caught")
 	end
 	return true
 end
@@ -129,11 +145,11 @@ function HuntRound.leave(r: Round, id: number, now: number)
 		return
 	end
 	if id == r.monster then
-		finish(r, now, "Monkeys")
+		finish(r, now, "Monkeys", "monsterLeft")
 	elseif r.alive[id] then
 		r.alive[id] = nil
 		if not anyAlive(r) then
-			finish(r, now, "Monster")
+			finish(r, now, "Monster", "survivorsLeft")
 		end
 	end
 end

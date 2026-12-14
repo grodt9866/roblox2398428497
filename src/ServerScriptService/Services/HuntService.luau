@@ -51,7 +51,11 @@ local lungeLimit = TokenBucket.new(2)
 -- who played this round, for rewards: role, catches (monster), when they were caught (survivors)
 type Entry = { role: string, catches: number, caughtAt: number? }
 local entries: { [number]: Entry } = {}
-local huntStartedAt = 0
+local huntStartedAt = 0 -- 0 until the cage opens this round
+local currentMonster: number? = nil -- this round's monster, kept through the results screen
+local lastPos: { [number]: Vector3 } = {} -- sonar movement samples
+local trail: { pos: Vector3, at: number }? = nil -- the monster's last believable position (anti-teleport catches)
+local MAX_MOVE_SPEED = 60 -- studs/s: faster than anything legit (lunge 41, fling cap 45) plus lag slack
 
 -- True while this player is the monster or a free monkey in the current round.
 function HuntService.isPlaying(userId: number): boolean
@@ -65,8 +69,12 @@ local function payOut(now: number)
 		local p = Players:GetPlayerByUserId(id)
 		if p then
 			local isMonster = e.role == "Monster"
-			local won = if isMonster then monsterWon else (not monsterWon and e.caughtAt == nil)
-			local survived = if isMonster then 0 else math.max(0, (e.caughtAt or now) - huntStartedAt)
+			-- no win if the hunt never started or the other side left: stops farming wins with a second account
+			local fairEnd = huntStartedAt > 0 and (round.lastReason == "caught" or round.lastReason == "timer")
+			local won = fairEnd and (if isMonster then monsterWon else (not monsterWon and e.caughtAt == nil))
+			local survived = if isMonster or huntStartedAt <= 0
+				then 0
+				else math.clamp((e.caughtAt or now) - huntStartedAt, 0, Hunt.huntSeconds)
 			local bananas = Rewards.forRound({ role = e.role, won = won, catches = e.catches, survivedSeconds = survived })
 			PlayerDataService.update(p, function(d)
 				d.bananas += bananas
@@ -257,6 +265,10 @@ local function startRound()
 	lungeAt = -math.huge
 	setRoles()
 	sonar = Sonar.new()
+	huntStartedAt = 0
+	currentMonster = round.monster
+	lastPos = {}
+	trail = nil
 	entries = {}
 	for _, p in Players:GetPlayers() do
 		if p.UserId == round.monster then
@@ -309,6 +321,17 @@ local function catchCheck()
 	if not monster or not mr then
 		return
 	end
+	-- The monster's client moves its body, so don't trust a jump no legit move could make (a teleport cheat):
+	-- no catches until it's back where it could really be.
+	local now = os.clock()
+	local t = trail
+	if t and (mr.Position - t.pos).Magnitude > MAX_MOVE_SPEED * (now - t.at) + 3 then
+		if now - t.at > 2 then
+			trail = { pos = mr.Position, at = now } -- held there 2 s (e.g. the movement guard accepted it)
+		end
+		return
+	end
+	trail = { pos = mr.Position, at = now }
 	for _, p in Players:GetPlayers() do
 		local r = rootOf(p)
 		if r and round.alive[p.UserId] and (r.Position - mr.Position).Magnitude <= Hunt.catchRadius then
@@ -334,7 +357,6 @@ local function catchCheck()
 end
 
 -- 10 Hz: what each survivor did (moved / made noise), for the sonar.
-local lastPos: { [number]: Vector3 } = {}
 local function sampleSonar()
 	local now = os.clock()
 	local loudBy: { [number]: number } = {}
@@ -428,8 +450,33 @@ function HuntService.init()
 	-- the monster's body follows it through a fall-respawn
 	local function watch(p: Player)
 		p.CharacterAdded:Connect(function(c)
+			lastPos[p.UserId] = nil
 			if p.UserId == round.monster and (round.phase == "HeadStart" or round.phase == "Hunt") then
+				trail = nil -- a respawn is a legit jump
 				task.defer(hideMonkey, c)
+			end
+			-- a monkey who dies mid-round (e.g. pressed Reset) is out, not teleported to safety
+			local hum = c:FindFirstChildOfClass("Humanoid")
+			if hum then
+				hum.Died:Once(function()
+					if round.alive[p.UserId] and HuntRound.eliminate(round, os.clock(), p.UserId) then
+						local e = entries[p.UserId]
+						if e then
+							e.caughtAt = os.clock()
+						end
+						local root = c.PrimaryPart
+						if root then
+							puff(root.Position)
+						end
+						if p.Character == c then
+							p.Character = nil
+						end
+						c:Destroy()
+						p:SetAttribute("HuntRole", "Spectator")
+						Sonar.forget(sonar, p.UserId)
+						toast(("%s is out! %d left."):format(p.DisplayName, HuntRound.survivors(round)))
+					end
+				end)
 			end
 		end)
 	end
@@ -447,6 +494,8 @@ function HuntService.init()
 			local okTick, err = pcall(function()
 				HuntRound.tick(round, now, ids(), roll)
 				if round.phase ~= prev then
+					local was = prev
+					prev = round.phase -- set first: if a handler errors, it isn't run again next tick
 					if round.phase == "HeadStart" then
 						startRound()
 					elseif round.phase == "Hunt" then
@@ -457,15 +506,22 @@ function HuntService.init()
 					elseif round.phase == "Results" then
 						dropCage()
 						dropBody()
+						setRoles()
+						local m = playerById(currentMonster)
+						local mc = m and m.Character
+						if m and mc and mc.PrimaryPart then
+							task.spawn(CharacterService.spawn, m, mc.PrimaryPart.CFrame) -- back to a monkey for the results
+						end
 						payOut(now)
 						toast(if round.lastWinner == "Monster"
 							then "The monster caught everyone!"
+							elseif round.lastReason == "monsterLeft" then "The monster left: round over."
+							elseif round.lastReason == "survivorsLeft" then "Everyone left: round over."
 							else "Time's up: the monkeys win!")
 					end
-					if prev == "Results" or ((prev == "HeadStart" or prev == "Hunt") and round.phase ~= "Hunt" and round.phase ~= "Results") then
+					if was == "Results" or ((was == "HeadStart" or was == "Hunt") and round.phase ~= "Hunt" and round.phase ~= "Results") then
 						endRound()
 					end
-					prev = round.phase
 				end
 				if round.phase == "Hunt" then
 					if now >= nextSample then

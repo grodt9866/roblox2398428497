@@ -205,3 +205,32 @@ is clean and tested; the Roblox side has never run.
 | I5 | Path agent height 3 vs a ~4.7-tall model: could route under shelf boards | Fixed (config): AgentHeight 5. Needs Studio to confirm |
 Gate: unit tests pass; Studio, multiplayer and devices: Not tested (blocked). Rulings judged sound. Minors M1-M9
 deferred (BUGS.md).
+
+
+## Phase 3c Hunt round + v1 progression (2026-12-14): 6/10, then fixes
+Reviewed commits 646667b..3a80c3c (one reviewer, no panel, per Kai's minimal-usage rule). Note from Audrey: Quality
+Standards.md has no software rubric; judged against CLAUDE.md code rules.
+
+| Gate | Result |
+|---|---|
+| Lune tests | Passed (279 → 283 after fixes) |
+| Lint, build | Passed |
+| Remote validation | Passed |
+| Server authority | Partly → fixed (catch plausibility) |
+| Round edge cases | Failed → fixed |
+| Saving safety | Failed → fixed |
+| Originality/content | Passed |
+| Roblox runtime | Not tested (needs Studio) |
+
+| # | Finding | Status |
+|---|---|---|
+| I1 | No session lock; saves overwrite blindly (server-hop data loss) | Fixed: `_lock` per save (PlayerDataCore.lockState, tested), load waits up to ~30 s for another server, saves refuse to overwrite a held lock, released on leave |
+| I2 | Monster leaving pays survivors a win (farmable with an alt) | Fixed: rounds record why they ended (tested); no win when the hunt never started or the other side left; survival time capped at 2:00 and reset each round |
+| I3 | Reset button teleports a cornered survivor to safety | Fixed: Reset button disabled; a survivor who dies mid-round is out (`HuntRound.eliminate`, tested) |
+| I4 | Teleporting cheat monster catches from anywhere | Fixed: catches only while the monster's position is believable (≤ 60 studs/s from its last position) |
+| M5 | Autosave could drop a change made mid-save | Fixed: change counter + deep copy |
+| M6 | Handler error re-runs payouts/map build every tick | Fixed: phase recorded before handlers |
+| M7 | Rewards lost if data still loading | Fixed: changes queued until load |
+| M8 | Monster invisible during results | Fixed: respawned as a monkey, roles reset |
+| M9 | Stale sonar samples across rounds/respawns | Fixed |
+| M10 | GDD gaps: monster opt-out, decoy noise, blindfold | Deferred (BUGS.md); blindfold replaced by the cage (Kai: don't change the screen) |

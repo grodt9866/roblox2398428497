@@ -370,3 +370,6 @@ Verification: Unit-tested (Lune), 270 passed; lint clean; builds. **Not tested i
 
 Verification: Unit-tested (Lune), 279 passed; lint clean; builds. **Not tested in Studio** (saving, menus, shop,
 hats, rewards: all Roblox side).
+
+## 2026-12-14: Audrey 6/10 on Hunt v1; all 4 Important and 5 Minor findings fixed
+See AUDREY_REPORTS. Unit-tested (Lune), 283 passed; lint clean; builds. Not tested in Studio.

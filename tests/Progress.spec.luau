@@ -87,4 +87,19 @@ return function(t)
 		end
 		Expect.truthy(Cosmetics.byId[Cosmetics.defaultFur].price == 0, "default fur is free")
 	end)
+	t.test("data_lock_states", function()
+		Expect.truthy(PlayerDataCore.lockState(nil, "A", 1000) == "free", "new player")
+		Expect.truthy(PlayerDataCore.lockState({ bananas = 1 }, "A", 1000) == "free", "old save, no lock")
+		Expect.truthy(PlayerDataCore.lockState({ _lock = { job = "A", at = 990 } }, "A", 1000) == "mine", "ours")
+		Expect.truthy(PlayerDataCore.lockState({ _lock = { job = "B", at = 990 } }, "A", 1000) == "held", "other server")
+		Expect.truthy(
+			PlayerDataCore.lockState({ _lock = { job = "B", at = 1000 - PlayerDataCore.LOCK_STALE - 1 } }, "A", 1000) == "free",
+			"stale lock (crashed server) can be taken"
+		)
+		Expect.truthy(PlayerDataCore.lockState({ _lock = "junk" }, "A", 1000) == "free", "broken lock")
+	end)
+	t.test("data_sanitize_ignores_lock_field", function()
+		local d = PlayerDataCore.sanitize({ bananas = 5, _lock = { job = "B", at = 1 } }) :: any
+		Expect.truthy(d.bananas == 5 and d._lock == nil, "lock not part of data")
+	end)
 end

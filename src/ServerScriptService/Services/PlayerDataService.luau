@@ -1,6 +1,7 @@
 --!strict
 -- Saves each player's progress (bananas, wins, cosmetics, settings) in a DataStore. Loads on join with retries,
--- autosaves every 2 minutes, saves on leave and on shutdown. If loading fails, the player plays with a fresh
+-- autosaves every 2 minutes, saves on leave and on shutdown. A session lock (PlayerDataCore.lockState) stops two
+-- servers overwriting each other when you switch servers quickly. If loading fails, the player plays with a fresh
 -- record that is NOT saved, so a DataStore outage can never wipe a real save.
 -- In Studio, saving needs: Game Settings → Security → "Enable Studio Access to API Services".
 local DataStoreService = game:GetService("DataStoreService")
@@ -17,8 +18,11 @@ local STORE_NAME = "SimianPlayers_v1"
 local AUTOSAVE = 120
 local RETRIES = 3
 
-type Session = { data: PlayerDataCore.Data, canSave: boolean, dirty: boolean }
+type Session = { data: PlayerDataCore.Data, canSave: boolean, changes: number, savedChanges: number }
 local sessions: { [Player]: Session } = {}
+local pending: { [Player]: { (PlayerDataCore.Data) -> () } } = {} -- changes made before the data finished loading
+local LOAD_LOCK_TRIES = 6 -- another server still holds the save: wait for it (up to ~30 s), then play unsaved
+local JOB = if game.JobId ~= "" then game.JobId else "studio"
 local loadedEvent = Instance.new("BindableEvent")
 PlayerDataService.loaded = loadedEvent.Event -- fires (player) once their data is ready
 
@@ -89,21 +93,33 @@ local function push(p: Player)
 	})
 end
 
-local function save(p: Player)
+-- Write the player's data (every autosave also refreshes our session lock), keeping our session lock (or releasing it when they leave). Refuses to write over a
+-- record another server has locked.
+local function save(p: Player, release: boolean?)
 	local s = sessions[p]
 	local st = store
-	if not s or not s.canSave or not st or not s.dirty then
+	if not s or not s.canSave or not st then
 		return
 	end
-	local snapshot = s.data
+	local upTo = s.changes
+	local record: any = PlayerDataCore.sanitize(s.data) -- a deep copy: later changes can't slip in half-saved
+	record._lock = if release then nil else { job = JOB, at = os.time() }
+	local refused = false
 	local ok = withRetries(function()
-		st:UpdateAsync(key(p), function()
-			return snapshot
+		st:UpdateAsync(key(p), function(old)
+			if PlayerDataCore.lockState(old, JOB, os.time()) == "held" then
+				refused = true
+				return nil -- another server owns this save now: don't overwrite it
+			end
+			return record
 		end)
 		return true
 	end)
-	if ok then
-		s.dirty = false
+	if ok and not refused then
+		s.savedChanges = math.max(s.savedChanges, upTo)
+	elseif refused then
+		warn("[PlayerData] save refused: another server holds " .. key(p))
+		s.canSave = false
 	end
 end
 
@@ -111,17 +127,43 @@ local function load(p: Player)
 	local st = store
 	local data, canSave = PlayerDataCore.default(), false
 	if st then
-		local ok, raw = withRetries(function()
-			return st:GetAsync(key(p))
-		end)
-		if ok then
-			data, canSave = PlayerDataCore.sanitize(raw), true
+		for attempt = 1, LOAD_LOCK_TRIES do
+			local held = false
+			local ok, raw = withRetries(function()
+				return st:UpdateAsync(key(p), function(old)
+					if PlayerDataCore.lockState(old, JOB, os.time()) == "held" then
+						held = true
+						return nil
+					end
+					local claimed: any = if type(old) == "table" then old else {}
+					claimed._lock = { job = JOB, at = os.time() }
+					return claimed
+				end)
+			end)
+			if ok and not held then
+				data, canSave = PlayerDataCore.sanitize(raw), true
+				break
+			elseif not ok or attempt == LOAD_LOCK_TRIES or p.Parent ~= Players then
+				break
+			end
+			task.wait(5) -- your last server is still saving: give it a moment
 		end
 	end
+	sessions[p] = { data = data, canSave = canSave, changes = 0, savedChanges = 0 }
 	if p.Parent ~= Players then
+		save(p, true) -- left while loading: let go of the lock straight away
+		sessions[p] = nil
+		pending[p] = nil
 		return
 	end
-	sessions[p] = { data = data, canSave = canSave, dirty = false }
+	local queued = pending[p]
+	pending[p] = nil
+	if queued then
+		for _, fn in queued do
+			fn(data)
+		end
+		sessions[p].changes += 1
+	end
 	push(p)
 	if not canSave then
 		Remotes.get("Toast"):FireClient(p, "Couldn't load your saved progress, so this visit won't be saved. Rejoin later to try again.")
@@ -138,10 +180,16 @@ end
 function PlayerDataService.update(p: Player, fn: (PlayerDataCore.Data) -> ())
 	local s = sessions[p]
 	if not s then
+		-- still loading: apply it once the data arrives (rewards are never dropped)
+		if p.Parent == Players then
+			local q = pending[p] or {}
+			table.insert(q, fn)
+			pending[p] = q
+		end
 		return
 	end
 	fn(s.data)
-	s.dirty = true
+	s.changes += 1
 	push(p)
 end
 
@@ -151,15 +199,16 @@ function PlayerDataService.init()
 		task.spawn(load, p)
 	end
 	Players.PlayerRemoving:Connect(function(p)
-		save(p)
+		save(p, true)
 		sessions[p] = nil
+		pending[p] = nil
 	end)
 	game:BindToClose(function()
 		local waiting = 0
 		for p in sessions do
 			waiting += 1
 			task.spawn(function()
-				save(p)
+				save(p, true)
 				waiting -= 1
 			end)
 		end

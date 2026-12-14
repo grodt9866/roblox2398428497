@@ -124,4 +124,23 @@ return function(t)
 		local r, now = toHunt({ 1, 2 })
 		Expect.near(HuntRound.secondsLeft(r, now + 30), Hunt.huntSeconds - 30, 1e-6)
 	end)
+	t.test("hunt_end_reason_recorded", function()
+		local r, now = toHunt({ 1, 2 })
+		HuntRound.leave(r, r.monster :: number, now + 1)
+		Expect.truthy(r.lastReason == "monsterLeft", tostring(r.lastReason))
+		local r2, now2 = toHunt({ 1, 2 })
+		HuntRound.tick(r2, now2 + Hunt.huntSeconds, { 1, 2 }, rng)
+		Expect.truthy(r2.lastReason == "timer", tostring(r2.lastReason))
+	end)
+	t.test("hunt_eliminated_survivor_is_out", function()
+		local r, now = toHunt({ 1, 2, 3 })
+		local m = r.monster :: number
+		local a = if m == 1 then 2 else 1
+		local b = 6 - m - a
+		Expect.truthy(HuntRound.eliminate(r, now + 1, a), "reset/died counts as out")
+		Expect.truthy(HuntRound.role(r, a) == "Spectator", "out")
+		Expect.truthy(not HuntRound.eliminate(r, now + 1, m), "the monster can't be eliminated")
+		HuntRound.eliminate(r, now + 2, b)
+		Expect.truthy(r.phase == "Results" and r.lastWinner == "Monster" and r.lastReason == "caught", r.phase)
+	end)
 end

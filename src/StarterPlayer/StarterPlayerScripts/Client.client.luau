@@ -13,6 +13,19 @@ if playerModule then
 	end
 end
 
+-- No Reset button: it would let a cornered monkey escape the monster (falls off the map respawn by themselves).
+task.spawn(function()
+	local StarterGui = game:GetService("StarterGui")
+	for _ = 1, 10 do
+		if pcall(function()
+			StarterGui:SetCore("ResetButtonCallback", false)
+		end) then
+			return
+		end
+		task.wait(1)
+	end
+end)
+
 require(Controllers.InputController).init()
 require(Controllers.CameraController).init()
 require(Controllers.LocomotionController).init()

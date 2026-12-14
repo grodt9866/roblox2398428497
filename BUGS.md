@@ -20,6 +20,13 @@ None yet (no code).
 - M8: a think() yielding inside a path request during stop() writes stale state afterwards (harmless).
 - M9 (design, Kai): the Listener can wait at the edge of the hub safe zone while players make noise inside it.
 
+## Hunt v1 deferred (Audrey, 2026-12-14)
+- A survivor who falls off the map respawns at a random hub spawn (could escape the monster). Rare: the Depot is walled.
+- Not built yet from GDD §4.2: opting out of being the monster, survivor decoy noise. "Monster blinded" during the
+  head start is replaced by the cage (Kai: don't change the screen).
+- Only one arena (The Depot). More maps (GDD §4.6) come later.
+- No sound: custom audio can't be uploaded from here (see Platform limitations).
+
 ## Platform limitations (things that can't match GILLA VR exactly)
 | Item | Limitation | Our alternative |
 |---|---|---|

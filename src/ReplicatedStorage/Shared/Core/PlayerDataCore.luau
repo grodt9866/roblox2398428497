@@ -19,6 +19,22 @@ export type Data = {
 local PlayerDataCore = {}
 PlayerDataCore.VERSION = 1
 PlayerDataCore.MAX_COUNT = 1e9
+-- Session lock: a saved record carries _lock = {job = server JobId, at = os.time()} while a server is using it, so
+-- a second server can't load old data and later overwrite newer saves. Refreshed by every autosave (2 min); a lock
+-- older than this is from a crashed server and may be taken.
+PlayerDataCore.LOCK_STALE = 600
+
+function PlayerDataCore.lockState(raw: any, jobId: string, now: number): "free" | "mine" | "held"
+	local lock = type(raw) == "table" and raw._lock
+	if type(lock) ~= "table" or type(lock.job) ~= "string" or type(lock.at) ~= "number" then
+		return "free"
+	elseif lock.job == jobId then
+		return "mine"
+	elseif now - lock.at > PlayerDataCore.LOCK_STALE then
+		return "free"
+	end
+	return "held"
+end
 
 function PlayerDataCore.default(): Data
 	return {
