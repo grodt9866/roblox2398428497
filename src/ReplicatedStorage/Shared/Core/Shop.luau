@@ -2,11 +2,14 @@
 -- Buying and wearing cosmetics with bananas. The server runs this; the client only asks.
 local Cosmetics = if script then require(script.Parent.Parent.Config.Cosmetics) else require("../Config/Cosmetics")
 local MonsterGear = if script then require(script.Parent.Parent.Config.MonsterGear) else require("../Config/MonsterGear")
+local MonkeyAbilities = if script
+	then require(script.Parent.Parent.Config.MonkeyAbilities)
+	else require("../Config/MonkeyAbilities")
 local Progression = if script then require(script.Parent.Progression) else require("./Progression")
 
 -- Monkey cosmetics and monster gear share one shop.
 local function find(id: string): any
-	return Cosmetics.byId[id] or MonsterGear.byId[id]
+	return Cosmetics.byId[id] or MonsterGear.byId[id] or MonkeyAbilities.byId[id]
 end
 
 local Shop = {}
@@ -38,7 +41,7 @@ function Shop.equip(d: any, id: string): boolean
 	if not item or not d.owned[id] then
 		return false
 	end
-	if item.kind == "mskin" or item.kind == "mweapon" then
+	if item.kind == "mskin" or item.kind == "mweapon" or item.kind == "ability" then
 		d.equipped[item.kind] = id
 	elseif item.kind == "fur" then
 		d.equipped.fur = id

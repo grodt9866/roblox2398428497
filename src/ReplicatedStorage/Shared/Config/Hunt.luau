@@ -2,7 +2,8 @@
 -- Hunt round tuning (GDD §4.2). Kai, 2026-12-12: the main game. One player is the monster and has 2 minutes to
 -- catch every other monkey. Values are a starting point ⚑ for Kai.
 return {
-	minPlayers = 2,
+	minPlayers = 2, -- real players (Kai, 2026-12-14); bots never count
+	lobbySize = 8, -- bots fill a round up to this many monkeys + the monster
 	intermission = 10, -- s before a round starts, once enough players are in
 	headStart = 15, -- s the monkeys get while the monster waits in its cage
 	huntSeconds = 120, -- the 2-minute timer (Kai)

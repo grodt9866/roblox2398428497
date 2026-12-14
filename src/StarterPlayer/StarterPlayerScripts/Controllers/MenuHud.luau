@@ -14,6 +14,7 @@ local HatBuilder = require(ReplicatedStorage.Shared.Rig.HatBuilder)
 local SkinBuilder = require(ReplicatedStorage.Shared.Rig.SkinBuilder)
 local ListenerModel = require(ReplicatedStorage.Shared.Rig.ListenerModel)
 local Store = require(ReplicatedStorage.Shared.Config.Store)
+local MonkeyAbilities = require(ReplicatedStorage.Shared.Config.MonkeyAbilities)
 local MarketplaceService = game:GetService("MarketplaceService")
 local Remotes = require(ReplicatedStorage.Shared.Net.Remotes)
 local CameraController = require(script.Parent.CameraController)
@@ -65,6 +66,7 @@ local HOW_TO_PLAY = table.concat({
 	"",
 	"Earn bananas and XP every game. XP levels you up: Sprout, Climber, Swinger, Canopy, Treetop, Jungle Legend.",
 	"Spend bananas in the Shop: monkey skins and hats, and skins and weapons for when you're the monster.",
+	"Monkeys can buy one ability in the Shop (Abilities tab) and use it in Hunt with R.",
 	"As the monster, pick an attack from the bar: 1 Lunge, 2 Roar (slows monkeys), 3 Echo (sonar now), 4 Snare (trap).",
 }, "\n")
 
@@ -214,9 +216,10 @@ function MenuHud.init()
 	local shop, shopClose = panel(gui, "Shop")
 	shop.Size = UDim2.fromOffset(580, 560)
 	-- two tabs (Kai, 2026-12-14): Monkey (skins, hats) and Monster (skins, weapons)
-	local monkeyTab = button(shop, "Monkey", UDim2.new(1 / 3, -16, 0, 48), UDim2.fromOffset(16, 62), BANANA)
-	local monsterTab = button(shop, "Monster", UDim2.new(1 / 3, -16, 0, 48), UDim2.new(1 / 3, 6, 0, 62), CREAM)
-	local bananaTab = button(shop, "Get Bananas", UDim2.new(1 / 3, -16, 0, 48), UDim2.new(2 / 3, -4, 0, 62), CREAM)
+	local monkeyTab = button(shop, "Monkey", UDim2.new(0.25, -14, 0, 48), UDim2.fromOffset(16, 62), BANANA)
+	local monsterTab = button(shop, "Monster", UDim2.new(0.25, -14, 0, 48), UDim2.new(0.25, 4, 0, 62), CREAM)
+	local abilityTab = button(shop, "Abilities", UDim2.new(0.25, -14, 0, 48), UDim2.new(0.5, -6, 0, 62), CREAM)
+	local bananaTab = button(shop, "Get Bananas", UDim2.new(0.25, -14, 0, 48), UDim2.new(0.75, -16, 0, 62), CREAM)
 	local list = Instance.new("ScrollingFrame")
 	list.Size = UDim2.new(1, -32, 1, -128)
 	list.Position = UDim2.fromOffset(16, 118)
@@ -240,15 +243,28 @@ function MenuHud.init()
 	for _, it in MonsterGear.items do
 		table.insert(all, it)
 	end
+	for _, it in MonkeyAbilities.list do
+		table.insert(all, it)
+	end
 	for _, it in all do
 		itemById[it.id] = it
 	end
-	local KIND_LABEL = { fur = "Monkey skin", hat = "Monkey hat", mskin = "Monster skin", mweapon = "Monster weapon" }
+	local KIND_LABEL = { fur = "Monkey skin", hat = "Monkey hat", mskin = "Monster skin", mweapon = "Monster weapon", ability = "Monkey ability (Hunt)" }
 	local function isMonster(item: any): boolean
 		return item.kind == "mskin" or item.kind == "mweapon"
 	end
 	local previews: { [Frame]: () -> () } = {}
 	local function buildPreview(view: ViewportFrame, item: any)
+		if item.kind == "ability" then
+			local icon = Instance.new("TextLabel")
+			icon.Size = UDim2.fromScale(1, 1)
+			icon.BackgroundTransparency = 1
+			icon.TextScaled = true
+			icon.Font = Enum.Font.FredokaOne
+			icon.Text = item.icon
+			icon.Parent = view
+			return
+		end
 		local world = Instance.new("WorldModel")
 		world.Parent = view
 		local cam = Instance.new("Camera")
@@ -296,6 +312,7 @@ function MenuHud.init()
 		monkeyTab.BackgroundColor3 = if name == "Monkey" then BANANA else CREAM
 		monsterTab.BackgroundColor3 = if name == "Monster" then BANANA else CREAM
 		bananaTab.BackgroundColor3 = if name == "Bananas" then BANANA else CREAM
+		abilityTab.BackgroundColor3 = if name == "Abilities" then BANANA else CREAM
 		for _, card in list:GetChildren() do
 			if card:IsA("Frame") then
 				card.Visible = card:GetAttribute("Tab") == name
@@ -318,6 +335,9 @@ function MenuHud.init()
 	end)
 	monsterTab.Activated:Connect(function()
 		showTab("Monster")
+	end)
+	abilityTab.Activated:Connect(function()
+		showTab("Abilities")
 	end)
 	bananaTab.Activated:Connect(function()
 		showTab("Bananas")
@@ -358,7 +378,10 @@ function MenuHud.init()
 		desc.TextColor3 = Color3.fromRGB(110, 95, 85)
 		desc.Text = KIND_LABEL[item.kind] .. (if item.blurb then ": " .. item.blurb else "")
 		desc.Parent = card
-		card:SetAttribute("Tab", if isMonster(item) then "Monster" else "Monkey")
+		card:SetAttribute(
+			"Tab",
+			if item.kind == "ability" then "Abilities" elseif isMonster(item) then "Monster" else "Monkey"
+		)
 		if item.crazy then
 			local tag = Instance.new("TextLabel")
 			tag.Size = UDim2.fromOffset(74, 24)
@@ -546,7 +569,7 @@ function MenuHud.init()
 				c.status.Text = if item.kind == "hat" then "Wearing (tap to remove)" else "Wearing"
 				c.status.BackgroundColor3 = GREEN
 			else
-				c.status.Text = if item.kind == "mweapon" then "Equip" else "Wear"
+				c.status.Text = if item.kind == "mweapon" or item.kind == "ability" then "Equip" else "Wear"
 				c.status.BackgroundColor3 = CREAM
 			end
 		end

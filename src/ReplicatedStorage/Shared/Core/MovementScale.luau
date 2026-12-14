@@ -7,7 +7,8 @@ local MovementScale = {}
 function MovementScale.apply(base: any, scale: number): any
 	local c = table.clone(base)
 	for _, k in SCALED do
-		c[k] = base[k] * scale
+		-- never fling faster than normal: the server's movement guard caps flings at the normal maxFling
+		c[k] = base[k] * (if k == "maxFling" then math.min(scale, 1) else scale)
 	end
 	return c
 end

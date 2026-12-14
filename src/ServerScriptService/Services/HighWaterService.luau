@@ -399,15 +399,27 @@ local function waiting(): { Player }
 end
 
 -- Runs games back to back while anyone has High Water picked; a short countdown in the lobby between them.
+local MIN_REAL = 2
+
 function HighWaterService.init()
 	task.spawn(function()
 		while true do
-			if #waiting() == 0 then
+			-- Kai, 2026-12-14: no game until at least 2 real players picked it
+			if #waiting() < MIN_REAL then
+				for _, p in waiting() do
+					Remotes.get("ModeState"):FireClient(p, {
+						mode = "HighWater",
+						title = "High Water",
+						info = ("Waiting for players: %d / %d"):format(#waiting(), MIN_REAL),
+						role = "Waiting",
+						danger = false,
+					})
+				end
 				task.wait(1)
 				continue
 			end
 			local start = os.clock() + LOBBY_SECONDS
-			while os.clock() < start and #waiting() > 0 do
+			while os.clock() < start and #waiting() >= MIN_REAL do
 				for _, p in waiting() do
 					Remotes.get("ModeState"):FireClient(p, {
 						mode = "HighWater",
@@ -419,7 +431,7 @@ function HighWaterService.init()
 				end
 				task.wait(0.5)
 			end
-			if #waiting() > 0 then
+			if #waiting() >= MIN_REAL then
 				local ok, err = pcall(playOnce, nil)
 				if not ok then
 					warn("[HighWater] game failed: " .. tostring(err))

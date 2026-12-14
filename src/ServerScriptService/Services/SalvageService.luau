@@ -246,19 +246,25 @@ function SalvageService.join(p: Player)
 	end
 end
 
+local MIN_REAL = 2
+
 function SalvageService.startLoop()
 	task.spawn(function()
 		while true do
-			if #readyPlayers() == 0 then
+			-- Kai, 2026-12-14: no game until at least 2 real players picked it
+			if #readyPlayers() < MIN_REAL then
+				if #readyPlayers() > 0 then
+					broadcast("Waiting", 0, {})
+				end
 				task.wait(1)
 				continue
 			end
 			local lobbyEnd = os.clock() + LOBBY_SECONDS
-			while os.clock() < lobbyEnd and #readyPlayers() > 0 do
+			while os.clock() < lobbyEnd and #readyPlayers() >= MIN_REAL do
 				broadcast("Lobby", lobbyEnd - os.clock(), {})
 				task.wait(0.5)
 			end
-			if #readyPlayers() > 0 then
+			if #readyPlayers() >= MIN_REAL then
 				safeRun()
 			end
 		end

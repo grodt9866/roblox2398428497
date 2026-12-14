@@ -2,6 +2,7 @@
 -- Hunt round HUD (Phase 3c): phase banner and timer, your role, monkeys left, the monkeys' Decoy (G, d-pad up, or the touch button), the monster's Lunge (F, gamepad Y, or
 -- the touch button) and its sonar pings (drawn in the world, only on the monster's screen), and spectating after you
 -- are caught. Fonts: Fredoka for headings, Builder Sans for text (ART_DIRECTION).
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -151,6 +152,11 @@ function HuntHud.init()
 			local r = p.Character and p.Character.PrimaryPart
 			if r and p:GetAttribute("HuntRole") == "Survivor" then
 				table.insert(list, r)
+			end
+		end
+		for _, m in CollectionService:GetTagged("HuntBot") do
+			if m:IsA("Model") and m.PrimaryPart then
+				table.insert(list, m.PrimaryPart)
 			end
 		end
 		return list

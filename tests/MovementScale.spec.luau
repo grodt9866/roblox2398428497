@@ -18,7 +18,7 @@ return function(t)
 
 	t.test("turbo_values", function()
 		local c = MovementScale.apply(Movement, 1.25)
-		Expect.near(c.maxFling, 56.25, 1e-9)
+		Expect.near(c.maxFling, Movement.maxFling, 1e-9) -- flings never beat the movement guard's cap
 		Expect.near(c.assistRunSpeed, Movement.assistRunSpeed * 1.25, 1e-9)
 		Expect.near(c.reach, Movement.reach, 0) -- unscaled
 	end)

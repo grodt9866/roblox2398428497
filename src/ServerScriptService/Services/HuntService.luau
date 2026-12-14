@@ -25,6 +25,8 @@ local ArenaSchema = require(Shared.Core.ArenaSchema)
 local NoiseService = require(script.Parent.NoiseService)
 local ListenerModel = require(ReplicatedStorage.Shared.Rig.ListenerModel)
 local CatchEffects = require(script.Parent.CatchEffects)
+local HuntBots = require(script.Parent.HuntBots)
+local MonkeyAbilities = require(Shared.Config.MonkeyAbilities)
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local Rewards = require(Shared.Core.Rewards)
 local MonsterGear = require(Shared.Config.MonsterGear)
@@ -72,7 +74,22 @@ local attacks: MonsterAttacks.State = MonsterAttacks.new(1, nil)
 local catchStyle = "burst" -- how this round's monster takes monkeys out (its weapon)
 local slowUntil: { [Player]: number } = {}
 local snares: { { part: BasePart, until_: number } } = {}
+-- monkeys' bought abilities (Config/MonkeyAbilities)
+local AB = MonkeyAbilities.tuning
+local abilityLimit = TokenBucket.new(2)
+local abilityAt: { [number]: number } = {} -- last use
+local luckyUsed: { [number]: boolean } = {}
+local hiddenUntil: { [number]: number } = {} -- off the sonar (Smoke Bomb)
+local immuneUntil: { [number]: number } = {} -- just wriggled free (Lucky Banana)
+local peels: { { part: BasePart, until_: number } } = {}
+local camo: { [Player]: { parts: { [BasePart]: number }, until_: number } } = {}
 local ROAR_SECONDS = 3
+
+-- change a player's speed for a while (roar, snare, Monkey Dash...)
+local function slow(p: Player, scale: number, seconds: number)
+	p:SetAttribute("MoveScale", scale)
+	slowUntil[p] = math.max(slowUntil[p] or 0, os.clock() + seconds)
+end
 local SNARE_LIFE = 30
 local MAX_SNARES = 2
 local MAX_MOVE_SPEED = 60 -- studs/s: faster than anything legit (lunge 41, fling cap 45) plus lag slack
@@ -331,6 +348,18 @@ local function startRound()
 			task.spawn(CharacterService.spawn, p)
 		end
 	end
+	-- bots fill the empty spots (Kai, 2026-12-14)
+	local humans = 1
+	for _ in round.alive do
+		humans += 1
+	end
+	local wander = { monsterHome }
+	for _, cf in spots do
+		table.insert(wander, cf.Position)
+	end
+	for _, id in HuntBots.spawn(math.max(0, Hunt.lobbySize - humans), spots, wander) do
+		round.alive[id] = true
+	end
 	local monster = playerById(round.monster)
 	if monster then
 		task.defer(function()
@@ -346,7 +375,28 @@ local function startRound()
 	end
 end
 
+local function endCamo(p: Player)
+	local c = camo[p]
+	camo[p] = nil
+	if c then
+		for part, t in c.parts do
+			if part.Parent then
+				part.Transparency = t
+			end
+		end
+	end
+end
+
 local function clearEffects()
+	for p in camo do
+		endCamo(p)
+	end
+	for _, pe in peels do
+		pe.part:Destroy()
+	end
+	peels = {}
+	abilityAt, luckyUsed, hiddenUntil, immuneUntil = {}, {}, {}, {}
+	HuntBots.clear()
 	for p in slowUntil do
 		p:SetAttribute("MoveScale", nil)
 	end
@@ -375,6 +425,36 @@ local function endRound()
 	end
 end
 
+-- The monster catches any bot it touches (called from catchCheck).
+local function catchBots(monster: Player, mr: BasePart)
+	local now = os.clock()
+	local caught = {}
+	for id in HuntBots.list() do
+		local pos = HuntBots.position(id)
+		if
+			pos
+			and round.alive[id]
+			and (pos - mr.Position).Magnitude <= attacks.stats.catchRadius
+			and HuntRound.catch(round, now, monster.UserId, id)
+		then
+			table.insert(caught, id)
+		end
+	end
+	for _, id in caught do
+		local model = HuntBots.model(id)
+		local name = HuntBots.name(id) or "A monkey"
+		if model then
+			CatchEffects.play(catchStyle, model, mr.Position)
+		end
+		HuntBots.remove(id)
+		local me = entries[monster.UserId]
+		if me then
+			me.catches += 1
+		end
+		toast(("%s was caught! %d left."):format(name, HuntRound.survivors(round)))
+	end
+end
+
 local function catchCheck()
 	if round.phase ~= "Hunt" then
 		return
@@ -395,9 +475,25 @@ local function catchCheck()
 		return
 	end
 	trail = { pos = mr.Position, at = now }
+	catchBots(monster, mr)
 	for _, p in Players:GetPlayers() do
 		local r = rootOf(p)
-		if r and round.alive[p.UserId] and (r.Position - mr.Position).Magnitude <= attacks.stats.catchRadius then
+		if
+			r
+			and round.alive[p.UserId]
+			and now >= (immuneUntil[p.UserId] or 0)
+			and (r.Position - mr.Position).Magnitude <= attacks.stats.catchRadius
+		then
+			local pd = PlayerDataService.get(p)
+			if pd and pd.equipped.ability == "ab_life" and not luckyUsed[p.UserId] then
+				-- Lucky Banana: wriggle free once per round; the monster fumbles for a moment
+				luckyUsed[p.UserId] = true
+				immuneUntil[p.UserId] = now + AB.luckyGrace
+				slow(monster, 0.1, 1)
+				CatchEffects.burst(r.Position, 8, 8)
+				toast(("%s wriggled free with a Lucky Banana!"):format(p.DisplayName))
+				continue
+			end
 			if HuntRound.catch(round, os.clock(), monster.UserId, p.UserId) then
 				if p.Character then
 					CatchEffects.play(catchStyle, p.Character, mr.Position)
@@ -443,6 +539,15 @@ local function sampleSonar()
 			Sonar.record(sonar, p.UserId, now, speed, loudBy[p.UserId] or 0)
 		end
 	end
+	for id in HuntBots.list() do
+		local pos = HuntBots.position(id)
+		if pos and round.alive[id] then
+			local prev = lastPos[id]
+			local d = if prev then pos - prev else Vector3.zero
+			lastPos[id] = pos
+			Sonar.record(sonar, id, now, Vector3.new(d.X, 0, d.Z).Magnitude / SAMPLE, 0)
+		end
+	end
 end
 
 local function pulse()
@@ -453,8 +558,14 @@ local function pulse()
 	local positions: { [number]: Vector3 } = {}
 	for _, p in Players:GetPlayers() do
 		local r = rootOf(p)
-		if r and round.alive[p.UserId] then
+		if r and round.alive[p.UserId] and os.clock() >= (hiddenUntil[p.UserId] or 0) then
 			positions[p.UserId] = r.Position
+		end
+	end
+	for id in HuntBots.list() do
+		local pos = HuntBots.position(id)
+		if pos and round.alive[id] then
+			positions[id] = pos
 		end
 	end
 	local out = {}
@@ -473,6 +584,19 @@ local function attackList(now: number): { any }
 		table.insert(out, { id = a.id, name = a.name, level = a.level, readyIn = if wait == math.huge then -1 else math.ceil(wait) })
 	end
 	return out
+end
+
+-- what a monkey's ability button shows: its equipped ability and seconds until ready (-1 = used up)
+local function abilityInfo(p: Player, now: number): any
+	local d = PlayerDataService.get(p)
+	local ab = d and MonkeyAbilities.byId[d.equipped.ability]
+	if not ab or not round.alive[p.UserId] then
+		return nil
+	end
+	local ready = if ab.cooldown <= 0
+		then (if luckyUsed[p.UserId] then -1 else 0)
+		else math.max(0, math.ceil(ab.cooldown - (now - (abilityAt[p.UserId] or -math.huge))))
+	return { id = ab.id, name = ab.name, icon = ab.icon, passive = ab.cooldown <= 0, readyIn = ready }
 end
 
 local function broadcast()
@@ -494,6 +618,7 @@ local function broadcast()
 			winner = round.lastWinner or "",
 			sonarIn = if round.phase == "Hunt" then math.max(0, math.ceil(nextPulse - now)) else -1,
 			attacks = if p.UserId == round.monster then attackList(now) else nil,
+			ability = abilityInfo(p, now),
 		})
 	end
 end
@@ -515,17 +640,33 @@ local function ring(at: Vector3, radius: number, color: Color3)
 	Debris:AddItem(r, 0.6)
 end
 
-local function slow(p: Player, scale: number, seconds: number)
-	p:SetAttribute("MoveScale", scale)
-	slowUntil[p] = math.max(slowUntil[p] or 0, os.clock() + seconds)
-end
-
 -- 10 Hz: wear off slows; spring snares on the first monkey to step in.
 local function tickEffects(now: number)
+	for p, c in camo do
+		if now >= c.until_ then
+			endCamo(p)
+		end
+	end
+	local monster = playerById(round.monster)
+	local mr = rootOf(monster)
+	for i = #peels, 1, -1 do
+		local pe = peels[i]
+		local slipped = monster and mr and (mr.Position - pe.part.Position).Magnitude <= 3.5
+		if slipped and monster then
+			slow(monster, 0.05, AB.peelStun)
+			Remotes.get("Toast"):FireClient(monster, "You slipped on a banana peel!")
+		end
+		if slipped or now >= pe.until_ then
+			pe.part:Destroy()
+			table.remove(peels, i)
+		end
+	end
 	for p, untilAt in slowUntil do
 		if now >= untilAt or p.Parent ~= Players then
 			p:SetAttribute("MoveScale", nil)
 			slowUntil[p] = nil
+		camo[p] = nil
+		TokenBucket.forget(abilityLimit, p)
 		end
 	end
 	for i = #snares, 1, -1 do
@@ -537,6 +678,16 @@ local function tickEffects(now: number)
 				if r and round.alive[p.UserId] and (r.Position - sn.part.Position).Magnitude <= 3.5 then
 					slow(p, 0.08, attacks.stats.snareSeconds)
 					Remotes.get("Toast"):FireClient(p, "You're stuck in a snare!")
+					sprung = true
+					break
+				end
+			end
+		end
+		if not sprung and now < sn.until_ then
+			for id in HuntBots.list() do
+				local pos = HuntBots.position(id)
+				if pos and (pos - sn.part.Position).Magnitude <= 3.5 then
+					HuntBots.slow(id, 0.08, attacks.stats.snareSeconds)
 					sprung = true
 					break
 				end
@@ -576,6 +727,12 @@ local function onAttack(player: Player, id: any)
 				Remotes.get("Toast"):FireClient(p, "The monster ROARED: you're slowed!")
 			end
 		end
+		for botId in HuntBots.list() do
+			local pos = HuntBots.position(botId)
+			if pos and (pos - r.Position).Magnitude <= st.roarRadius then
+				HuntBots.slow(botId, st.roarSlow, ROAR_SECONDS)
+			end
+		end
 	elseif id == "echo" then
 		ring(floor + Vector3.new(0, 0.2, 0), 8, Color3.fromRGB(255, 255, 255))
 		pulse()
@@ -598,6 +755,67 @@ local function onAttack(player: Player, id: any)
 		trap.Parent = workspace:FindFirstChild("Monsters") or workspace
 		table.insert(snares, { part = trap, until_ = now + SNARE_LIFE })
 	end
+end
+
+-- A monkey uses its equipped ability.
+local function onAbility(player: Player)
+	local now = os.clock()
+	if not TokenBucket.take(abilityLimit, player, now) or round.phase ~= "Hunt" or not round.alive[player.UserId] then
+		return
+	end
+	local d = PlayerDataService.get(player)
+	local ab = d and MonkeyAbilities.byId[d.equipped.ability]
+	local r = rootOf(player)
+	if not ab or ab.cooldown <= 0 or not r or now - (abilityAt[player.UserId] or -math.huge) < ab.cooldown then
+		return
+	end
+	abilityAt[player.UserId] = now
+	local floor = r.Position - Vector3.new(0, r.Size.Y / 2, 0)
+	if ab.id == "ab_dash" then
+		slow(player, AB.dashScale, AB.dashSeconds) -- "slow" with a scale over 1 is a speed-up
+	elseif ab.id == "ab_peel" then
+		local peel = Instance.new("Part")
+		peel.Name = "BananaPeel"
+		peel.Size = Vector3.new(1.6, 0.2, 1.2)
+		peel.Color = Color3.fromRGB(255, 214, 60)
+		peel.Material = Enum.Material.SmoothPlastic
+		peel.Anchored = true
+		peel.CanCollide = false
+		peel.CanQuery = false
+		peel.CanTouch = false
+		peel.CFrame = CFrame.new(floor + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, math.random() * 6.28, 0)
+		peel.Parent = workspace:FindFirstChild("Monsters") or workspace
+		table.insert(peels, { part = peel, until_ = now + AB.peelLife })
+	elseif ab.id == "ab_smoke" then
+		hiddenUntil[player.UserId] = now + AB.smokeSeconds
+		local cloud = Instance.new("Part")
+		cloud.Anchored = true
+		cloud.CanCollide = false
+		cloud.CanQuery = false
+		cloud.CanTouch = false
+		cloud.Transparency = 1
+		cloud.Size = Vector3.one
+		cloud.CFrame = CFrame.new(r.Position)
+		local smoke = Instance.new("Smoke")
+		smoke.Color = Color3.fromRGB(220, 220, 225)
+		smoke.Size = 6
+		smoke.Opacity = 0.5
+		smoke.RiseVelocity = 3
+		smoke.Parent = cloud
+		cloud.Parent = workspace:FindFirstChild("Monsters") or workspace
+		Debris:AddItem(cloud, 4)
+	elseif ab.id == "ab_camo" and player.Character then
+		endCamo(player)
+		local parts: { [BasePart]: number } = {}
+		for _, part in player.Character:GetDescendants() do
+			if part:IsA("BasePart") and part.Transparency < 1 then
+				parts[part] = part.Transparency
+				part.Transparency = math.max(part.Transparency, AB.camoSee)
+			end
+		end
+		camo[player] = { parts = parts, until_ = now + AB.camoSeconds }
+	end
+	Remotes.get("Toast"):FireClient(player, ab.name .. "!")
 end
 
 local function onLunge(player: Player)
@@ -647,6 +865,7 @@ function HuntService.init()
 	end
 	Remotes.get("Lunge").OnServerEvent:Connect(onLunge)
 	Remotes.get("MonsterAttack").OnServerEvent:Connect(onAttack)
+	Remotes.get("UseAbility").OnServerEvent:Connect(onAbility)
 	Players.PlayerRemoving:Connect(function(p)
 		HuntRound.leave(round, p.UserId, os.clock())
 		TokenBucket.forget(lungeLimit, p)
@@ -743,6 +962,8 @@ function HuntService.init()
 					end
 				end
 				if round.phase == "Hunt" then
+					local mroot = rootOf(playerById(round.monster))
+					HuntBots.sense(if mroot then mroot.Position else nil, nextPulse - now <= 3)
 					tickEffects(now)
 					if now >= nextSample then
 						nextSample = now + SAMPLE

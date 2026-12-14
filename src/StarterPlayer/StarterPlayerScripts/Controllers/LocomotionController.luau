@@ -40,7 +40,7 @@ local rig: Rig? = nil
 local baseMovement = table.clone(Movement)
 local function applyMoveScale()
 	local scale = Players.LocalPlayer:GetAttribute("MoveScale")
-	if typeof(scale) ~= "number" or scale ~= scale or scale < 0.5 or scale > 2 then
+	if typeof(scale) ~= "number" or scale ~= scale or scale < 0.05 or scale > 2 then
 		scale = 1
 	end
 	local slow = Players.LocalPlayer:GetAttribute("CarrySlow") -- one hand on a heavy item

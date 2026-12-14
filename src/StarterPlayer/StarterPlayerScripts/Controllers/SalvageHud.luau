@@ -211,7 +211,9 @@ function SalvageHud.init()
 			then "  [" .. table.concat(s.mutators, ", ") .. "]"
 			else ""
 		timer.Visible = true
-		if phase == "Lobby" then
+		if phase == "Waiting" then
+			timer.Text = ("Waiting for players: %d / 2"):format(tonumber(s.players) or 0)
+		elseif phase == "Lobby" then
 			timer.Text = "Next run in " .. fmtTime(left)
 		elseif phase == "Intro" then
 			timer.Text = "Get ready! " .. fmtTime(left) .. muts
@@ -220,7 +222,7 @@ function SalvageHud.init()
 		else
 			timer.Text = "Run over!"
 		end
-		bananas.Visible = phase ~= "Lobby"
+		bananas.Visible = phase ~= "Lobby" and phase ~= "Waiting"
 		bananas.Text = ("Team %d bananas - you %d"):format(tonumber(s.pool) or 0, tonumber(s.share) or 0)
 		vote.Visible = phase == "Active"
 		if phase == "Active" and (tonumber(s.votes) or 0) > 0 then

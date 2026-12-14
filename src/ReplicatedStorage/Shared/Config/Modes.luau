@@ -14,14 +14,14 @@ local list: { Mode } = {
 		id = "Salvage",
 		name = "Salvage",
 		blurb = "Team up in The Depot: grab loot, feed the Recycler, and don't wake the Listener.",
-		minPlayers = 1,
+		minPlayers = 2,
 		color = { 255, 214, 80 },
 	},
 	{
 		id = "HighWater",
 		name = "High Water",
 		blurb = "7 rounds. The tide rises every round. Fall in and the Drowner gets you.",
-		minPlayers = 1,
+		minPlayers = 2,
 		color = { 110, 190, 240 },
 	},
 }
