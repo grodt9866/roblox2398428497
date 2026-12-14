@@ -22,9 +22,10 @@ None yet (no code).
 
 ## Hunt v1 deferred (Audrey, 2026-12-14)
 - A survivor who falls off the map respawns at a random hub spawn (could escape the monster). Rare: the Depot is walled.
-- Not built yet from GDD §4.2: opting out of being the monster, survivor decoy noise. "Monster blinded" during the
-  head start is replaced by the cage (Kai: don't change the screen).
-- Only one arena (The Depot). More maps (GDD §4.6) come later.
+- "Monster blinded" during the head start is replaced by the cage (Kai: don't change the screen).
+- Opt-out and decoy noise built 2026-12-14. Greenhouse Labs and Rooftops added; the other GDD maps come later.
+- Unchecked (built without Studio, Kai: "skip all the testing"): Rooftops ramp slopes may face the wrong way;
+  Greenhouse leaf platforms and stalk spacing not play-tested for reach.
 - No sound: custom audio can't be uploaded from here (see Platform limitations).
 
 ## Platform limitations (things that can't match GILLA VR exactly)

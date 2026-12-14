@@ -1,5 +1,5 @@
 --!strict
--- Hunt round HUD (Phase 3c): phase banner and timer, your role, monkeys left, the monster's Lunge (F, gamepad Y, or
+-- Hunt round HUD (Phase 3c): phase banner and timer, your role, monkeys left, the monkeys' Decoy (G, d-pad up, or the touch button), the monster's Lunge (F, gamepad Y, or
 -- the touch button) and its sonar pings (drawn in the world, only on the monster's screen), and spectating after you
 -- are caught. Fonts: Fredoka for headings, Builder Sans for text (ART_DIRECTION).
 local Players = game:GetService("Players")
@@ -88,6 +88,18 @@ function HuntHud.init()
 	Instance.new("UICorner", lungeButton).CornerRadius = UDim.new(1, 0)
 	lungeButton.Parent = gui
 
+	local decoyButton = Instance.new("TextButton")
+	decoyButton.Size = UDim2.fromOffset(96, 96)
+	decoyButton.Position = UDim2.new(1, -230, 1, -230)
+	decoyButton.BackgroundColor3 = Color3.fromRGB(255, 214, 80)
+	decoyButton.TextColor3 = INK
+	decoyButton.Font = Enum.Font.FredokaOne
+	decoyButton.TextScaled = true
+	decoyButton.Text = "Decoy"
+	decoyButton.Visible = false
+	Instance.new("UICorner", decoyButton).CornerRadius = UDim.new(1, 0)
+	decoyButton.Parent = gui
+
 	local nextButton = Instance.new("TextButton")
 	nextButton.Size = UDim2.fromOffset(150, 72)
 	nextButton.Position = UDim2.new(0.5, -75, 1, -76)
@@ -110,6 +122,19 @@ function HuntHud.init()
 		end
 	end
 	lungeButton.Activated:Connect(askLunge)
+	local decoyReadyAt = 0
+	local function askDecoy()
+		if state and state.role == "Survivor" and state.phase == "Hunt" and os.clock() >= decoyReadyAt then
+			decoyReadyAt = os.clock() + 1 -- until the server confirms
+			Remotes.get("Decoy"):FireServer()
+		end
+	end
+	decoyButton.Activated:Connect(askDecoy)
+	Remotes.get("Decoy").OnClientEvent:Connect(function(cooldown: any)
+		if typeof(cooldown) == "number" and cooldown >= 0 and cooldown <= 120 then
+			decoyReadyAt = os.clock() + cooldown
+		end
+	end)
 	Remotes.get("Lunge").OnClientEvent:Connect(function(windup: any)
 		if typeof(windup) == "number" and windup >= 0 and windup <= 2 then
 			lastLunge = os.clock()
@@ -140,6 +165,8 @@ function HuntHud.init()
 		end
 		if input.KeyCode == Enum.KeyCode.F or input.KeyCode == Enum.KeyCode.ButtonY then
 			askLunge()
+		elseif input.KeyCode == Enum.KeyCode.G or input.KeyCode == Enum.KeyCode.DPadUp then
+			askDecoy()
 		elseif input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.Right or input.KeyCode == Enum.KeyCode.DPadRight then
 			watchNext()
 		end
@@ -222,7 +249,9 @@ function HuntHud.init()
 			banner.Text = if monster
 				then "You are the MONSTER! Out in " .. fmtTime(s.secondsLeft)
 				else s.monsterName .. " is the monster! Hide: " .. fmtTime(s.secondsLeft)
-			info.Text = if monster then "Catch every monkey in 2:00" else "Monkeys win if anyone survives 2:00"
+			local arena = workspace:GetAttribute("HuntArena")
+			info.Text = (if typeof(arena) == "string" then arena .. ": " else "")
+				.. (if monster then "catch every monkey in 2:00" else "survive 2:00 (G throws a decoy noise)")
 		elseif s.phase == "Hunt" then
 			banner.Text = (if monster then "Catch them! " else "Survive! ") .. fmtTime(s.secondsLeft)
 			local sonar = if s.sonarIn >= 0 and s.sonarIn <= 3
@@ -237,6 +266,8 @@ function HuntHud.init()
 		banner.TextColor3 = if monster and running then CREAM else INK
 
 		lungeButton.Visible = monster and s.phase == "Hunt" and TouchControls.enabled
+		decoyButton.Visible = s.role == "Survivor" and s.phase == "Hunt" and TouchControls.enabled
+		decoyButton.Text = if now < decoyReadyAt then tostring(math.ceil(decoyReadyAt - now)) else "Decoy"
 		lungeButton.Text = if now - lastLunge < Hunt.lungeCooldown
 			then tostring(math.ceil(Hunt.lungeCooldown - (now - lastLunge)))
 			else "Lunge"

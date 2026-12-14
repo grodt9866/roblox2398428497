@@ -9,6 +9,7 @@
 | 2026-12-12 | Don't change the screen for monster warnings: keep it working like GILLA (existing edge warning left as is; no shake or extra effects). | Kai, chat |
 | 2026-12-12 | **Main game = Hunt round** (like Among Us): each round one player is picked as the monster (the scary monkey) and has 2 minutes to catch every other monkey. Everyone knows who the monster is. Build it first; Salvage and High Water come later. | Kai, chat |
 | 2026-12-14 | "Finish the game" / "we can make changes later": Claude finishes v1 of the Hunt game (saving, rewards, cosmetic shop for bananas, how-to-play, settings, leaderboard, publishing guide) without further questions. | Kai, chat |
+| 2026-12-14 | "Skip all the testing, just make it and revise later": keep building without waiting for Studio tests (Claude still runs the automatic checks). | Kai, chat |
 | 2026-12-09 | **Phase 1 approved.** | Kai, chat |
 | 2026-12-09 | Made for Roblox (PC/phone/tablet/console), **not VR**. | Kai, chat |
 | 2026-12-09 | Fast-paced movement and gameplay; arm swinging fast (skill gap kept, manual swing fastest). | Kai, chat |
@@ -373,3 +374,15 @@ hats, rewards: all Roblox side).
 
 ## 2026-12-14: Audrey 6/10 on Hunt v1; all 4 Important and 5 Minor findings fixed
 See AUDREY_REPORTS. Unit-tested (Lune), 283 passed; lint clean; builds. Not tested in Studio.
+
+## 2026-12-14: Arenas, monster opt-out, decoy noise
+- Two new Hunt arenas built from blocks (`Config/Arenas`, `ArenaBuilder`): **Greenhouse Labs** (giant plant stalks
+  with leaf platforms, hedges, planter beds, glass walls) and **Rooftops** (sunset roofs with gaps, chimneys, water
+  towers, ramps up from the street). They rotate with The Depot and never repeat twice in a row. Layouts are
+  checked by `ArenaSchema` (enough spawns, cage far from spawns, nothing inside blocks).
+- **Can be the monster: YES/NO** in Settings (saved). Opted-out players are skipped unless everyone opted out.
+- **Decoy:** monkeys press G (d-pad up, or the Decoy button on a phone) to throw a fake noise 14 studs ahead that
+  shows on the monster's next sonar. 25 s cooldown, server-checked.
+- No Audrey review this batch (Kai: skip testing).
+
+Verification: Unit-tested (Lune), 288 passed; lint clean; builds. Not tested in Studio.

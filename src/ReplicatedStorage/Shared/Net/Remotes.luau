@@ -4,14 +4,14 @@
 -- VoteExtract(); server→client RunState(snapshot), Toast(text), MonsterNear(distance).
 -- Hunt (Phase 3c): server→client HuntState(snapshot), SonarPing({Vector3}); Lunge both ways (client asks, server
 -- confirms to the monster and every client sees the wind-up).
--- Progress (v1): server→client Profile(snapshot); client→server ShopBuy(id), ShopEquip(id), SaveSettings(t), TutorialSeen(). Every server handler type-checks and rate-limits.
+-- Progress (v1): server→client Profile(snapshot); client→server ShopBuy(id), ShopEquip(id), SaveSettings(t), TutorialSeen(), Decoy() (a monkey's fake noise). Every server handler type-checks and rate-limits.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Remotes = {}
 
 local NAMES = { "TuningApplied", "GrabItem", "ReleaseItem", "VoteExtract", "RunState", "Toast", "MonsterNear", "HuntState", "SonarPing", "Lunge",
-	"Profile", "ShopBuy", "ShopEquip", "SaveSettings", "TutorialSeen" }
+	"Profile", "ShopBuy", "ShopEquip", "SaveSettings", "TutorialSeen", "Decoy" }
 
 function Remotes.get(name: string): RemoteEvent
 	local folder = ReplicatedStorage:FindFirstChild("Remotes")

@@ -36,11 +36,24 @@ function HuntRound.new(cfg: any): Round
 end
 
 -- Fair rotation: whoever has waited longest; never the same player twice in a row if anyone else is there.
-function HuntRound.pickMonster(r: Round, players: { number }, rng: () -> number): number
+-- Players in `optOut` ("don't pick me") are skipped unless everyone opted out.
+function HuntRound.pickMonster(r: Round, players: { number }, rng: () -> number, optOut: { [number]: boolean }?): number
+	local pool = players
+	if optOut then
+		local willing = {}
+		for _, id in players do
+			if not optOut[id] then
+				table.insert(willing, id)
+			end
+		end
+		if #willing > 0 then
+			pool = willing
+		end
+	end
 	local best: { number } = {}
 	local bestWait = -1
-	for _, id in players do
-		if not (id == r.lastMonster and #players > 1) then
+	for _, id in pool do
+		if not (id == r.lastMonster and #pool > 1) then
 			local w = r.waits[id] or 0
 			if w > bestWait then
 				best, bestWait = { id }, w
@@ -72,7 +85,7 @@ local function anyAlive(r: Round): boolean
 end
 
 -- Advance the round. Returns the new phase's name when the phase changed this tick.
-function HuntRound.tick(r: Round, now: number, players: { number }, rng: () -> number): Phase?
+function HuntRound.tick(r: Round, now: number, players: { number }, rng: () -> number, optOut: { [number]: boolean }?): Phase?
 	local cfg = r.cfg
 	if r.phase == "Waiting" then
 		if #players >= cfg.minPlayers then
@@ -84,7 +97,7 @@ function HuntRound.tick(r: Round, now: number, players: { number }, rng: () -> n
 			r.phase = "Waiting"
 			return r.phase
 		elseif now >= r.phaseEnds then
-			r.monster = HuntRound.pickMonster(r, players, rng)
+			r.monster = HuntRound.pickMonster(r, players, rng, optOut)
 			r.alive = {}
 			for _, id in players do
 				if id ~= r.monster then
@@ -108,7 +121,7 @@ function HuntRound.tick(r: Round, now: number, players: { number }, rng: () -> n
 	elseif r.phase == "Results" then
 		if now >= r.phaseEnds then
 			r.phase = "Waiting"
-			return HuntRound.tick(r, now, players, rng) or r.phase
+			return HuntRound.tick(r, now, players, rng, optOut) or r.phase
 		end
 	end
 	return nil

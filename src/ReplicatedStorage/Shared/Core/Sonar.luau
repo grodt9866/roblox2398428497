@@ -6,12 +6,12 @@ local Hunt = if script then require(script.Parent.Parent.Config.Hunt) else requi
 local MOVE_SPEED = Hunt.sonarMoveSpeed
 
 export type Ping = { id: number, pos: Vector3 }
-export type Sonar = { lastActive: { [number]: number } }
+export type Sonar = { lastActive: { [number]: number }, decoys: { { pos: Vector3, at: number } } }
 
 local Sonar = {}
 
 function Sonar.new(): Sonar
-	return { lastActive = {} }
+	return { lastActive = {}, decoys = {} }
 end
 
 -- One sample for a player: flat speed (studs/s) and any noise loudness (0..1) heard at time `now`.
@@ -32,7 +32,23 @@ function Sonar.pulse(sn: Sonar, now: number, positions: { [number]: Vector3 }, r
 			table.insert(pings, { id = id, pos = pos + Vec.new(math.cos(a) * d, 0, math.sin(a) * d) })
 		end
 	end
+	for i = #sn.decoys, 1, -1 do
+		local d = sn.decoys[i]
+		if now - d.at <= cfg.sonarWindow then
+			table.insert(pings, { id = 0, pos = d.pos })
+		else
+			table.remove(sn.decoys, i)
+		end
+	end
 	return pings
+end
+
+-- A monkey threw a decoy: a fake noise that shows on the next pulse (id 0) if it's recent enough.
+function Sonar.decoy(sn: Sonar, pos: Vector3, now: number)
+	table.insert(sn.decoys, { pos = pos, at = now })
+	if #sn.decoys > 20 then
+		table.remove(sn.decoys, 1)
+	end
 end
 
 function Sonar.forget(sn: Sonar, id: number)

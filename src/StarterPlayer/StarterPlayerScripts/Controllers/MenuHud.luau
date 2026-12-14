@@ -31,7 +31,8 @@ local HOW_TO_PLAY = table.concat({
 	"",
 	"THE MONSTER",
 	"F (or Y) lunges after a short crouch. Every 20 s its sonar shows monkeys who moved or made noise.",
-	"Monkeys: when you see \"SONAR in 3\", freeze to stay hidden!",
+	"Monkeys: when you see \"SONAR in 3\", freeze to stay hidden! G (or d-pad up) throws a decoy noise.",
+	"Don't want to be the monster? Turn it off in Settings.",
 	"",
 	"Earn bananas every round and spend them in the Shop on fur and hats.",
 }, "\n")
@@ -214,17 +215,25 @@ function MenuHud.init()
 	sensLabel.AutoButtonColor = false
 	local minus = button(settings, "-", UDim2.fromOffset(64, 64), UDim2.fromOffset(16, 170), BANANA)
 	local plus = button(settings, "+", UDim2.fromOffset(64, 64), UDim2.fromOffset(352, 170), BANANA)
+	local monsterBtn = button(settings, "", UDim2.fromOffset(400, 64), UDim2.fromOffset(16, 260), CREAM)
+	local noMonster = false
 	local function refreshSettings()
 		thirdBtn.Text = "Camera: " .. (if CameraController.thirdPerson then "behind you" else "first person")
 		sensLabel.Text = ("Look speed: %.1f"):format(CameraController.sensitivity)
+		monsterBtn.Text = "Can be the monster: " .. (if noMonster then "NO" else "YES")
 	end
 	local function saveSettings()
 		refreshSettings()
 		Remotes.get("SaveSettings"):FireServer({
 			thirdPerson = CameraController.thirdPerson,
 			sensitivity = CameraController.sensitivity,
+			noMonster = noMonster,
 		})
 	end
+	monsterBtn.Activated:Connect(function()
+		noMonster = not noMonster
+		saveSettings()
+	end)
 	thirdBtn.Activated:Connect(function()
 		CameraController.thirdPerson = not CameraController.thirdPerson
 		saveSettings()
@@ -289,6 +298,7 @@ function MenuHud.init()
 			firstProfile = false
 			if typeof(p.settings) == "table" then
 				CameraController.thirdPerson = p.settings.thirdPerson == true
+				noMonster = (p.settings :: any).noMonster == true
 				if typeof(p.settings.sensitivity) == "number" then
 					CameraController.sensitivity = math.clamp(p.settings.sensitivity, 0.3, 2)
 				end

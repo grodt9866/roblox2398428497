@@ -68,9 +68,14 @@ function ShopService.init()
 		if typeof(third) ~= "boolean" or typeof(sens) ~= "number" or sens ~= sens then
 			return
 		end
+		local noMonster = t.noMonster
+		if noMonster ~= nil and typeof(noMonster) ~= "boolean" then
+			return
+		end
 		PlayerDataService.update(p, function(d)
 			d.settings.thirdPerson = third
 			d.settings.sensitivity = math.clamp(sens, 0.3, 2)
+			d.settings.noMonster = noMonster == true
 		end)
 	end)
 	Remotes.get("TutorialSeen").OnServerEvent:Connect(function(p: Player)

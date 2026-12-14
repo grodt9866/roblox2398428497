@@ -13,7 +13,7 @@ export type Data = {
 	owned: { [string]: boolean },
 	equipped: { fur: string, hat: string },
 	seenTutorial: boolean,
-	settings: { thirdPerson: boolean, sensitivity: number },
+	settings: { thirdPerson: boolean, sensitivity: number, noMonster: boolean },
 }
 
 local PlayerDataCore = {}
@@ -47,7 +47,7 @@ function PlayerDataCore.default(): Data
 		owned = { [Cosmetics.defaultFur] = true },
 		equipped = { fur = Cosmetics.defaultFur, hat = "none" },
 		seenTutorial = false,
-		settings = { thirdPerson = false, sensitivity = 1 },
+		settings = { thirdPerson = false, sensitivity = 1, noMonster = false },
 	}
 end
 
@@ -85,6 +85,7 @@ function PlayerDataCore.sanitize(raw: any): Data
 	d.seenTutorial = raw.seenTutorial == true
 	if type(raw.settings) == "table" then
 		d.settings.thirdPerson = raw.settings.thirdPerson == true
+		d.settings.noMonster = raw.settings.noMonster == true
 		local s = raw.settings.sensitivity
 		if type(s) == "number" and s == s then
 			d.settings.sensitivity = math.clamp(s, 0.3, 2)

@@ -18,6 +18,8 @@ return {
 	lungeSpeed = 38, -- studs/s forward pounce (under the movement guard's 45 cap with the hop)
 	lungeUp = 16, -- studs/s upward hop so the pounce carries
 	lungeCooldown = 6, -- s
+	decoyCooldown = 25, -- s between a monkey's decoy throws
+	decoyDistance = 14, -- studs in front of you where the fake noise lands
 	monster = { -- monster movement: faster on the ground, worse at climbing
 		assistRunSpeed = 23,
 		walkSpeed = 15,

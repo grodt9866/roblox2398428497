@@ -1,7 +1,7 @@
 --!strict
 -- The Hunt round (GDD §4.2; Kai, 2026-12-12: the main game). Each round one player is picked as the monster (the
 -- scary monkey) and has 2 minutes to catch every other monkey. Rules live in Core/HuntRound (Lune-tested); this
--- service does the Roblox side: building The Depot, spawning, the monster's cage and body, catches, sonar, lunges
+-- service does the Roblox side: building the arena (The Depot, Greenhouse Labs or Rooftops in rotation), spawning, the monster's cage and body, catches, sonar, lunges
 -- and the HuntState broadcast.
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
@@ -19,6 +19,9 @@ local TokenBucket = require(Shared.Core.TokenBucket)
 local Remotes = require(Shared.Net.Remotes)
 local CharacterService = require(script.Parent.CharacterService)
 local DepotBuilder = require(script.Parent.DepotBuilder)
+local ArenaBuilder = require(script.Parent.ArenaBuilder)
+local Arenas = require(Shared.Config.Arenas)
+local ArenaSchema = require(Shared.Core.ArenaSchema)
 local NoiseService = require(script.Parent.NoiseService)
 local ListenerModel = require(script.Parent.ListenerModel)
 local PlayerDataService = require(script.Parent.PlayerDataService)
@@ -51,6 +54,11 @@ local lungeLimit = TokenBucket.new(2)
 -- who played this round, for rewards: role, catches (monster), when they were caught (survivors)
 type Entry = { role: string, catches: number, caughtAt: number? }
 local entries: { [number]: Entry } = {}
+local arenaIds: { string } = { "depot" } -- plus every valid arena in Config/Arenas (checked in init)
+local lastArena: string? = nil
+local monsterHome = ORIGIN + Depot.salvage.monsterSpawn -- this round's cage spot
+local decoyLimit = TokenBucket.new(1)
+local lastDecoy: { [number]: number } = {}
 local huntStartedAt = 0 -- 0 until the cage opens this round
 local currentMonster: number? = nil -- this round's monster, kept through the results screen
 local lastPos: { [number]: Vector3 } = {} -- sonar movement samples
@@ -154,7 +162,7 @@ end
 local function makeBody(monster: Player)
 	dropBody()
 	local root = rootOf(monster)
-	local start = if root then root.Position else ORIGIN + Depot.salvage.monsterSpawn
+	local start = if root then root.Position else monsterHome
 	local rig = ListenerModel.build(start)
 	rig.model.Name = "Monster_" .. monster.Name
 	rig.model:SetAttribute("UserId", monster.UserId)
@@ -245,12 +253,24 @@ local function toast(text: string)
 end
 
 local function startRound()
-	local setup = RoundSetup.build(Depot, "Salvage", os.time(), nil)
-	map = DepotBuilder.build(Depot, setup.variantId, ORIGIN)
-	local monsterAt = CFrame.new(ORIGIN + Depot.salvage.monsterSpawn + Vector3.new(0, 3, 0))
-	buildCage(ORIGIN + Depot.salvage.monsterSpawn)
+	local arenaId = ArenaSchema.pickNext(arenaIds, lastArena, roll)
+	lastArena = arenaId
+	local spawnList, home
+	if arenaId == "depot" then
+		local setup = RoundSetup.build(Depot, "Salvage", os.time(), nil)
+		map = DepotBuilder.build(Depot, setup.variantId, ORIGIN)
+		spawnList, home = Depot.spawnSets.Salvage, Depot.salvage.monsterSpawn
+	else
+		local a = Arenas.byId[arenaId]
+		map = ArenaBuilder.build(arenaId, ORIGIN)
+		spawnList, home = a.spawns, a.monsterSpawn
+	end
+	monsterHome = ORIGIN + home
+	workspace:SetAttribute("HuntArena", if arenaId == "depot" then "The Depot" else Arenas.byId[arenaId].name)
+	local monsterAt = CFrame.new(monsterHome + Vector3.new(0, 3, 0))
+	buildCage(monsterHome)
 	local spots = {}
-	for _, p in Depot.spawnSets.Salvage do
+	for _, p in spawnList do
 		table.insert(spots, CFrame.new(ORIGIN + p))
 	end
 	CharacterService.spawnAt = spots
@@ -266,6 +286,7 @@ local function startRound()
 	setRoles()
 	sonar = Sonar.new()
 	huntStartedAt = 0
+	lastDecoy = {}
 	currentMonster = round.monster
 	lastPos = {}
 	trail = nil
@@ -434,7 +455,40 @@ local function onLunge(player: Player)
 	Remotes.get("Lunge"):FireClient(player, Hunt.lungeWindup)
 end
 
+-- A monkey throws a decoy: a fake noise a little in front of them that shows on the monster's next sonar pulse.
+local function onDecoy(player: Player)
+	local now = os.clock()
+	if not TokenBucket.take(decoyLimit, player, now) then
+		return
+	end
+	if round.phase ~= "Hunt" or not round.alive[player.UserId] then
+		return
+	end
+	if now - (lastDecoy[player.UserId] or -math.huge) < Hunt.decoyCooldown then
+		return
+	end
+	local r = rootOf(player)
+	if not r then
+		return
+	end
+	lastDecoy[player.UserId] = now
+	local look = r.CFrame.LookVector
+	local flat = Vector3.new(look.X, 0, look.Z)
+	flat = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.new(0, 0, -1)
+	Sonar.decoy(sonar, r.Position + flat * Hunt.decoyDistance, now)
+	Remotes.get("Decoy"):FireClient(player, Hunt.decoyCooldown)
+end
+
 function HuntService.init()
+	for _, a in Arenas.list do
+		local good, bad = ArenaSchema.validate(a)
+		if good then
+			table.insert(arenaIds, a.id)
+		else
+			warn(("[Hunt] arena %s skipped: %s"):format(a.id, tostring(bad)))
+		end
+	end
+	Remotes.get("Decoy").OnServerEvent:Connect(onDecoy)
 	local ok, why = MapConfigSchema.validate(Depot)
 	if not ok then
 		warn("[Hunt] Depot config invalid: " .. tostring(why))
@@ -444,6 +498,8 @@ function HuntService.init()
 	Players.PlayerRemoving:Connect(function(p)
 		HuntRound.leave(round, p.UserId, os.clock())
 		TokenBucket.forget(lungeLimit, p)
+		TokenBucket.forget(decoyLimit, p)
+		lastDecoy[p.UserId] = nil
 		lastPos[p.UserId] = nil
 		Sonar.forget(sonar, p.UserId)
 	end)
@@ -492,7 +548,14 @@ function HuntService.init()
 		while true do
 			local now = os.clock()
 			local okTick, err = pcall(function()
-				HuntRound.tick(round, now, ids(), roll)
+				local optOut: { [number]: boolean } = {}
+				for _, p in Players:GetPlayers() do
+					local d = PlayerDataService.get(p)
+					if d and d.settings.noMonster then
+						optOut[p.UserId] = true
+					end
+				end
+				HuntRound.tick(round, now, ids(), roll, optOut)
 				if round.phase ~= prev then
 					local was = prev
 					prev = round.phase -- set first: if a handler errors, it isn't run again next tick
