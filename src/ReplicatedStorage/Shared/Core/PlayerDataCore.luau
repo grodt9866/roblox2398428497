@@ -64,7 +64,8 @@ function PlayerDataCore.sanitize(raw: any): Data
 		return d
 	end
 	for _, k in { "bananas", "wins", "monsterWins", "catches", "rounds" } do
-		(d :: any)[k] = count(raw[k])
+		local dAny: any = d
+		dAny[k] = count(raw[k])
 	end
 	if type(raw.owned) == "table" then
 		for id, v in raw.owned do

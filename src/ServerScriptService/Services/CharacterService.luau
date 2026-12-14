@@ -68,7 +68,8 @@ function CharacterService.spawn(player: Player, at: CFrame?)
 	local root = model.PrimaryPart :: BasePart
 	root:SetNetworkOwner(player)
 	for _, side in { "L", "R" } do
-		(model:FindFirstChild("Hand" .. side) :: BasePart):SetNetworkOwner(player)
+		local hand = model:FindFirstChild("Hand" .. side) :: BasePart
+		hand:SetNetworkOwner(player)
 	end
 
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid

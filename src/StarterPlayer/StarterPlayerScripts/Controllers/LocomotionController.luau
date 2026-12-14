@@ -54,7 +54,8 @@ local function applyMoveScale()
 		end
 	end
 	for k, v in MovementScale.apply(base, (scale :: number) * (slow :: number)) do
-		(Movement :: any)[k] = v
+		local movementAny: any = Movement
+		movementAny[k] = v
 	end
 end
 workspace:GetAttributeChangedSignal("MoveScale"):Connect(applyMoveScale)

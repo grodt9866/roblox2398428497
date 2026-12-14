@@ -143,7 +143,8 @@ local function hideMonkey(character: Model)
 	character:SetAttribute("HuntMonster", true)
 	for _, d in character:GetDescendants() do
 		if d:IsA("BasePart") or d:IsA("Decal") then
-			(d :: any).Transparency = 1
+			local dAny: any = d
+			dAny.Transparency = 1
 		end
 	end
 end

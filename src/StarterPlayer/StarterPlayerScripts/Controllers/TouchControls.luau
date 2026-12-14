@@ -63,7 +63,8 @@ function TouchControls.init()
 	local drop = button(gui, "Drop", "Drop", UDim2.new(1, -170, 1, -160))
 	local sprint = button(gui, "Sprint", "Sprint", UDim2.new(1, -250, 1, -70))
 	drop.Visible = false -- shown while carrying (CarryController)
-	(TouchControls :: any).dropButton = drop
+	local touchAny: any = TouchControls
+	touchAny.dropButton = drop
 
 	jump.Activated:Connect(function()
 		TouchControls.jumpQueued = true

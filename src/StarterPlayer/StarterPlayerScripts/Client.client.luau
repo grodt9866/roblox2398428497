@@ -6,7 +6,8 @@ local Controllers = script.Parent:WaitForChild("Controllers")
 local playerModule = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", 10)
 if playerModule then
 	local ok, err = pcall(function()
-		(require(playerModule :: ModuleScript) :: any):GetControls():Disable()
+		local playerControls: any = require(playerModule :: ModuleScript)
+		playerControls:GetControls():Disable()
 	end)
 	if not ok then
 		warn("[Client] could not disable default controls: " .. tostring(err))

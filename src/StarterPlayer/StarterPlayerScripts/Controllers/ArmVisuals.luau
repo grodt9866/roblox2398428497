@@ -42,7 +42,8 @@ local function solve(model: Model, root: BasePart, side: "L" | "R")
 	local E = (S + H) / 2 + bend * math.sqrt(math.max(0, L * L - (d / 2) ^ 2))
 	seg(arm:FindFirstChild("Upper") :: BasePart, S, E)
 	seg(arm:FindFirstChild("Lower") :: BasePart, E, H)
-	(arm:FindFirstChild("Elbow") :: BasePart).CFrame = CFrame.new(E)
+	local elbow = arm:FindFirstChild("Elbow") :: BasePart
+	elbow.CFrame = CFrame.new(E)
 end
 
 function ArmVisuals.init()

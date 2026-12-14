@@ -88,7 +88,8 @@ local function onTuning(player: Player, values: any)
 		for key, range in { patrolSpeed = { 0, 30 }, chaseSpeed = { 0, 40 }, hearRange = { 0, 200 } } do
 			local v = l[key]
 			if typeof(v) == "number" and v == v and v >= range[1] and v <= range[2] then
-				(Monsters.listener :: any)[key] = v
+				local listenerAny: any = Monsters.listener
+				listenerAny[key] = v
 			end
 		end
 	end

@@ -69,7 +69,8 @@ end
 local function set(key: string, v: number)
 	local listenerKey = key:match("^listener%.(.+)$")
 	if listenerKey then
-		(Monsters.listener :: any)[listenerKey] = v
+		local listenerAny: any = Monsters.listener
+		listenerAny[listenerKey] = v
 	elseif key == "gravityY" then
 		Movement.gravity = Vector3.new(0, v, 0)
 	else
