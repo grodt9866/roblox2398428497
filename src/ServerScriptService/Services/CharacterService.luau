@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MonkeyRig = require(ReplicatedStorage.Shared.Rig.MonkeyRig)
 local HatBuilder = require(ReplicatedStorage.Shared.Rig.HatBuilder)
+local SkinBuilder = require(ReplicatedStorage.Shared.Rig.SkinBuilder)
 local Cosmetics = require(ReplicatedStorage.Shared.Config.Cosmetics)
 local PlayerDataService = require(script.Parent.PlayerDataService)
 
@@ -60,6 +61,9 @@ function CharacterService.spawn(player: Player, at: CFrame?)
 		colours = { rgb(furItem.fur), rgb(furItem.face) }
 	end
 	local model = MonkeyRig.build(colours[1], colours[2])
+	if data then
+		SkinBuilder.apply(model, data.equipped.fur)
+	end
 	if data and data.equipped.hat ~= "none" then
 		HatBuilder.attach(model, data.equipped.hat)
 	end

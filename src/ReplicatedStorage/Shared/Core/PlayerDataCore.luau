@@ -15,6 +15,7 @@ export type Data = {
 	owned: { [string]: boolean },
 	equipped: { fur: string, hat: string, mskin: string, mweapon: string },
 	seenTutorial: boolean,
+	receipts: { string }, -- Robux purchases already paid (Core/StoreCore)
 	settings: { thirdPerson: boolean, sensitivity: number, noMonster: boolean },
 }
 
@@ -50,6 +51,7 @@ function PlayerDataCore.default(): Data
 		owned = { [Cosmetics.defaultFur] = true, [MonsterGear.defaultSkin] = true, [MonsterGear.defaultWeapon] = true },
 		equipped = { fur = Cosmetics.defaultFur, hat = "none", mskin = MonsterGear.defaultSkin, mweapon = MonsterGear.defaultWeapon },
 		seenTutorial = false,
+		receipts = {},
 		settings = { thirdPerson = false, sensitivity = 1, noMonster = false },
 	}
 end
@@ -95,6 +97,13 @@ function PlayerDataCore.sanitize(raw: any): Data
 		end
 	end
 	d.seenTutorial = raw.seenTutorial == true
+	if type(raw.receipts) == "table" then
+		for _, r in raw.receipts do
+			if type(r) == "string" and #r <= 64 and #d.receipts < 50 then
+				table.insert(d.receipts, r)
+			end
+		end
+	end
 	if type(raw.settings) == "table" then
 		d.settings.thirdPerson = raw.settings.thirdPerson == true
 		d.settings.noMonster = raw.settings.noMonster == true

@@ -158,6 +158,9 @@ local function hideMonkey(character: Model)
 		if d:IsA("BasePart") or d:IsA("Decal") then
 			local dAny: any = d
 			dAny.Transparency = 1
+		elseif d:IsA("Fire") or d:IsA("Sparkles") or d:IsA("Smoke") or d:IsA("Light") then
+			local dAny: any = d
+			dAny.Enabled = false -- skin effects would give the hidden monkey body away
 		end
 	end
 end

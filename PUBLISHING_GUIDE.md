@@ -32,3 +32,10 @@ tutorial, and your camera settings. Nothing is bought with Robux. There are no p
 ## 5. Updating later
 Change code → `rojo build -o build/Simian.rbxl` (or the Terminal command Claude gives you) → open → **File →
 Publish to Roblox** (same experience). Players get the update in new servers.
+
+## Robux banana packs (Developer Products)
+1. Publish the game first (File → Publish to Roblox).
+2. Creator Hub → your game → Monetization → Developer Products → Create. Make 4 products:
+   Banana Bunch 99 R$, Banana Crate 249 R$, Banana Truck 499 R$, Banana Mountain 999 R$.
+3. Copy each product's ID into `src/ReplicatedStorage/Shared/Config/Store.luau` (`productId = ...`), or send the IDs to Claude.
+4. Rebuild and publish. In Studio, test purchases are free and don't save.

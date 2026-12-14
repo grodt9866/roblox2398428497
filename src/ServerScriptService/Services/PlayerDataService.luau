@@ -203,6 +203,17 @@ function PlayerDataService.update(p: Player, fn: (PlayerDataCore.Data) -> ())
 	push(p)
 end
 
+-- Save right now; true once everything changed so far is safely saved (Robux purchases wait for this).
+function PlayerDataService.saveNow(p: Player): boolean
+	local s = sessions[p]
+	if not s or not s.canSave then
+		return false
+	end
+	local want = s.changes
+	save(p)
+	return s.savedChanges >= want
+end
+
 -- Pay a player for one game: bananas plus XP (Core/Progression), with a toast and a level-up message.
 -- `extra` changes anything else (wins, rounds...) in the same save.
 function PlayerDataService.reward(p: Player, bananas: number, note: string, extra: ((PlayerDataCore.Data) -> ())?)

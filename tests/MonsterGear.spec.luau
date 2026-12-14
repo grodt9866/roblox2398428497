@@ -71,6 +71,7 @@ return function(t)
 		Expect.truthy(Shop.buy(d, "mw_chains"), "chains")
 		Shop.equip(d, "mw_chains")
 		Expect.eq(d.equipped.mweapon, "mw_chains")
+		d.bananas = 1e6
 		Expect.truthy(Shop.buy(d, "fur_legend"), "monkey skin at high level")
 	end)
 	t.test("sanitize_keeps_gear_and_xp_and_drops_bad", function()

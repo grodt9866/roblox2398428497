@@ -11,7 +11,10 @@ local MonsterGear = require(ReplicatedStorage.Shared.Config.MonsterGear)
 local Progression = require(ReplicatedStorage.Shared.Core.Progression)
 local MonkeyRig = require(ReplicatedStorage.Shared.Rig.MonkeyRig)
 local HatBuilder = require(ReplicatedStorage.Shared.Rig.HatBuilder)
+local SkinBuilder = require(ReplicatedStorage.Shared.Rig.SkinBuilder)
 local ListenerModel = require(ReplicatedStorage.Shared.Rig.ListenerModel)
+local Store = require(ReplicatedStorage.Shared.Config.Store)
+local MarketplaceService = game:GetService("MarketplaceService")
 local Remotes = require(ReplicatedStorage.Shared.Net.Remotes)
 local CameraController = require(script.Parent.CameraController)
 
@@ -211,8 +214,9 @@ function MenuHud.init()
 	local shop, shopClose = panel(gui, "Shop")
 	shop.Size = UDim2.fromOffset(580, 560)
 	-- two tabs (Kai, 2026-12-14): Monkey (skins, hats) and Monster (skins, weapons)
-	local monkeyTab = button(shop, "Monkey", UDim2.new(0.5, -22, 0, 48), UDim2.fromOffset(16, 62), BANANA)
-	local monsterTab = button(shop, "Monster", UDim2.new(0.5, -22, 0, 48), UDim2.new(0.5, 6, 0, 62), CREAM)
+	local monkeyTab = button(shop, "Monkey", UDim2.new(1 / 3, -16, 0, 48), UDim2.fromOffset(16, 62), BANANA)
+	local monsterTab = button(shop, "Monster", UDim2.new(1 / 3, -16, 0, 48), UDim2.new(1 / 3, 6, 0, 62), CREAM)
+	local bananaTab = button(shop, "Get Bananas", UDim2.new(1 / 3, -16, 0, 48), UDim2.new(2 / 3, -4, 0, 62), CREAM)
 	local list = Instance.new("ScrollingFrame")
 	list.Size = UDim2.new(1, -32, 1, -128)
 	list.Position = UDim2.fromOffset(16, 118)
@@ -269,6 +273,7 @@ function MenuHud.init()
 					c:Destroy()
 				end
 			end
+			SkinBuilder.apply(model, fur.id)
 			if item.kind == "hat" then
 				HatBuilder.attach(model, item.id)
 			end
@@ -290,9 +295,14 @@ function MenuHud.init()
 		tab = name
 		monkeyTab.BackgroundColor3 = if name == "Monkey" then BANANA else CREAM
 		monsterTab.BackgroundColor3 = if name == "Monster" then BANANA else CREAM
+		bananaTab.BackgroundColor3 = if name == "Bananas" then BANANA else CREAM
+		for _, card in list:GetChildren() do
+			if card:IsA("Frame") then
+				card.Visible = card:GetAttribute("Tab") == name
+			end
+		end
 		for card, make in previews do
-			local on = (card:GetAttribute("Monster") == true) == (name == "Monster")
-			card.Visible = on
+			local on = card:GetAttribute("Tab") == name
 			if on and not built[card] then
 				built[card] = true
 				local ok, err = pcall(make)
@@ -308,6 +318,9 @@ function MenuHud.init()
 	end)
 	monsterTab.Activated:Connect(function()
 		showTab("Monster")
+	end)
+	bananaTab.Activated:Connect(function()
+		showTab("Bananas")
 	end)
 	for i, item in all do
 		local card = Instance.new("Frame")
@@ -345,7 +358,20 @@ function MenuHud.init()
 		desc.TextColor3 = Color3.fromRGB(110, 95, 85)
 		desc.Text = KIND_LABEL[item.kind] .. (if item.blurb then ": " .. item.blurb else "")
 		desc.Parent = card
-		card:SetAttribute("Monster", isMonster(item))
+		card:SetAttribute("Tab", if isMonster(item) then "Monster" else "Monkey")
+		if item.crazy then
+			local tag = Instance.new("TextLabel")
+			tag.Size = UDim2.fromOffset(74, 24)
+			tag.Position = UDim2.fromOffset(12, 12)
+			tag.BackgroundColor3 = Color3.fromRGB(230, 40, 90)
+			tag.TextColor3 = CREAM
+			tag.Font = Enum.Font.FredokaOne
+			tag.TextScaled = true
+			tag.Text = "CRAZY"
+			tag.ZIndex = 3
+			Instance.new("UICorner", tag).CornerRadius = UDim.new(0, 6)
+			tag.Parent = card
+		end
 		previews[card] = function()
 			buildPreview(view, item)
 		end
@@ -365,6 +391,46 @@ function MenuHud.init()
 		end)
 		card.Parent = list
 		cards[item.id] = { status = status }
+	end
+	-- banana packs for Robux (Config/Store, StoreService)
+	for i, pack in Store.packs do
+		local card = Instance.new("Frame")
+		card.LayoutOrder = 1000 + i
+		card.BackgroundColor3 = Color3.fromRGB(245, 236, 220)
+		card:SetAttribute("Tab", "Bananas")
+		Instance.new("UICorner", card).CornerRadius = UDim.new(0, 10)
+		local pic = Instance.new("TextLabel")
+		pic.Size = UDim2.new(1, -16, 0, 120)
+		pic.Position = UDim2.fromOffset(8, 8)
+		pic.BackgroundColor3 = Color3.fromRGB(255, 230, 140)
+		pic.Font = Enum.Font.FredokaOne
+		pic.TextScaled = true
+		pic.TextColor3 = INK
+		pic.Text = string.rep("🍌", math.min(i + 1, 5)) .. "\n" .. pack.bananas
+		Instance.new("UICorner", pic).CornerRadius = UDim.new(0, 8)
+		pic.Parent = card
+		local name = Instance.new("TextLabel")
+		name.Size = UDim2.new(1, -16, 0, 30)
+		name.Position = UDim2.fromOffset(8, 140)
+		name.BackgroundTransparency = 1
+		name.Font = Enum.Font.BuilderSans
+		name.TextScaled = true
+		name.TextXAlignment = Enum.TextXAlignment.Left
+		name.TextColor3 = INK
+		name.Text = ("%s: %d bananas"):format(pack.name, pack.bananas)
+		name.Parent = card
+		local buy = button(card, ("R$ %d"):format(pack.robux), UDim2.new(1, -16, 0, 54), UDim2.fromOffset(8, 186), GREEN)
+		buy.Activated:Connect(function()
+			if pack.productId == 0 then
+				buy.Text = "Coming soon"
+				task.delay(2, function()
+					buy.Text = ("R$ %d"):format(pack.robux)
+				end)
+				return
+			end
+			MarketplaceService:PromptProductPurchase(player, pack.productId)
+		end)
+		card.Parent = list
 	end
 	shopClose.Activated:Connect(function()
 		show(nil)

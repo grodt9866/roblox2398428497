@@ -473,3 +473,10 @@ Kai: two shop tabs (monkey / monster) with a sample image above each item, and m
 - Shop: Monkey and Monster tabs; every card has a live 3D preview (ViewportFrame) of the monkey or monster wearing it. ListenerModel moved to `ReplicatedStorage/Shared/Rig` so the client can draw previews.
 - New weapons: Smash Hammer (squashes flat), Giant Scissors (snips in half), Meat Cleaver (head and hands pop off), Big Gulp (swallowed whole). Long Hooks now reel monkeys in. All cartoon: stuffing and black goo, gone in ~2 s (gore option A). `CatchEffects` on the server.
 Verification: Unit-tested (Lune) 309 passed, lint clean, builds. Not tested — blocked: needs Studio on Kai's machine.
+
+### 2026-12-14: better monkey skins, crazy tier, Robux banana packs
+Kai: "make better monkey skins", "different colors and combos and some crazy ones for a lot of money, not these boring ones for a lot of money", "make it so you can buy coins with Robux".
+- **Owner decision:** bananas can now be bought with Robux (this replaces the earlier "no Robux" note). Still no random boxes.
+- Skins are built by `Rig/SkinBuilder`: patterns (stripes, spots, patches), materials (neon, glass, foil, snow, basalt, force field...), glowing eyes, effects (sparkles, fire, glow, smoke). 23 everyday skins (50–600 bananas: Panda, Bumble Bee, Watermelon, Candy Cane, Tiger, Zebra, Leopard...) and 10 CRAZY skins (3,000–25,000: Toxic Waste, Ghost, Electric, Disco (rainbow-cycling), Prism, Inferno, Cosmic, Glitch (flickering), Diamond, Golden God). Animated colours run on each client (`Controllers/SkinFx`).
+- Shop tab "Get Bananas": 4 Robux packs (1,000 / 3,000 / 7,500 / 20,000 bananas for 99 / 249 / 499 / 999 R$). `StoreService` pays each purchase once and saves before confirming. **Needs Kai:** publish the game, create 4 Developer Products on the Creator Hub, and put their IDs in `Config/Store.luau` (buttons say "Coming soon" until then).
+Verification: Unit-tested (Lune) 313 passed, lint clean, builds. Not tested — blocked: needs Studio on Kai's machine.
