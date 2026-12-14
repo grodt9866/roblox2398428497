@@ -23,7 +23,8 @@ local ArenaBuilder = require(script.Parent.ArenaBuilder)
 local Arenas = require(Shared.Config.Arenas)
 local ArenaSchema = require(Shared.Core.ArenaSchema)
 local NoiseService = require(script.Parent.NoiseService)
-local ListenerModel = require(script.Parent.ListenerModel)
+local ListenerModel = require(ReplicatedStorage.Shared.Rig.ListenerModel)
+local CatchEffects = require(script.Parent.CatchEffects)
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local Rewards = require(Shared.Core.Rewards)
 local MonsterGear = require(Shared.Config.MonsterGear)
@@ -68,6 +69,7 @@ local lastPos: { [number]: Vector3 } = {} -- sonar movement samples
 local trail: { pos: Vector3, at: number }? = nil -- the monster's last believable position (anti-teleport catches)
 -- the monster's attacks and gear this round (Config/MonsterGear); slowed monkeys; snares on the floor
 local attacks: MonsterAttacks.State = MonsterAttacks.new(1, nil)
+local catchStyle = "burst" -- how this round's monster takes monkeys out (its weapon)
 local slowUntil: { [Player]: number } = {}
 local snares: { { part: BasePart, until_: number } } = {}
 local ROAR_SECONDS = 3
@@ -304,6 +306,8 @@ local function startRound()
 	setRoles()
 	local md = round.monster and PlayerDataService.get(playerById(round.monster) :: Player)
 	attacks = MonsterAttacks.new(if md then Progression.level(md.xp) else 1, md and md.equipped.mweapon)
+	local weapon = md and MonsterGear.byId[md.equipped.mweapon]
+	catchStyle = weapon and weapon.style or "burst"
 	sonar = Sonar.new()
 	huntStartedAt = 0
 	lastDecoy = {}
@@ -392,7 +396,11 @@ local function catchCheck()
 		local r = rootOf(p)
 		if r and round.alive[p.UserId] and (r.Position - mr.Position).Magnitude <= attacks.stats.catchRadius then
 			if HuntRound.catch(round, os.clock(), monster.UserId, p.UserId) then
-				puff(r.Position)
+				if p.Character then
+					CatchEffects.play(catchStyle, p.Character, mr.Position)
+				else
+					puff(r.Position)
+				end
 				local me, them = entries[monster.UserId], entries[p.UserId]
 				if me then
 					me.catches += 1

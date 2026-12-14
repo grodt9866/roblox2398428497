@@ -15,7 +15,7 @@ local Remotes = require(Shared.Net.Remotes)
 local NoiseService = require(script.Parent.NoiseService)
 local ItemService = require(script.Parent.ItemService)
 local CharacterService = require(script.Parent.CharacterService)
-local ListenerModel = require(script.Parent.ListenerModel)
+local ListenerModel = require(ReplicatedStorage.Shared.Rig.ListenerModel)
 
 local MonsterService = {}
 

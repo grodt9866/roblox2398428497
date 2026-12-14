@@ -467,3 +467,9 @@ Verification: Unit-tested (Lune) 304 passed, lint clean, builds. Not tested — 
 
 ### 2026-12-14: party, friends and invites
 Kai: "Add party friends and invite system". Party button (top right, whenever you're not in a game, title screen included): invite anyone in your server (Roblox friends listed first with a star), Join/No pop-up, up to 4 per party, leave party. The leader's mode pick takes the whole party. "Invite friends to the game" opens Roblox's own invite window (SocialService). Core/Party (pure), PartyService, PartyHud. Verification: Unit-tested (Lune) 308 passed, lint clean, builds. Not tested — blocked: needs Studio on Kai's machine (Roblox's invite window only works in a published game, not in Studio).
+
+### 2026-12-14: shop tabs with previews, weapons with their own catches
+Kai: two shop tabs (monkey / monster) with a sample image above each item, and more monster weapons with "different styles of dismemberment or attacking", e.g. a hammer that smashes, scissors that cut in half.
+- Shop: Monkey and Monster tabs; every card has a live 3D preview (ViewportFrame) of the monkey or monster wearing it. ListenerModel moved to `ReplicatedStorage/Shared/Rig` so the client can draw previews.
+- New weapons: Smash Hammer (squashes flat), Giant Scissors (snips in half), Meat Cleaver (head and hands pop off), Big Gulp (swallowed whole). Long Hooks now reel monkeys in. All cartoon: stuffing and black goo, gone in ~2 s (gore option A). `CatchEffects` on the server.
+Verification: Unit-tested (Lune) 309 passed, lint clean, builds. Not tested — blocked: needs Studio on Kai's machine.

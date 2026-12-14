@@ -4,6 +4,7 @@
 -- assemblies the client drives with AlignPosition; arm segments are anchored visuals that
 -- every client poses locally (ArmVisuals).
 local PhysicsService = game:GetService("PhysicsService")
+local RunService = game:GetService("RunService")
 
 local Movement = require(script.Parent.Parent.Config.Movement)
 
@@ -19,6 +20,9 @@ function MonkeyRig.setupCollisionGroups()
 		return
 	end
 	groupsReady = true
+	if RunService:IsClient() then
+		return -- the shop builds preview monkeys on the client; the groups are the server's job
+	end
 	PhysicsService:RegisterCollisionGroup("MonkeyBody")
 	PhysicsService:RegisterCollisionGroup("Hands")
 	PhysicsService:CollisionGroupSetCollidable("Hands", "MonkeyBody", false)

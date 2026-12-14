@@ -19,6 +19,9 @@ local SCALE = 1.35
 local hide, hideDark, bone, boneDark = HIDE, HIDE_DARK, BONE, BONE_DARK
 local METAL = Color3.fromRGB(120, 118, 122)
 local BRASS = Color3.fromRGB(176, 136, 60)
+local WOOD = Color3.fromRGB(110, 74, 44)
+local RED = Color3.fromRGB(200, 40, 40)
+local DROOL = Color3.fromRGB(150, 230, 120)
 export type Look = { hide: { number }?, bone: { number }?, glow: { number }?, weapon: string? } -- everything below is drawn at this size
 
 -- Body-space joints (pivot on the floor, facing -Z)
@@ -53,9 +56,10 @@ end
 local SIDEWAYS = CFrame.Angles(0, 0, math.rad(90)) -- turns a cylinder's X axis to point down Y
 local FORWARD = CFrame.Angles(0, math.rad(90), 0) -- turns a cylinder's X axis to point along Z
 
--- Built facing -Z with its pivot on the floor at `at`.
-function ListenerModel.build(at: Vector3, look: Look?): Rig
-	local folder = workspace:FindFirstChild("Monsters")
+-- Built facing -Z with its pivot on the floor at `at`. `parent` defaults to workspace.Monsters (the shop puts a
+-- preview in a ViewportFrame instead).
+function ListenerModel.build(at: Vector3, look: Look?, parent: Instance?): Rig
+	local folder = parent or workspace:FindFirstChild("Monsters")
 	if not folder then
 		folder = Instance.new("Folder")
 		folder.Name = "Monsters"
@@ -158,6 +162,27 @@ function ListenerModel.build(at: Vector3, look: Look?): Rig
 			for k = 1, 4 do
 				add(part(m, "Link", B, Vector3.one * 0.32, METAL), CFrame.new(side * 0.7, -4.0 - k * 0.3, 0.3 + k * 0.25), "arm", side, j)
 			end
+		end
+	end
+	-- the big weapons are held in the right hand, pointing forward
+	local right = Vector3.new(SHOULDER.X, SHOULDER.Y, SHOULDER.Z)
+	if weapon == "mw_hammer" then
+		add(part(m, "HammerHandle", C, Vector3.new(3.4, 0.32, 0.32), WOOD), CFrame.new(0, -5.0, -1.9) * FORWARD, "arm", 1, right)
+		add(part(m, "HammerHead", K, Vector3.new(1.4, 1.3, 1.9), METAL), CFrame.new(0, -5.0, -3.7), "arm", 1, right)
+	elseif weapon == "mw_scissors" then
+		for _, s in { -1, 1 } do
+			add(part(m, "Blade", K, Vector3.new(0.14, 0.3, 3.6), METAL), CFrame.new(s * 0.22, -5.0, -2.5) * CFrame.Angles(0, s * 0.12, 0), "arm", 1, right)
+			add(part(m, "Grip", C, Vector3.new(0.18, 0.8, 0.8), RED), CFrame.new(s * 0.45, -5.0, -0.5) * SIDEWAYS, "arm", 1, right)
+		end
+	elseif weapon == "mw_cleaver" then
+		add(part(m, "CleaverHandle", C, Vector3.new(1.1, 0.28, 0.28), WOOD), CFrame.new(0, -5.0, -0.9) * FORWARD, "arm", 1, right)
+		add(part(m, "CleaverBlade", K, Vector3.new(0.12, 1.5, 2.4), METAL), CFrame.new(0, -4.55, -2.5), "arm", 1, right)
+	elseif weapon == "mw_gulp" then
+		add(part(m, "Gut", B, Vector3.new(3.6, 3.0, 3.4), hideDark), CFrame.new(0, 2.7, 0.6), "body")
+		for k = -1, 1 do
+			local drool = part(m, "Drool", C, Vector3.new(0.7, 0.1, 0.1), DROOL)
+			drool.Material = Enum.Material.Neon
+			add(drool, CFrame.new(k * 0.4, -1.3, -1.05) * SIDEWAYS, "jaw")
 		end
 	end
 	if weapon == "mw_bell" then

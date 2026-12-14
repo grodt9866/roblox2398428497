@@ -9,6 +9,9 @@ local UserInputService = game:GetService("UserInputService")
 local Cosmetics = require(ReplicatedStorage.Shared.Config.Cosmetics)
 local MonsterGear = require(ReplicatedStorage.Shared.Config.MonsterGear)
 local Progression = require(ReplicatedStorage.Shared.Core.Progression)
+local MonkeyRig = require(ReplicatedStorage.Shared.Rig.MonkeyRig)
+local HatBuilder = require(ReplicatedStorage.Shared.Rig.HatBuilder)
+local ListenerModel = require(ReplicatedStorage.Shared.Rig.ListenerModel)
 local Remotes = require(ReplicatedStorage.Shared.Net.Remotes)
 local CameraController = require(script.Parent.CameraController)
 
@@ -206,15 +209,19 @@ function MenuHud.init()
 
 	-- Shop
 	local shop, shopClose = panel(gui, "Shop")
+	shop.Size = UDim2.fromOffset(580, 560)
+	-- two tabs (Kai, 2026-12-14): Monkey (skins, hats) and Monster (skins, weapons)
+	local monkeyTab = button(shop, "Monkey", UDim2.new(0.5, -22, 0, 48), UDim2.fromOffset(16, 62), BANANA)
+	local monsterTab = button(shop, "Monster", UDim2.new(0.5, -22, 0, 48), UDim2.new(0.5, 6, 0, 62), CREAM)
 	local list = Instance.new("ScrollingFrame")
-	list.Size = UDim2.new(1, -32, 1, -76)
-	list.Position = UDim2.fromOffset(16, 64)
+	list.Size = UDim2.new(1, -32, 1, -128)
+	list.Position = UDim2.fromOffset(16, 118)
 	list.BackgroundTransparency = 1
 	list.ScrollBarThickness = 8
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	list.CanvasSize = UDim2.new()
 	local grid = Instance.new("UIGridLayout")
-	grid.CellSize = UDim2.fromOffset(170, 140)
+	grid.CellSize = UDim2.fromOffset(170, 250)
 	grid.CellPadding = UDim2.fromOffset(10, 10)
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = list
@@ -233,21 +240,93 @@ function MenuHud.init()
 		itemById[it.id] = it
 	end
 	local KIND_LABEL = { fur = "Monkey skin", hat = "Monkey hat", mskin = "Monster skin", mweapon = "Monster weapon" }
+	local function isMonster(item: any): boolean
+		return item.kind == "mskin" or item.kind == "mweapon"
+	end
+	local previews: { [Frame]: () -> () } = {}
+	local function buildPreview(view: ViewportFrame, item: any)
+		local world = Instance.new("WorldModel")
+		world.Parent = view
+		local cam = Instance.new("Camera")
+		cam.FieldOfView = 40
+		cam.Parent = view
+		view.CurrentCamera = cam
+		if isMonster(item) then
+			local skin = if item.kind == "mskin" then item else MonsterGear.byId[MonsterGear.defaultSkin]
+			local rig = ListenerModel.build(Vector3.zero, {
+				hide = skin.hide,
+				bone = skin.bone,
+				glow = skin.glow,
+				weapon = if item.kind == "mweapon" then item.id else nil,
+			}, world)
+			ListenerModel.pose(rig, Vector3.zero, Vector3.new(0, 0, -1), nil, "Chase", 0.3)
+			cam.CFrame = CFrame.lookAt(Vector3.new(13, 9, -16), Vector3.new(0, 4.5, -3))
+		else
+			local fur = if item.kind == "fur" then item else Cosmetics.byId[Cosmetics.defaultFur]
+			local model = MonkeyRig.build(Color3.fromRGB(fur.fur[1], fur.fur[2], fur.fur[3]), Color3.fromRGB(fur.face[1], fur.face[2], fur.face[3]))
+			for _, c in model:GetChildren() do
+				if c:IsA("Humanoid") or c.Name:match("^Arm") then
+					c:Destroy()
+				end
+			end
+			if item.kind == "hat" then
+				HatBuilder.attach(model, item.id)
+			end
+			local root = model.PrimaryPart :: BasePart
+			for i, side in { "L", "R" } do
+				local hand = model:FindFirstChild("Hand" .. side)
+				if hand and hand:IsA("BasePart") then
+					hand.CFrame = root.CFrame * CFrame.new((i * 2 - 3) * 0.75, 0.1, -0.2)
+				end
+			end
+			model.Parent = world
+			local at = root.Position + Vector3.new(0, 0.9, 0)
+			cam.CFrame = CFrame.lookAt(at + Vector3.new(2.4, 1.0, -4.4), at)
+		end
+	end
+	local tab = "Monkey"
+	local built: { [Frame]: boolean } = {}
+	local function showTab(name: string)
+		tab = name
+		monkeyTab.BackgroundColor3 = if name == "Monkey" then BANANA else CREAM
+		monsterTab.BackgroundColor3 = if name == "Monster" then BANANA else CREAM
+		for card, make in previews do
+			local on = (card:GetAttribute("Monster") == true) == (name == "Monster")
+			card.Visible = on
+			if on and not built[card] then
+				built[card] = true
+				local ok, err = pcall(make)
+				if not ok then
+					warn("[Shop] preview: " .. tostring(err))
+				end
+			end
+		end
+		list.CanvasPosition = Vector2.zero
+	end
+	monkeyTab.Activated:Connect(function()
+		showTab("Monkey")
+	end)
+	monsterTab.Activated:Connect(function()
+		showTab("Monster")
+	end)
 	for i, item in all do
 		local card = Instance.new("Frame")
 		card.LayoutOrder = i
 		card.BackgroundColor3 = Color3.fromRGB(245, 236, 220)
 		Instance.new("UICorner", card).CornerRadius = UDim.new(0, 10)
-		local swatchColor = item.fur or item.hide or (item.parts and item.parts[1].color) or { 120, 118, 122 }
-		local swatch = Instance.new("Frame")
-		swatch.Size = UDim2.fromOffset(28, 28)
-		swatch.Position = UDim2.fromOffset(8, 8)
-		swatch.BackgroundColor3 = Color3.fromRGB(swatchColor[1], swatchColor[2], swatchColor[3])
-		Instance.new("UICorner", swatch).CornerRadius = UDim.new(1, 0)
-		swatch.Parent = card
+		-- a sample picture: a little 3D preview, built the first time its tab is shown
+		local view = Instance.new("ViewportFrame")
+		view.Size = UDim2.new(1, -16, 0, 120)
+		view.Position = UDim2.fromOffset(8, 8)
+		view.BackgroundColor3 = if isMonster(item) then Color3.fromRGB(70, 66, 64) else Color3.fromRGB(190, 225, 245)
+		view.Ambient = Color3.fromRGB(170, 170, 170)
+		view.LightColor = Color3.fromRGB(255, 250, 240)
+		view.LightDirection = Vector3.new(-1, -1, 1)
+		Instance.new("UICorner", view).CornerRadius = UDim.new(0, 8)
+		view.Parent = card
 		local name = Instance.new("TextLabel")
-		name.Size = UDim2.new(1, -46, 0, 28)
-		name.Position = UDim2.fromOffset(42, 8)
+		name.Size = UDim2.new(1, -16, 0, 26)
+		name.Position = UDim2.fromOffset(8, 132)
 		name.BackgroundTransparency = 1
 		name.Font = Enum.Font.BuilderSans
 		name.TextScaled = true
@@ -256,8 +335,8 @@ function MenuHud.init()
 		name.Text = item.name
 		name.Parent = card
 		local desc = Instance.new("TextLabel")
-		desc.Size = UDim2.new(1, -16, 0, 34)
-		desc.Position = UDim2.fromOffset(8, 40)
+		desc.Size = UDim2.new(1, -16, 0, 40)
+		desc.Position = UDim2.fromOffset(8, 158)
 		desc.BackgroundTransparency = 1
 		desc.Font = Enum.Font.BuilderSans
 		desc.TextScaled = true
@@ -266,7 +345,11 @@ function MenuHud.init()
 		desc.TextColor3 = Color3.fromRGB(110, 95, 85)
 		desc.Text = KIND_LABEL[item.kind] .. (if item.blurb then ": " .. item.blurb else "")
 		desc.Parent = card
-		local status = button(card, "", UDim2.new(1, -16, 0, 54), UDim2.fromOffset(8, 78), BANANA)
+		card:SetAttribute("Monster", isMonster(item))
+		previews[card] = function()
+			buildPreview(view, item)
+		end
+		local status = button(card, "", UDim2.new(1, -16, 0, 42), UDim2.fromOffset(8, 202), BANANA)
 		status.Activated:Connect(function()
 			local p = profile
 			if not p then
@@ -287,6 +370,9 @@ function MenuHud.init()
 		show(nil)
 	end)
 	shopBtn.Activated:Connect(function()
+		if open ~= shop then
+			showTab(tab)
+		end
 		show(if open == shop then nil else shop)
 	end)
 
@@ -357,6 +443,7 @@ function MenuHud.init()
 		show(settings)
 	end
 	openByName.shop = function()
+		showTab(tab)
 		show(shop)
 	end
 	onRole()

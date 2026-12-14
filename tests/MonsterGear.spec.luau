@@ -95,4 +95,17 @@ return function(t)
 			end
 		end
 	end)
+	t.test("every_weapon_has_a_catch_style", function()
+		local known = { burst = true, smash = true, snip = true, chop = true, gulp = true, yank = true }
+		local styles = {}
+		for _, it in MonsterGear.items do
+			if it.kind == "mweapon" then
+				Expect.truthy(it.style and known[it.style], it.id)
+				styles[it.style :: string] = true
+			end
+		end
+		for s in known do
+			Expect.truthy(styles[s], "some weapon uses " .. s)
+		end
+	end)
 end
