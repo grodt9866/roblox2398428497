@@ -355,6 +355,7 @@ local function playOnce(mapId: string?)
 				end
 				if HighWaterRound.wet(r, now, p.UserId, inWater) then
 					drowner(Vector3.new(root.Position.X, ORIGIN.Y + level, root.Position.Z))
+					p:SetAttribute("InGame", nil) -- out: free to watch, wait for the next game or change mode
 					local c = p.Character
 					p.Character = nil
 					if c then
@@ -383,7 +384,8 @@ local function playOnce(mapId: string?)
 	map:Destroy()
 	for _, p in participants do
 		p:SetAttribute("InGame", nil)
-		if p.Parent then
+		-- back to the lobby, unless they already left for another mode
+		if p.Parent and p:GetAttribute("Mode") == "HighWater" then
 			task.spawn(CharacterService.spawn, p)
 		end
 	end

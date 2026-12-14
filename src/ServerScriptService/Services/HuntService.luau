@@ -376,6 +376,7 @@ local function catchCheck()
 					c:Destroy()
 				end
 				p:SetAttribute("HuntRole", "Spectator")
+				p:SetAttribute("InGame", nil) -- out: free to watch, wait for the next game or change mode
 				Sonar.forget(sonar, p.UserId)
 				toast(("%s was caught! %d left."):format(p.DisplayName, HuntRound.survivors(round)))
 			end
@@ -537,6 +538,8 @@ function HuntService.init()
 						end
 						c:Destroy()
 						p:SetAttribute("HuntRole", "Spectator")
+						p:SetAttribute("InGame", nil)
+				p:SetAttribute("InGame", nil) -- out: free to watch, wait for the next game or change mode
 						Sonar.forget(sonar, p.UserId)
 						toast(("%s is out! %d left."):format(p.DisplayName, HuntRound.survivors(round)))
 					end

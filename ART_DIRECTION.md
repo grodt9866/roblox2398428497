@@ -47,3 +47,5 @@ original or properly licensed from the Roblox audio library. Important cues have
 ## Asset rules
 No unvetted free models. Every imported asset is logged in `assets/ASSET_LOG.md` (source, licence,
 owner).
+
+- 2026-12-14 (Kai: "more scary"): the monkey monster is 35% bigger, red glowing eyes light its face, wide fanged maw that gapes in a chase, hooked claws, mangy fur, scars, stuffing from a torn shoulder, twitchy head.

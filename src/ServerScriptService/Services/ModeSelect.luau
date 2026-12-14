@@ -10,6 +10,7 @@ local Modes = require(Shared.Config.Modes)
 local TokenBucket = require(Shared.Core.TokenBucket)
 local Remotes = require(Shared.Net.Remotes)
 local SalvageService = require(script.Parent.SalvageService)
+local CharacterService = require(script.Parent.CharacterService)
 
 local ModeSelect = {}
 
@@ -23,8 +24,10 @@ local function onPick(player: Player, mode: any)
 		return
 	end
 	player:SetAttribute("Mode", mode)
-	if mode == "Salvage" then
+	if mode == "Salvage" and SalvageService.joinable() then
 		SalvageService.join(player) -- co-op: hop into a run that's already going
+	elseif not player.Character then
+		CharacterService.spawn(player) -- you were out (caught / drowned): back to the lobby to wait for the next game
 	end
 end
 
@@ -33,6 +36,9 @@ local function onLeave(player: Player)
 		return
 	end
 	player:SetAttribute("Mode", nil)
+	if not player.Character then
+		CharacterService.spawn(player)
+	end
 end
 
 function ModeSelect.init()

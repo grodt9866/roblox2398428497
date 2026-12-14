@@ -426,3 +426,15 @@ Verification: Unit-tested (Lune), 301 passed; lint clean; every script compiles;
   monkey bars, mushrooms, banana crates, a rocky rim. The test gym code is kept but no longer built.
 
 Verification: Unit-tested (Lune), 297 passed; lint clean; every script compiles; builds. Not tested in Studio.
+
+## 2026-12-14: Leave after you're out; scarier monster
+- Kai: "I can't select change game mode or new game once I die." Being caught (Hunt) or taken by the Drowner
+  (High Water) now ends your part in the game (`InGame` cleared), and an **Out** panel shows with the mouse
+  freed: **Next game** (back to the Grove, in your mode's next game; Enter) or **Change mode** (title screen; M).
+  The lobby menu buttons come back too.
+- Kai: "make the monster more scary." The monkey monster (`ListenerModel`, used by the Hunt monster and the
+  Salvage Listener) is 35% bigger, with big glowing red eyes that light its face red, a wider maw with long
+  fangs and ichor drool that hangs slack and gapes open in a chase, long hooked black claws, mangy fur clumps,
+  scars, stuffing poking from a torn shoulder (gore option A), jerky head twitches and a heaving chest.
+
+Verification: Unit-tested (Lune), 297 passed; lint clean; builds. Not tested in Studio.
