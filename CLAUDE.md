@@ -4,8 +4,8 @@ Read this file first. It holds everything needed to continue without the origina
 The docs listed under "Files" hold the detail; this file says where things stand.
 
 **Codename:** Project Simian. Kai wanted the title "Grilla". Claude declined to build the game under that name
-because it's a one-letter variant of the existing game GILLA (see DEVELOPMENT_LOG). The title is still open:
-don't use "Grilla" or anything close to GILLA.
+because it's a one-letter variant of the existing game GILLA (see DEVELOPMENT_LOG). **Title (Kai, 2026-12-20): "Graba".**
+Don't use "Grilla", "grilla.io" or anything close to GILLA.
 
 ## Goal
 **"Fast little monkeys, bright places, gross monsters that want your arms."**
@@ -76,7 +76,7 @@ An original Roblox multiplayer game in the arm-locomotion genre (Gorilla Tag, GI
    roadmap.
 
 ### Open questions for Kai (don't decide these yourself)
-- **Game title.** Still open; "Grilla" was declined.
+- **Game title.** Decided: "Graba" (2026-12-20). "Grilla"/"grilla.io" were declined.
 - **Server Authority mode vs the current setup.** Currently the client owns its physics and the server runs the
   MovementGuard. The recommendation is to keep the current setup through Phase 3 and revisit in Phase 7. ⚑ Kai decides.
 - **Stitch Station** costs and head rules (marked ⚑ in GDD §4.1).

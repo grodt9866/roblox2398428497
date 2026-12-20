@@ -21,7 +21,7 @@ local BANANA = Color3.fromRGB(255, 214, 80)
 local LEAF = Color3.fromRGB(120, 200, 130)
 
 -- Working title: the real name is Kai's call (CLAUDE.md "Open questions").
-local GAME_NAME = "PROJECT SIMIAN"
+local GAME_NAME = "GRABA"
 local TAGLINE = "Fast little monkeys. Bright places. Gross monsters."
 
 local function rgb(c: { number }): Color3
