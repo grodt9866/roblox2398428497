@@ -353,7 +353,7 @@ local function startRound()
 	for _ in round.alive do
 		humans += 1
 	end
-	local wander = { monsterHome }
+	local wander = {} -- not the cage: it's shut during the head start
 	for _, cf in spots do
 		table.insert(wander, cf.Position)
 	end
@@ -665,8 +665,6 @@ local function tickEffects(now: number)
 		if now >= untilAt or p.Parent ~= Players then
 			p:SetAttribute("MoveScale", nil)
 			slowUntil[p] = nil
-		camo[p] = nil
-		TokenBucket.forget(abilityLimit, p)
 		end
 	end
 	for i = #snares, 1, -1 do
@@ -874,6 +872,8 @@ function HuntService.init()
 		lastDecoy[p.UserId] = nil
 		lastPos[p.UserId] = nil
 		Sonar.forget(sonar, p.UserId)
+		camo[p] = nil
+		TokenBucket.forget(abilityLimit, p)
 	end)
 	-- the monster's body follows it through a fall-respawn
 	local function watch(p: Player)
@@ -901,8 +901,7 @@ function HuntService.init()
 						end
 						c:Destroy()
 						p:SetAttribute("HuntRole", "Spectator")
-						p:SetAttribute("InGame", nil)
-				p:SetAttribute("InGame", nil) -- out: free to watch, wait for the next game or change mode
+						p:SetAttribute("InGame", nil) -- out: free to watch, wait for the next game or change mode
 						Sonar.forget(sonar, p.UserId)
 						toast(("%s is out! %d left."):format(p.DisplayName, HuntRound.survivors(round)))
 					end

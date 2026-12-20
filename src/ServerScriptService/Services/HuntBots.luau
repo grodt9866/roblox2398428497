@@ -129,6 +129,8 @@ local function plan(b: Bot, goal: Vector3)
 				table.insert(pts, w.Position)
 			end
 			b.path = pts
+		else
+			b.nextPath = os.clock() + 1 -- no way there: wait before trying again
 		end
 		b.planning = false
 	end)
@@ -168,7 +170,7 @@ local function step(dt: number)
 		if now < b.frozenUntil and not scared then
 			continue
 		end
-		if (#b.path == 0 or (scared and now >= b.nextPath)) and not b.planning then
+		if now >= b.nextPath and not b.planning and (#b.path == 0 or scared) then
 			b.nextPath = now + (if scared then 1.5 else 3 + math.random() * 4)
 			local goal = pickGoal(scared)
 			if goal then
@@ -205,7 +207,7 @@ function HuntBots.spawn(count: number, spawns: { CFrame }, wanderTo: { Vector3 }
 		local at = spawns[((i - 1) % math.max(1, #spawns)) + 1]
 		local feet = (if at then at.Position else Vector3.zero) + Vector3.new(math.random(-3, 3), 0, math.random(-3, 3))
 		local b: Bot = {
-			id = -i,
+			id = -(100000 + i), -- far from Studio's test players (-1, -2...)
 			name = name,
 			model = build(name),
 			pos = feet,

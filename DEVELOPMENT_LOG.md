@@ -488,3 +488,13 @@ Kai: "let the monkeys buy abilities that aren't super overpowered... expensive",
 - **Hunt bots** (HuntBots): fill the round up to 8 monkeys + the monster. Random skins/hats and player-style names, pathfinding, hide, freeze before sonar, flee the monster; catchable, slowed by roar/snare, show on sonar, spectatable. Never the monster, never paid. Limit: Roblox's own player list only shows real accounts. Salvage and High Water have no bots yet.
 - Fix: very strong slow-downs (snare, peel) were ignored by the client (it only accepted 0.5–2); now 0.05–2. Speed boosts (Turbo, Dash) no longer raise the fling cap, so they can't trip the movement guard.
 Verification: Unit-tested (Lune) 316 passed, lint clean, builds. Not tested — blocked: needs Studio on Kai's machine.
+
+### 2026-12-20: Studio 2-player "crash" fixed
+- Kai: "it just crashes my game". Logs: one crash was Studio auto-updating mid-test; no script errors otherwise.
+- Cause found by review: bots used ids -1, -2..., the same as Studio's test players. The monster "caught itself",
+  lost its body, and the round hung for 2 minutes. Bots now use ids -100001 and up.
+- Also: bots no longer re-plan a path every frame when there's no way through (wait 1 s; the closed cage is no
+  longer a bot target); camouflage no longer gets stuck see-through after a slow; duplicate line removed.
+- Kai asked again to rename the game "Grilla". Claude again declined (one letter from the existing game GILLA);
+  working title stays. Title still open.
+- Verification: Lint/typecheck clean · Unit-tested (Lune) 316 passed. Not tested in Studio.
