@@ -9,7 +9,7 @@ local CatchEffects = {}
 
 local STUFFING = Color3.fromRGB(250, 244, 226)
 local ICHOR = Color3.fromRGB(16, 14, 18)
-local LIFE = 2
+local LIFE = 2.6
 
 local function rand(a: number, b: number): number
 	return a + math.random() * (b - a)
@@ -140,10 +140,70 @@ function CatchEffects.play(style: string, character: Model, monsterAt: Vector3)
 			CatchEffects.burst(monsterAt + Vector3.new(0, 3, 0), 16)
 		end)
 	else
+		-- "tear" (bare hands and most weapons; Kai, 2026-12-20: "an animation where they get pulled APART"):
+		-- lifted up in front of the monster, stretched apart left and right with stuffing strands between,
+		-- then it rips: stuffing bursts out and the two halves fly off.
+		local toMonkey = Vector3.new(centre.X - monsterAt.X, 0, centre.Z - monsterAt.Z)
+		toMonkey = if toMonkey.Magnitude > 0.1 then toMonkey.Unit else Vector3.new(0, 0, -1)
+		local across = toMonkey:Cross(Vector3.yAxis).Unit -- the monster's left/right as it holds the monkey
+		local held = monsterAt + toMonkey * 3 + Vector3.new(0, 4.5, 0)
+		local lift = held - centre
+		local left, right = {}, {}
 		for _, p in parts do
-			p:Destroy()
+			table.insert(if (p.Position - centre):Dot(across) >= 0 then right else left, p)
+			TweenService:Create(p, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+				CFrame = p.CFrame + lift,
+			}):Play()
 		end
-		CatchEffects.burst(centre, 16)
+		-- stuffing strands that stretch as the halves part
+		local strands = {}
+		for i = 1, 4 do
+			local s = Instance.new("Part")
+			s.Name = "Stuffing"
+			s.Anchored = true
+			s.CanCollide = false
+			s.CanQuery = false
+			s.CanTouch = false
+			s.Material = Enum.Material.Fabric
+			s.Color = if i == 4 then ICHOR else STUFFING
+			s.Size = Vector3.new(0.2, 0.2, 0.3)
+			s.CFrame = CFrame.lookAt(held + Vector3.new(0, (i - 2.5) * 0.5, 0), held + across + Vector3.new(0, (i - 2.5) * 0.5, 0))
+			s.Transparency = 1
+			s.Parent = folder()
+			Debris:AddItem(s, LIFE)
+			table.insert(strands, s)
+		end
+		task.delay(0.25, function()
+			local pull = TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			for _, group in { { list = left, dir = -1 }, { list = right, dir = 1 } } do
+				for _, p in group.list do
+					if p.Parent then
+						-- each half leans outward as it's pulled, like it's being stretched
+						local turn = CFrame.fromAxisAngle(toMonkey, math.rad(25) * group.dir)
+						TweenService:Create(p, pull, {
+							CFrame = (p.CFrame + across * (2.2 * group.dir)) * turn,
+						}):Play()
+					end
+				end
+			end
+			for _, s in strands do
+				s.Transparency = 0
+				TweenService:Create(s, pull, { Size = Vector3.new(0.2, 0.2, 4.6) }):Play()
+			end
+		end)
+		task.delay(0.85, function()
+			for _, s in strands do
+				s:Destroy()
+			end
+			CatchEffects.burst(held, 22, 12)
+			for _, group in { { list = left, dir = -1 }, { list = right, dir = 1 } } do
+				for _, p in group.list do
+					if p.Parent then
+						fling(p, across * (group.dir * rand(14, 22)) + Vector3.new(0, rand(10, 18), 0))
+					end
+				end
+			end
+		end)
 	end
 end
 

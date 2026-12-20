@@ -12,7 +12,7 @@ local Remotes = {}
 
 local NAMES = { "PickMode", "LeaveMode", "ModeState", "TuningApplied", "GrabItem", "ReleaseItem", "VoteExtract", "RunState", "Toast", "MonsterNear", "HuntState", "SonarPing", "Lunge",
 	"Profile", "ShopBuy", "ShopEquip", "SaveSettings", "TutorialSeen", "Decoy", "MonsterAttack",
-	"PartyInvite", "PartyRespond", "PartyLeave", "PartyState", "UseAbility" }
+	"PartyInvite", "PartyRespond", "PartyLeave", "PartyState", "UseAbility", "MonsterGrab" }
 
 function Remotes.get(name: string): RemoteEvent
 	local folder = ReplicatedStorage:FindFirstChild("Remotes")

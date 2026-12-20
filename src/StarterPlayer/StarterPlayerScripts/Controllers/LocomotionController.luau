@@ -1,6 +1,7 @@
 --!strict
 -- Runs the pure movement core on the client every physics step and applies the result to
 -- the local character: Root velocity toward the stepped position, AlignPosition targets for hands.
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -15,6 +16,7 @@ local MovementScale = require(Shared.Core.MovementScale)
 local HandAction = require(Shared.Core.HandAction)
 local HandVisual = require(Shared.Core.HandVisual)
 local RobloxWorld = require(Shared.Adapters.RobloxWorld)
+local Remotes = require(Shared.Net.Remotes)
 local InputController = require(script.Parent.InputController)
 local CameraController = require(script.Parent.CameraController)
 local CarryController = require(script.Parent.CarryController)
@@ -67,11 +69,25 @@ applyMoveScale()
 local world = RobloxWorld.new({})
 local EYE = Vector3.new(0, 0.85, 0)
 
+-- Things hands never grab: every player, bot monkey and monster body (they move, so a hand planted on one
+-- "sticks" to empty air once it walks away).
 local function characterList(): { Instance }
 	local list = {}
 	for _, p in Players:GetPlayers() do
 		if p.Character then
 			table.insert(list, p.Character)
+		end
+	end
+	for _, m in CollectionService:GetTagged("HuntBot") do
+		table.insert(list, m)
+	end
+	local monsters = workspace:FindFirstChild("Monsters")
+	if monsters then
+		table.insert(list, monsters)
+	end
+	for _, c in workspace:GetChildren() do
+		if c:IsA("Model") and c.Name:sub(1, 8) == "Monster_" then
+			table.insert(list, c)
 		end
 	end
 	return list
@@ -125,7 +141,16 @@ end
 
 -- After a climb-over, a hand still held down doesn't re-grab until you let go and click again.
 local heldThroughMantle = { L = false, R = false }
+-- A click grabs within a short window after the press; holding the button down afterwards no longer grabs
+-- whatever the hand brushes past (Kai, 2026-12-20: arms randomly stuck to things).
+local GRAB_WINDOW = 0.3
+local pressedAt = { L = -math.huge, R = -math.huge }
+local wasWant = { L = false, R = false }
 local function updatePlant(r: Rig, side: "L" | "R", want: boolean, aimFrom: Vector3, aim: Vector3)
+	if want and not wasWant[side] then
+		pressedAt[side] = os.clock()
+	end
+	wasWant[side] = want
 	if not want then
 		heldThroughMantle[side] = false
 	end
@@ -140,8 +165,18 @@ local function updatePlant(r: Rig, side: "L" | "R", want: boolean, aimFrom: Vect
 		return
 	end
 	local active = r.swing[side].active
-	if want and not active then
-		SwingDriver.plant(r.swing, side, r.state, aimFrom, aim, world, Movement) -- retried each frame while held
+	if active then
+		-- a hand left far behind (knocked back, teleported, the thing moved) lets go instead of dragging you
+		local hs = if side == "L" then r.state.left else r.state.right
+		local shoulder = r.state.root + (if side == "L" then Movement.shoulderOffsetL else Movement.shoulderOffsetR)
+		if hs.planted and (hs.pos - shoulder).Magnitude > Movement.reach * 2 then
+			SwingDriver.release(r.swing, side)
+			pressedAt[side] = -math.huge
+			return
+		end
+	end
+	if want and not active and os.clock() - pressedAt[side] <= GRAB_WINDOW then
+		SwingDriver.plant(r.swing, side, r.state, aimFrom, aim, world, Movement) -- retried briefly after a click
 	elseif not want and active then
 		SwingDriver.release(r.swing, side)
 	end
@@ -167,6 +202,9 @@ local function handWants(side: "L" | "R", want: boolean): boolean
 	return want and not holding and not pressGrabbed[side]
 end
 
+local nextIgnoreRefresh = 0
+local JUMP_BUFFER = 0.15
+local jumpBufferUntil = 0
 local function onStep(dt: number)
 	local r = rig
 	if not r or not r.model.Parent then
@@ -191,6 +229,10 @@ local function onStep(dt: number)
 		s.coyote = 0
 		s.noGrab = math.max(s.noGrab, 0.4)
 	end
+	if now >= nextIgnoreRefresh then
+		nextIgnoreRefresh = now + 1 -- people, bots and monsters come and go
+		world.setIgnore(characterList())
+	end
 	s.root = r.root.Position -- accept what Roblox physics did (pushed by boxes, etc.)
 	local aimFrom = s.root + EYE
 
@@ -210,10 +252,23 @@ local function onStep(dt: number)
 			end
 		end
 	end
-	local jump = snap.jump
+	-- a jump pressed just before landing still happens when you touch down (Kai, 2026-12-20: "fix the jumping")
+	if snap.jump then
+		jumpBufferUntil = now + JUMP_BUFFER
+	end
+	local jump = snap.jump or (now < jumpBufferUntil and s.coyote > 0)
+	if jump and s.coyote > 0 then
+		jumpBufferUntil = 0 -- used up: it can't also fire a wall jump right after
+	end
 	if jump and (r.swing.L.active or r.swing.R.active) then
 		-- Jump while planted = let go and fling along the camera (GDD §3).
 		wantL, wantR = false, false
+	end
+	-- the Hunt monster catches by grabbing: every fresh click / trigger press is a grab (server checks reach)
+	if Players.LocalPlayer:GetAttribute("HuntRole") == "Monster" then
+		if (wantL and not pressed.L) or (wantR and not pressed.R) then
+			Remotes.get("MonsterGrab"):FireServer()
+		end
 	end
 	wantL, wantR = handWants("L", wantL), handWants("R", wantR)
 	updatePlant(r, "L", wantL, aimFrom, look)

@@ -12,6 +12,16 @@ function RobloxWorld.new(ignore: { Instance }): LocomotionCore.World & { setIgno
 	-- only solid things: carried loot (non-solid while held), ropes and water are not something to stand on or climb
 	params.RespectCanCollide = true
 
+	local base = ignore
+	-- invisible solid parts (cage bars, trigger walls, hit boxes) are never something to grab: once seen,
+	-- they're left out of every later cast (Kai, 2026-12-20: "the arms will randomly get stuck to things")
+	local skip: { Instance } = {}
+	local function refilter()
+		local list = table.clone(base)
+		table.move(skip, 1, #skip, #list + 1, list)
+		params.FilterDescendantsInstances = list
+	end
+
 	local world = {}
 	function world.sphereCast(from: Vector3, to: Vector3, radius: number): LocomotionCore.Hit?
 		local dir = to - from
@@ -19,6 +29,18 @@ function RobloxWorld.new(ignore: { Instance }): LocomotionCore.World & { setIgno
 			return nil
 		end
 		local result = workspace:Spherecast(from, radius, dir, params)
+		for _ = 1, 3 do
+			if not result then
+				return nil
+			end
+			local inst = result.Instance
+			if not (inst:IsA("BasePart") and inst.Transparency >= 0.9) and inst:GetAttribute("NoGrab") == nil then
+				break
+			end
+			table.insert(skip, inst)
+			refilter()
+			result = workspace:Spherecast(from, radius, dir, params)
+		end
 		if not result then
 			return nil
 		end
@@ -29,7 +51,11 @@ function RobloxWorld.new(ignore: { Instance }): LocomotionCore.World & { setIgno
 		}
 	end
 	function world.setIgnore(list: { Instance })
-		params.FilterDescendantsInstances = list
+		base = list
+		if #skip > 200 then
+			table.clear(skip) -- the map changed many times: start over
+		end
+		refilter()
 	end
 	return world
 end

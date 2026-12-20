@@ -6,7 +6,7 @@ local list: { Mode } = {
 	{
 		id = "Hunt",
 		name = "Hunt",
-		blurb = "One monkey is the monster. Monkeys: survive 2:00. Monster: catch them all.",
+		blurb = "One monkey is the monster. Monkeys: survive 2:00. Monster: grab them all (click when close).",
 		minPlayers = 2,
 		color = { 240, 110, 100 },
 	},

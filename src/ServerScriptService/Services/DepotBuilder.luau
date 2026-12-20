@@ -1,6 +1,8 @@
 --!strict
 -- The Depot greybox (MapConfig Config/Maps/Depot), built in code from room kits. Bright and friendly:
 -- warm floors, pale walls, big high windows. No imported assets.
+local Decor = require(script.Parent.Decor)
+
 local DepotBuilder = {}
 
 local FLOOR = Color3.fromRGB(226, 214, 190)
@@ -184,6 +186,57 @@ local function building(m: Model, o: CFrame, size: any)
 	end
 end
 
+-- Not decor-blocking: the shell (floor, outer walls, roof) and the overhead lamps.
+local SHELL = {
+	Floor = true,
+	EdgeN = true,
+	EdgeS = true,
+	EdgeW = true,
+	EdgeE = true,
+	RoofN = true,
+	RoofS = true,
+	Skylight = true,
+	RoofBeam = true,
+	Lamp = true,
+	LampCord = true,
+}
+
+-- More detail and light (Kai, 2026-12-20: "more detailed", "well lit"): trims, pipes, posters, vents, a walkway
+-- line and props along the walls, a hazard square round the monster's cage, and a grid of hanging light panels
+-- under the roof (plus three under the mezzanine) so no corner is dim. Decor never collides and keeps off the
+-- hub, recycler, spawns, loot spots and the cage.
+local function dress(m: Model, map: any, variantId: string, o: CFrame)
+	local ctx = Decor.new(m, o, Decor.seedFor("depot" .. variantId))
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") and not SHELL[d.Name] and not (d.Parent and d.Parent.Name == "LootSpawns") then
+			Decor.block(ctx, d, 0.3)
+		end
+	end
+	local s = map.salvage
+	for _, p in s.lootSpawns do
+		Decor.keepClear(ctx, Vector3.new(p.X, 0, p.Z), 3)
+	end
+	for _, p in map.spawnSets.Salvage do
+		Decor.keepClear(ctx, Vector3.new(p.X, p.Y, p.Z), 6)
+	end
+	Decor.keepClear(ctx, Vector3.new(s.hub.X, 0, s.hub.Z), s.extractRadius + 2)
+	Decor.keepClear(ctx, Vector3.new(s.hopper.X, 0, s.hopper.Z), 6)
+	local cage = Vector3.new(s.monsterSpawn.X, 0, s.monsterSpawn.Z)
+	Decor.keepClear(ctx, cage, 9)
+
+	-- lights first, so props never take their spots: 8 x 6 hanging panels between the roof beams, clear of the
+	-- skylight strip, at 22 (Range 30 reaches the floor), and 3 small panels under the mezzanine
+	local xs, zs = {}, { -46, -30, -16, 16, 30, 46 }
+	for x = -map.size.X / 2 + 10, map.size.X / 2 - 10, 20 do
+		table.insert(xs, x)
+	end
+	Decor.ceilingLights(ctx, 22, xs, zs, { brightness = 1.8, range = 30, hang = WALL_H - 22 })
+	Decor.ceilingLights(ctx, 11.3, { -20, 1, 22 }, { -54 }, { brightness = 1.2, range = 16, force = true, size = 3 })
+
+	Decor.dressWalls(ctx, Vector3.new(map.size.X, WALL_H, map.size.Z), Decor.theme("depot"))
+	Decor.hazardRing(ctx, cage, 6.5)
+end
+
 function DepotBuilder.build(map: any, variantId: string, origin: Vector3): Model
 	local m = Instance.new("Model")
 	m.Name = "Depot"
@@ -239,6 +292,7 @@ function DepotBuilder.build(map: any, variantId: string, origin: Vector3): Model
 		mk.CanTouch = false
 	end
 
+	dress(m, map, variantId, o)
 	m.Parent = workspace
 	return m
 end

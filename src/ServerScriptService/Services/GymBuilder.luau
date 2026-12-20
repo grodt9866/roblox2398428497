@@ -1,7 +1,6 @@
 --!strict
 -- Greybox movement gym, built in code (no imported assets). Every element has a sign
 -- naming the TESTING_GUIDE check it is for.
-local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GymLayout = require(ReplicatedStorage.Shared.Config.GymLayout)
@@ -53,8 +52,7 @@ function GymBuilder.build(): Model
 	if existing then
 		existing:Destroy()
 	end
-	Lighting.ClockTime = 14
-	Lighting.Brightness = 2
+	-- lighting is set once for every map by LightingSetup
 
 	local gym = Instance.new("Model")
 	gym.Name = "Gym"

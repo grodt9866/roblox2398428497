@@ -512,3 +512,22 @@ Verification: Unit-tested (Lune) 316 passed, lint clean, builds. Not tested — 
   bananas (earned, or bought with Robux packs) buy them straight away. Their strength is unchanged and capped
   (MonkeyAbilities tuning, MonsterGear limits), so skill still wins most rounds. Monster skins, crazy furs and the
   Echo/Snare attacks still unlock by rank. No random paid boxes (Roblox rules).
+
+### 2026-12-20: Maps, lighting, arms, jump, monster grab + pull-apart (Kai's list)
+- Lighting: new LightingSetup (bright day, light ambient, thin haze, no fog). The Depot (roofed) gets 48 hanging
+  light panels plus 3 under the mezzanine; lobby lantern.
+- Maps: new Decor kit (trims, pipes, vents, posters, crates, barrels, plants, bunting, billboards, buoys...) on every
+  map, seeded so layouts repeat; decor is non-solid and non-queryable, kept clear of spawns, cage, recycler, loot
+  spots and High Water moving parts.
+- Arms stuck to things: a click grabs only within 0.3 s of the press (holding no longer grabs whatever you brush);
+  hands ignore every player, bot monkey and monster body (refreshed each second) and invisible parts; a planted hand
+  stretched past 2x reach lets go.
+- Jump: a press up to 0.15 s before landing still jumps; Space / gamepad A is no longer swallowed by a menu button.
+  Sprint: no clear bug found in code; waiting on Kai's description if it still feels wrong.
+- Owner decision (Kai): the monster kills only by grabbing. Each click / trigger press sends MonsterGrab; for 0.35 s
+  the server allows one catch of a monkey within catch reach and in front of the monster. Bumping no longer catches.
+- Owner decision (Kai): catches pull the monkey apart: lifted in front of the monster, halves stretched apart with
+  stuffing strands, then a rip and stuffing burst (bare hands and the burst-style weapons; hammer/scissors/cleaver/
+  gulp/hooks keep their own finishers). Gore option A kept (stuffing and black goo, no blood).
+- Pending: "make the monster look like the cover image": no cover image found; asked Kai to send it.
+- Verification: Lint/typecheck clean · Unit-tested (Lune) 316 passed · builds. Not tested in Studio.

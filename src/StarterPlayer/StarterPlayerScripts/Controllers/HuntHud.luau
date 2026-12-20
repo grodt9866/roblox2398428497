@@ -260,7 +260,7 @@ function HuntHud.init()
 			info.Text = (if typeof(arena) == "string" then arena .. ": " else "")
 				.. (if monster then "catch every monkey in 2:00" else "survive 2:00 (G throws a decoy noise)")
 		elseif s.phase == "Hunt" then
-			banner.Text = (if monster then "Catch them! " else "Survive! ") .. fmtTime(s.secondsLeft)
+			banner.Text = (if monster then "Click to grab them! " else "Survive! ") .. fmtTime(s.secondsLeft)
 			local sonar = if s.sonarIn >= 0 and s.sonarIn <= 3
 				then (if monster then " · sonar in " else " · SONAR in ") .. s.sonarIn .. (if monster then "" else ": freeze!")
 				else ""

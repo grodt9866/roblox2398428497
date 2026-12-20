@@ -2,6 +2,8 @@
 -- Monkey Grove: the lobby you spawn into. A bright jungle clearing ringed by chunky rocks: giant climbable trees
 -- with branch platforms, a treehouse, rope bridges between the trees, a pond with stepping stones, monkey bars,
 -- mushrooms and banana crates. An original layout, built from parts in code (ART_DIRECTION: friendly and bright).
+local Decor = require(script.Parent.Decor)
+
 local LobbyBuilder = {}
 
 local GRASS = Color3.fromRGB(118, 196, 92)
@@ -117,6 +119,77 @@ local function mushroom(parent: Instance, at: Vector3, size: number)
 	end
 end
 
+-- Not decor-blocking: flat ground pieces and the invisible rim wall.
+local FLAT = { Ground = true, Path = true, PathInner = true, Pond = true, RimWall = true, Stone = true }
+
+-- More detail (Kai, 2026-12-20): a welcome sign, benches by the path, flower patches, bushes round the rim,
+-- bunting between the giant trees and a lantern in the treehouse. All non-collidable and off every climbable.
+local function dress(grove: Model, treehouse: Vector3)
+	local ctx = Decor.new(grove, CFrame.new(), Decor.seedFor("grove"))
+	for _, d in grove:GetDescendants() do
+		if d:IsA("BasePart") and not FLAT[d.Name] then
+			Decor.block(ctx, d, 0.5)
+		end
+	end
+	Decor.keepClear(ctx, Vector3.zero, 11) -- the spawn stump
+	local theme: Decor.Theme = {
+		trim = Color3.fromRGB(150, 105, 65),
+		accents = { CAP, BANANA, Color3.fromRGB(90, 170, 230), Color3.fromRGB(170, 130, 240), CREAM },
+		props = { "bush" },
+	}
+	Decor.signpost(ctx, CFrame.new(0, 0, 14), "Welcome to Monkey Grove!", BANANA, 12)
+	-- benches beside the path ring, facing the middle
+	for i = 0, 3 do
+		local a = math.rad(45 + i * 90)
+		local at = Vector3.new(math.cos(a) * 33, 0, math.sin(a) * 33)
+		Decor.place(ctx, "bench", at, math.atan2(at.X, at.Z), theme)
+	end
+	-- flower patches across the clearing, bushes in front of the rim rocks
+	for _ = 1, 40 do
+		local a = ctx.rng:NextNumber(0, math.pi * 2)
+		local r = ctx.rng:NextNumber(34, 84)
+		Decor.place(ctx, "flowers", Vector3.new(math.cos(a) * r, 0, math.sin(a) * r), a, theme)
+	end
+	for i = 1, 26 do
+		local a = i / 26 * math.pi * 2 + ctx.rng:NextNumber(-0.08, 0.08)
+		Decor.place(ctx, "bush", Vector3.new(math.cos(a) * 86, 0, math.sin(a) * 86), a, theme)
+	end
+	-- bunting between neighbouring trees, under the rope bridges
+	local trees = {}
+	for _, d in grove:GetChildren() do
+		if d:IsA("Model") and string.sub(d.Name, 1, 4) == "Tree" then
+			local trunk = d:FindFirstChild("Trunk")
+			if trunk and trunk:IsA("BasePart") then
+				table.insert(trees, { name = d.Name, at = trunk.CFrame.Position * Vector3.new(1, 0, 1) })
+			end
+		end
+	end
+	table.sort(trees, function(x, y)
+		return x.name < y.name
+	end)
+	for i = 1, #trees do
+		local a, b = trees[i].at, trees[i % #trees + 1].at
+		local dir = (b - a).Unit
+		Decor.bunting(ctx, a + dir * 4 + Vector3.new(0, 11.5, 0), b - dir * 4 + Vector3.new(0, 11.5, 0), theme.accents, 1.5)
+	end
+	-- a lantern under the treehouse roof (its only roofed spot)
+	local lantern = Instance.new("Part")
+	lantern.Name = "TreehouseLantern"
+	lantern.Anchored, lantern.CanCollide, lantern.CanQuery, lantern.CanTouch = true, false, false, false
+	lantern.CastShadow = false
+	lantern.Size = Vector3.new(1, 1.2, 1)
+	lantern.CFrame = CFrame.new(treehouse + Vector3.new(0, 4.2, 0))
+	lantern.Color = Color3.fromRGB(255, 230, 170)
+	lantern.Material = Enum.Material.Neon
+	lantern.Parent = ctx.folder
+	local glow = Instance.new("PointLight")
+	glow.Brightness = 1.2
+	glow.Range = 16
+	glow.Shadows = false
+	glow.Color = lantern.Color
+	glow.Parent = lantern
+end
+
 function LobbyBuilder.build(): Model
 	local grove = Instance.new("Model")
 	grove.Name = "MonkeyGrove"
@@ -220,6 +293,7 @@ function LobbyBuilder.build(): Model
 		wall.Transparency = 1
 	end
 
+	dress(grove, th)
 	grove.Parent = workspace
 	return grove
 end

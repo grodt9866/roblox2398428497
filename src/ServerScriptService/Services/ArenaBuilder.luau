@@ -1,6 +1,7 @@
 --!strict
 -- Builds a Hunt arena (Config/Arenas) from blocks: floor, boundary walls, then the layout. Bright and friendly.
 local Arenas = require(game:GetService("ReplicatedStorage").Shared.Config.Arenas)
+local Decor = require(script.Parent.Decor)
 
 local ArenaBuilder = {}
 
@@ -30,6 +31,36 @@ local function part(parent: Instance, size: Vector3, cf: CFrame, color: Color3, 
 	return p
 end
 
+-- More detail (Kai, 2026-12-20): trims, pipes, posters, props along the walls, bunting, a hazard square round the
+-- monster cage, roof props on Rooftops. All decor is non-collidable and kept off spawns, the cage and every block.
+local function dress(m: Model, a: Arenas.Arena, o: CFrame, solids: { BasePart }, movers: { [BasePart]: number })
+	local ctx = Decor.new(m, o, Decor.seedFor(a.id))
+	for _, p in solids do
+		local amp = movers[p]
+		if amp then
+			Decor.block(ctx, p, amp + 3, a.size.Y) -- tide and drift: keep its whole travel clear
+		else
+			Decor.block(ctx, p, 0.3)
+		end
+	end
+	for _, sp in a.spawns do
+		Decor.keepClear(ctx, Vector3.new(sp.X, sp.Y, sp.Z), 7)
+	end
+	local hunt = a.mode ~= "HighWater"
+	local cageAt = Vector3.new(a.monsterSpawn.X, a.monsterSpawn.Y, a.monsterSpawn.Z)
+	if hunt then
+		Decor.keepClear(ctx, cageAt, 9)
+	end
+	local theme = Decor.theme(a.id)
+	if theme.roofProps then
+		Decor.roofProps(ctx, solids, theme)
+	end
+	Decor.dressWalls(ctx, Vector3.new(a.size.X, a.size.Y, a.size.Z), theme)
+	if hunt then
+		Decor.hazardRing(ctx, cageAt, 6.5)
+	end
+end
+
 function ArenaBuilder.build(id: string, origin: Vector3): Model
 	local a = Arenas.byId[id]
 	assert(a, "unknown arena " .. id)
@@ -50,6 +81,8 @@ function ArenaBuilder.build(id: string, origin: Vector3): Model
 			wall.Transparency = 0.5
 		end
 	end
+	local solids: { BasePart } = {} -- every layout part, so decor stays out of their way
+	local movers: { [BasePart]: number } = {} -- High Water moving parts and how far they travel
 	for _, b in a.blocks do
 		local shape = SHAPES[b.shape or "Block"] or Enum.PartType.Block
 		local size = Vector3.new(b.size[1], b.size[2], b.size[3])
@@ -67,9 +100,14 @@ function ArenaBuilder.build(id: string, origin: Vector3): Model
 			w.Color = rgb(b.color)
 			w.Material = if b.material and MATERIALS[b.material] then MATERIALS[b.material] else Enum.Material.SmoothPlastic
 			w.Parent = m
+			table.insert(solids, w)
 			continue
 		else
 			p = part(m, size, cf, rgb(b.color))
+		end
+		table.insert(solids, p)
+		if b.kind then
+			movers[p] = b.amp or 0
 		end
 		if b.material and MATERIALS[b.material] then
 			p.Material = MATERIALS[b.material]
@@ -96,6 +134,7 @@ function ArenaBuilder.build(id: string, origin: Vector3): Model
 			end
 		end
 	end
+	dress(m, a, o, solids, movers)
 	m.Parent = workspace
 	return m
 end

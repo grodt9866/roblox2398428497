@@ -3,6 +3,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Services = script.Parent.Services
 
 require(ReplicatedStorage.Shared.Net.Remotes).createAll()
+-- One bright, friendly lighting setup for every map (Kai, 2026-12-20: "it should be well lit")
+require(Services.LightingSetup).apply()
 -- Monkey Grove is the lobby (Kai, 2026-12-14). The movement test gym (GymBuilder) is no longer built.
 require(Services.LobbyBuilder).build()
 require(Services.PlayerDataService).init()

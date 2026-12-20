@@ -50,7 +50,7 @@ local player = Players.LocalPlayer
 
 local HOW_TO_PLAY = table.concat({
 	"GAME MODES (vote in the lobby: 1 / 2 / 3, d-pad, or tap)",
-	"HUNT: one player is the MONSTER. Monkeys: stay free for 2:00. Monster: catch every monkey.",
+	"HUNT: one player is the MONSTER. Monkeys: stay free for 2:00. Monster: GRAB every monkey (click or pull a trigger when one is right in front of you).",
 	"SALVAGE: grab loot (E) and throw it in the Recycler. Sneak: the Listener hears running.",
 	"HIGH WATER: 7 rounds. The tide rises each round: climb high, ride floating crates, stay dry.",
 	"",

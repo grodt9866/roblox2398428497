@@ -1,6 +1,7 @@
 --!strict
 -- One frame snapshot of player intent, from PC, gamepad or touch (bindings: GDD §3).
 -- Nothing here touches the camera; the camera has its own inputs (CameraController).
+local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 
 local TouchControls = require(script.Parent.TouchControls)
@@ -31,13 +32,19 @@ local touchDropAt: number? = nil
 function InputController.init()
 	TouchControls.init()
 	UserInputService.InputBegan:Connect(function(input, processed)
+		local k = input.KeyCode
+		-- Jump works even when a menu button is still selected (it used to swallow Space / A); only typing
+		-- in a text box blocks it.
+		if (k == Enum.KeyCode.Space or k == Enum.KeyCode.ButtonA) and not UserInputService:GetFocusedTextBox() then
+			if not processed or not GuiService.SelectedObject then
+				jumpQueued = true
+			end
+			return
+		end
 		if processed then
 			return
 		end
-		local k = input.KeyCode
-		if k == Enum.KeyCode.Space or k == Enum.KeyCode.ButtonA then
-			jumpQueued = true
-		elseif k == Enum.KeyCode.E or k == Enum.KeyCode.ButtonX then
+		if k == Enum.KeyCode.E or k == Enum.KeyCode.ButtonX then
 			useQueued = true
 		elseif k == Enum.KeyCode.Q or k == Enum.KeyCode.ButtonB then
 			dropDownAt = os.clock()

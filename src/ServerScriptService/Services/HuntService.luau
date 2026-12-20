@@ -56,6 +56,11 @@ local body: ListenerModel.Rig? = nil
 local bodyConn: RBXScriptConnection? = nil
 local lungeAt = -math.huge -- when the current lunge was confirmed (server clock)
 local lungeLimit = TokenBucket.new(2)
+-- Kai, 2026-12-20: "the monster should be able to kill only by grabbing them". A catch needs a grab press
+-- (MonsterGrab) in the last GRAB_WINDOW seconds, with the monkey in front of the monster.
+local GRAB_WINDOW = 0.35
+local grabLimit = TokenBucket.new(6)
+local grabUntil = 0
 
 -- who played this round, for rewards: role, catches (monster), when they were caught (survivors)
 type Entry = { role: string, catches: number, caughtAt: number? }
@@ -426,6 +431,17 @@ local function endRound()
 end
 
 -- The monster catches any bot it touches (called from catchCheck).
+-- in reach and in front of the monster (a grab, not a bump from behind)
+local function grabbable(mr: BasePart, at: Vector3): boolean
+	local to = at - mr.Position
+	if to.Magnitude > attacks.stats.catchRadius then
+		return false
+	end
+	local flat = Vector3.new(to.X, 0, to.Z)
+	local look = Vector3.new(mr.CFrame.LookVector.X, 0, mr.CFrame.LookVector.Z)
+	return flat.Magnitude < 1.5 or look.Magnitude < 1e-3 or flat.Unit:Dot(look.Unit) > -0.2
+end
+
 local function catchBots(monster: Player, mr: BasePart)
 	local now = os.clock()
 	local caught = {}
@@ -434,7 +450,8 @@ local function catchBots(monster: Player, mr: BasePart)
 		if
 			pos
 			and round.alive[id]
-			and (pos - mr.Position).Magnitude <= attacks.stats.catchRadius
+			and now < grabUntil
+			and grabbable(mr, pos)
 			and HuntRound.catch(round, now, monster.UserId, id)
 		then
 			table.insert(caught, id)
@@ -452,6 +469,8 @@ local function catchBots(monster: Player, mr: BasePart)
 			me.catches += 1
 		end
 		toast(("%s was caught! %d left."):format(name, HuntRound.survivors(round)))
+		grabUntil = 0 -- one grab, one monkey
+		break
 	end
 end
 
@@ -475,15 +494,23 @@ local function catchCheck()
 		return
 	end
 	trail = { pos = mr.Position, at = now }
+	if now >= grabUntil then
+		return -- only a grab catches
+	end
 	catchBots(monster, mr)
+	if now >= grabUntil then
+		return -- that grab already took a bot
+	end
 	for _, p in Players:GetPlayers() do
 		local r = rootOf(p)
 		if
 			r
 			and round.alive[p.UserId]
 			and now >= (immuneUntil[p.UserId] or 0)
-			and (r.Position - mr.Position).Magnitude <= attacks.stats.catchRadius
+			and now < grabUntil
+			and grabbable(mr, r.Position)
 		then
+			grabUntil = 0 -- one grab, one monkey
 			local pd = PlayerDataService.get(p)
 			if pd and pd.equipped.ability == "ab_life" and not luckyUsed[p.UserId] then
 				-- Lucky Banana: wriggle free once per round; the monster fumbles for a moment
@@ -816,6 +843,14 @@ local function onAbility(player: Player)
 	Remotes.get("Toast"):FireClient(player, ab.name .. "!")
 end
 
+local function onMonsterGrab(player: Player)
+	local now = os.clock()
+	if round.phase ~= "Hunt" or player.UserId ~= round.monster or not TokenBucket.take(grabLimit, player, now) then
+		return
+	end
+	grabUntil = now + GRAB_WINDOW
+end
+
 local function onLunge(player: Player)
 	onAttack(player, "lunge")
 end
@@ -862,11 +897,13 @@ function HuntService.init()
 		return
 	end
 	Remotes.get("Lunge").OnServerEvent:Connect(onLunge)
+	Remotes.get("MonsterGrab").OnServerEvent:Connect(onMonsterGrab)
 	Remotes.get("MonsterAttack").OnServerEvent:Connect(onAttack)
 	Remotes.get("UseAbility").OnServerEvent:Connect(onAbility)
 	Players.PlayerRemoving:Connect(function(p)
 		HuntRound.leave(round, p.UserId, os.clock())
 		TokenBucket.forget(lungeLimit, p)
+		TokenBucket.forget(grabLimit, p)
 		slowUntil[p] = nil
 		TokenBucket.forget(decoyLimit, p)
 		lastDecoy[p.UserId] = nil
