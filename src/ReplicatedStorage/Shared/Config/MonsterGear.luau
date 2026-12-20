@@ -1,6 +1,7 @@
 --!strict
 -- Monster shop and attacks (Kai, 2026-12-14: "if you're the monster you can select attacks, and a shop with skins and
--- weapons for the monster that do different things"). Bought with bananas; some need a rank level first.
+-- weapons for the monster that do different things"). Bought with bananas. Weapons need no rank level (Kai,
+-- 2026-12-20: "sort of pay to win"); monster skins and the Echo/Snare attacks still unlock with rank.
 -- Skins only change the monster's colours. Weapons change how the monster plays (stats below) and show on its hands.
 -- Colours are {r, g, b} so Lune tests can read this file. Values are a starting point ⚑ for Kai.
 export type Stats = {
@@ -60,15 +61,15 @@ local items: { Item } = {
 	{ id = "mskin_pale", kind = "mskin", name = "Pale King", price = 1000, level = 12, blurb = "Bone-white all over, red eyes.", hide = { 200, 196, 186 }, bone = { 236, 230, 216 }, glow = { 255, 50, 50 } },
 	-- weapons (each one trades something: none is just better)
 	{ id = "mw_claws", kind = "mweapon", name = "Bare Hands", price = 0, level = 1, blurb = "No tricks. Catches burst into stuffing.", mods = {}, style = "burst" },
-	{ id = "mw_hooks", kind = "mweapon", name = "Long Hooks", price = 250, level = 2, blurb = "Catch from further away and reel them in, but lunge less often.", mods = { catchRadius = 1.5, lungeCooldown = 2 }, style = "yank" },
-	{ id = "mw_spikes", kind = "mweapon", name = "Knuckle Spikes", price = 350, level = 3, blurb = "Faster, more frequent lunges, shorter reach.", mods = { lungeSpeed = 3, lungeCooldown = -1.5, catchRadius = -0.5 }, style = "burst" },
-	{ id = "mw_bell", kind = "mweapon", name = "Echo Bell", price = 450, level = 4, blurb = "Sonar every 14 s instead of 20, weaker roar.", mods = { sonarEvery = -6, roarRadius = -6 }, style = "burst" },
-	{ id = "mw_chains", kind = "mweapon", name = "Drag Chains", price = 600, level = 6, blurb = "Huge, strong roar and longer snares, slower lunges.", mods = { roarRadius = 10, roarSlow = -0.15, snareSeconds = 1, lungeCooldown = 1.5 }, style = "burst" },
+	{ id = "mw_hooks", kind = "mweapon", name = "Long Hooks", price = 250, level = 1, blurb = "Catch from further away and reel them in, but lunge less often.", mods = { catchRadius = 1.5, lungeCooldown = 2 }, style = "yank" },
+	{ id = "mw_spikes", kind = "mweapon", name = "Knuckle Spikes", price = 350, level = 1, blurb = "Faster, more frequent lunges, shorter reach.", mods = { lungeSpeed = 3, lungeCooldown = -1.5, catchRadius = -0.5 }, style = "burst" },
+	{ id = "mw_bell", kind = "mweapon", name = "Echo Bell", price = 450, level = 1, blurb = "Sonar every 14 s instead of 20, weaker roar.", mods = { sonarEvery = -6, roarRadius = -6 }, style = "burst" },
+	{ id = "mw_chains", kind = "mweapon", name = "Drag Chains", price = 600, level = 1, blurb = "Huge, strong roar and longer snares, slower lunges.", mods = { roarRadius = 10, roarSlow = -0.15, snareSeconds = 1, lungeCooldown = 1.5 }, style = "burst" },
 	-- Kai, 2026-12-14: weapons with their own way of taking monkeys out
-	{ id = "mw_hammer", kind = "mweapon", name = "Smash Hammer", price = 500, level = 3, blurb = "SMASH monkeys flat as pancakes. Big reach, slow lunges.", mods = { catchRadius = 1, lungeCooldown = 1.5, roarRadius = 4 }, style = "smash" },
-	{ id = "mw_scissors", kind = "mweapon", name = "Giant Scissors", price = 650, level = 5, blurb = "SNIP monkeys in half. Quick lunges, slower sonar.", mods = { catchRadius = 0.5, lungeSpeed = 2, sonarEvery = 4 }, style = "snip" },
-	{ id = "mw_cleaver", kind = "mweapon", name = "Meat Cleaver", price = 800, level = 7, blurb = "CHOP their heads and hands off. Lunge often, short reach.", mods = { lungeCooldown = -1, catchRadius = -0.3, snareSeconds = 0.5 }, style = "chop" },
-	{ id = "mw_gulp", kind = "mweapon", name = "Big Gulp", price = 1000, level = 10, blurb = "GULP monkeys down whole. Huge reach, slow heavy lunges.", mods = { catchRadius = 2, lungeSpeed = -4, lungeCooldown = 2 }, style = "gulp" },
+	{ id = "mw_hammer", kind = "mweapon", name = "Smash Hammer", price = 500, level = 1, blurb = "SMASH monkeys flat as pancakes. Big reach, slow lunges.", mods = { catchRadius = 1, lungeCooldown = 1.5, roarRadius = 4 }, style = "smash" },
+	{ id = "mw_scissors", kind = "mweapon", name = "Giant Scissors", price = 650, level = 1, blurb = "SNIP monkeys in half. Quick lunges, slower sonar.", mods = { catchRadius = 0.5, lungeSpeed = 2, sonarEvery = 4 }, style = "snip" },
+	{ id = "mw_cleaver", kind = "mweapon", name = "Meat Cleaver", price = 800, level = 1, blurb = "CHOP their heads and hands off. Lunge often, short reach.", mods = { lungeCooldown = -1, catchRadius = -0.3, snareSeconds = 0.5 }, style = "chop" },
+	{ id = "mw_gulp", kind = "mweapon", name = "Big Gulp", price = 1000, level = 1, blurb = "GULP monkeys down whole. Huge reach, slow heavy lunges.", mods = { catchRadius = 2, lungeSpeed = -4, lungeCooldown = 2 }, style = "gulp" },
 }
 
 -- Attacks the monster picks from during a hunt (keys 1-4, or tap). Higher ones unlock with rank.

@@ -506,3 +506,9 @@ Verification: Unit-tested (Lune) 316 passed, lint clean, builds. Not tested — 
 
 ### 2026-12-20: Owner decision: cheaper banana packs
 - Kai: "make bannas cost less robucks". Prices about halved: 1000 for 49 R$, 3000 for 129, 7500 for 249, 20000 for 499.
+
+### 2026-12-20: Owner decision: "sort of pay to win"
+- Kai: "the game should be sortof pay to win". Monkey abilities and monster weapons no longer need a rank level:
+  bananas (earned, or bought with Robux packs) buy them straight away. Their strength is unchanged and capped
+  (MonkeyAbilities tuning, MonsterGear limits), so skill still wins most rounds. Monster skins, crazy furs and the
+  Echo/Snare attacks still unlock by rank. No random paid boxes (Roblox rules).

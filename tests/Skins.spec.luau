@@ -70,10 +70,8 @@ return function(t)
 	t.test("abilities_buy_equip_and_survive_a_save", function()
 		local d = PlayerDataCore.default()
 		d.bananas = 10000
-		local ok, why = Shop.buy(d, "ab_dash") -- needs level 2
-		Expect.truthy(not ok and why and why:find("level"), "locked")
-		d.xp = 1e6
-		Expect.truthy(Shop.buy(d, "ab_dash"), "bought")
+		-- Kai, 2026-12-20 ("sort of pay to win"): abilities need bananas only, no rank level
+		Expect.truthy(Shop.buy(d, "ab_dash"), "bought at level 1")
 		Expect.truthy(Shop.equip(d, "ab_dash"), "equipped")
 		Expect.eq(d.equipped.ability, "ab_dash")
 		local back = PlayerDataCore.sanitize(d)
