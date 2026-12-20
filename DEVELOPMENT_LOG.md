@@ -503,3 +503,6 @@ Verification: Unit-tested (Lune) 316 passed, lint clean, builds. Not tested — 
 - Kai: "do just graba". "grilla.io" was declined first (still one letter from GILLA). The title screen now says GRABA.
 - The save store name (SimianPlayers_v1) and the code name stay, so nobody's progress is lost.
 - Set the place name to "Graba" in Roblox when publishing (Game Settings / Creator Hub).
+
+### 2026-12-20: Owner decision: cheaper banana packs
+- Kai: "make bannas cost less robucks". Prices about halved: 1000 for 49 R$, 3000 for 129, 7500 for 249, 20000 for 499.

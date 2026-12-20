@@ -6,10 +6,10 @@
 export type Pack = { id: string, name: string, bananas: number, robux: number, productId: number }
 
 local packs: { Pack } = {
-	{ id = "pack_small", name = "Banana Bunch", bananas = 1000, robux = 99, productId = 0 },
-	{ id = "pack_medium", name = "Banana Crate", bananas = 3000, robux = 249, productId = 0 },
-	{ id = "pack_large", name = "Banana Truck", bananas = 7500, robux = 499, productId = 0 },
-	{ id = "pack_huge", name = "Banana Mountain", bananas = 20000, robux = 999, productId = 0 },
+	{ id = "pack_small", name = "Banana Bunch", bananas = 1000, robux = 49, productId = 0 },
+	{ id = "pack_medium", name = "Banana Crate", bananas = 3000, robux = 129, productId = 0 },
+	{ id = "pack_large", name = "Banana Truck", bananas = 7500, robux = 249, productId = 0 },
+	{ id = "pack_huge", name = "Banana Mountain", bananas = 20000, robux = 499, productId = 0 },
 }
 
 local byProductId: { [number]: Pack } = {}
