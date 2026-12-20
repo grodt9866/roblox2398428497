@@ -28,7 +28,7 @@ export type Look = { hide: { number }?, bone: { number }?, glow: { number }?, we
 local HIP = Vector3.new(0, 2.6, 1.8) * SCALE
 local SHOULDER = Vector3.new(2.1, 5.3, -0.7) * SCALE
 local HIP_JOINT = Vector3.new(1.1, 2.6, 2.0) * SCALE
-local HEAD = Vector3.new(0, 5.6, -2.0) * SCALE
+local HEAD = Vector3.new(0, 5.05, -2.15) * SCALE -- sunk low between the shoulders (Kai's cover image)
 
 -- kind: "body" (rigid with the upper body), "hips" (rigid with the pelvis), "arm"/"leg" (swing about `joint`),
 -- "horn" (the head: posed with the head aim), "jaw" (the chin and lower teeth: drop open in a chase)
@@ -93,14 +93,18 @@ function ListenerModel.build(at: Vector3, look: Look?, parent: Instance?): Rig
 	add(part(m, "Belly", B, Vector3.new(2.8, 2.4, 2.8), hideDark), CFrame.new(0, 3.4, 1.1), "body")
 	add(part(m, "Pelvis", B, Vector3.new(2.6, 2.2, 2.4), hide), CFrame.new(0, 2.7, 2.0), "hips")
 	for _, side in { -1, 1 } do
-		add(part(m, "Deltoid", B, Vector3.one * 2.1, hide), CFrame.new(side * 2.0, 5.4, -0.6), "body")
-		add(part(m, "Trap", B, Vector3.new(1.6, 1.2, 2.0), hide), CFrame.new(side * 1.0, 6.4, -0.3), "body")
+		add(part(m, "Deltoid", B, Vector3.one * 2.4, hide), CFrame.new(side * 2.1, 5.6, -0.6), "body")
+		add(part(m, "Trap", B, Vector3.new(1.9, 1.5, 2.2), hide), CFrame.new(side * 1.1, 6.5, -0.4), "body")
 	end
 
 	-- the head: small, dark skull; pale bone face; deep sockets with glowing white eyes; a huge grin
 	add(part(m, "Skull", B, Vector3.new(1.9, 1.7, 1.9), hide), CFrame.new(0, 0.25, 0.2), "horn")
 	add(part(m, "Brow", K, Vector3.new(1.8, 0.4, 0.6), hideDark), CFrame.new(0, 0.5, -0.62) * CFrame.Angles(-0.15, 0, 0), "horn")
-	add(part(m, "Face", B, Vector3.new(1.85, 1.6, 0.9), bone), CFrame.new(0, -0.15, -0.72), "horn")
+	add(part(m, "Face", B, Vector3.new(1.95, 1.7, 0.9), bone), CFrame.new(0, -0.2, -0.72), "horn")
+	-- pale cheeks the grin stretches up into
+	for _, side in { -1, 1 } do
+		add(part(m, "Cheek", B, Vector3.new(0.7, 0.8, 0.6), bone), CFrame.new(side * 0.78, -0.45, -0.88), "horn")
+	end
 	local eyes: { BasePart } = {}
 	for _, side in { -1, 1 } do
 		add(part(m, "Socket", B, Vector3.new(0.55, 0.45, 0.4), HOLLOW), CFrame.new(side * 0.4, 0.17, -1.06), "horn")
@@ -113,35 +117,40 @@ function ListenerModel.build(at: Vector3, look: Look?, parent: Instance?): Rig
 	end
 	add(part(m, "Nose", B, Vector3.new(0.5, 0.28, 0.3), boneDark), CFrame.new(0, -0.07, -1.16), "horn")
 	-- the grin: far too wide, corners pulled up, rows of big flat teeth
-	add(part(m, "Mouth", K, Vector3.new(1.55, 0.5, 0.3), HOLLOW), CFrame.new(0, -0.58, -1.08), "horn")
+	add(part(m, "Mouth", K, Vector3.new(1.8, 0.55, 0.3), HOLLOW), CFrame.new(0, -0.6, -1.1), "horn")
 	for _, side in { -1, 1 } do
 		add(part(m, "GrinCorner", K, Vector3.new(0.45, 0.35, 0.3), HOLLOW), CFrame.new(side * 0.85, -0.42, -0.95) * CFrame.Angles(0, -side * 0.5, side * 0.6), "horn")
 	end
-	for k = -4, 4 do
-		local u = k / 4
-		local x = u * 0.68
+	for k = -5, 5 do
+		local u = k / 5
+		local x = u * 0.8
 		local z = -1.22 + 0.3 * u * u
 		local up = part(m, "Tooth", K, Vector3.new(0.15, 0.27, 0.1), TOOTH)
 		add(up, CFrame.new(x, -0.45 + 0.12 * u * u, z) * CFrame.Angles(0, -u * 0.6, 0), "horn")
 		local low = part(m, "Tooth", K, Vector3.new(0.15, 0.25, 0.1), TOOTH)
 		add(low, CFrame.new(x, -0.72 + 0.12 * u * u, z + 0.02) * CFrame.Angles(0, -u * 0.6, 0), "jaw")
 	end
-	add(part(m, "Chin", B, Vector3.new(1.45, 0.55, 0.75), bone), CFrame.new(0, -0.92, -0.9), "jaw")
+	add(part(m, "Chin", B, Vector3.new(1.85, 0.6, 0.8), bone), CFrame.new(0, -0.95, -0.9), "jaw")
 
 	-- enormous long arms down to huge hands with long fingers splayed on the floor
 	for _, side in { -1, 1 } do
 		local j = Vector3.new(side * SHOULDER.X, SHOULDER.Y, SHOULDER.Z)
 		add(part(m, "UpperArm", C, Vector3.new(2.9, 1.35, 1.35), hide), CFrame.new(0, -1.45, 0) * SIDEWAYS, "arm", side, j)
 		add(part(m, "Elbow", B, Vector3.one * 1.3, hide), CFrame.new(0, -2.9, 0), "arm", side, j)
-		add(part(m, "Forearm", C, Vector3.new(2.2, 1.2, 1.2), hide), CFrame.new(0, -4.0, -0.05) * SIDEWAYS, "arm", side, j)
-		add(part(m, "Hand", K, Vector3.new(1.5, 0.6, 1.4), hideDark), CFrame.new(0, -5.05, -0.25), "arm", side, j)
+		-- forearms thicker than the upper arms, like the cover image
+		add(part(m, "Forearm", C, Vector3.new(2.3, 1.55, 1.55), hide), CFrame.new(0, -4.0, -0.05) * SIDEWAYS, "arm", side, j)
+		add(part(m, "Wrist", B, Vector3.one * 1.35, hide), CFrame.new(0, -4.8, -0.15), "arm", side, j)
+		add(part(m, "Hand", K, Vector3.new(2.0, 0.65, 1.8), hideDark), CFrame.new(0, -5.05, -0.3), "arm", side, j)
+		-- four long fingers fanned out on the floor
 		for f = -1.5, 1.5 do
-			local finger = part(m, "Finger", C, Vector3.new(1.5, 0.32, 0.32), hideDark)
-			add(finger, CFrame.new(f * 0.36, -5.2, -1.4) * CFrame.Angles(math.rad(-15), 0, 0) * FORWARD, "arm", side, j)
-			add(part(m, "Knuckle", B, Vector3.one * 0.38, hide), CFrame.new(f * 0.36, -5.0, -0.9), "arm", side, j)
+			local fan = f * 0.16
+			local finger = part(m, "Finger", C, Vector3.new(2.0, 0.36, 0.36), hideDark)
+			add(finger, CFrame.new(f * 0.46, -5.2, -1.65) * CFrame.Angles(0, -fan, 0) * CFrame.Angles(math.rad(-12), 0, 0) * FORWARD, "arm", side, j)
+			add(part(m, "Knuckle", B, Vector3.one * 0.44, hide), CFrame.new(f * 0.46, -4.98, -1.0), "arm", side, j)
+			add(part(m, "Fingertip", B, Vector3.one * 0.38, hideDark), CFrame.new(f * 0.46 + math.sin(fan), -5.38, -1.65 - math.cos(fan)), "arm", side, j)
 		end
-		local thumb = part(m, "Thumb", C, Vector3.new(1.0, 0.34, 0.34), hideDark)
-		add(thumb, CFrame.new(-side * 0.85, -5.2, -0.6) * CFrame.Angles(0, side * 0.7, 0) * FORWARD, "arm", side, j)
+		local thumb = part(m, "Thumb", C, Vector3.new(1.3, 0.38, 0.38), hideDark)
+		add(thumb, CFrame.new(-side * 1.05, -5.2, -0.7) * CFrame.Angles(0, side * 0.7, 0) * FORWARD, "arm", side, j)
 	end
 	-- weapons (Config/MonsterGear) show on the monster
 	for _, side in { -1, 1 } do
@@ -265,7 +274,7 @@ function ListenerModel.pose(rig: Rig, at: Vector3, facing: Vector3, lookAt: Vect
 			local swing = if chase
 				then 1.3 - rear + math.sin(t * 16 + p.side) * 0.5
 				else stride * p.side * 0.45
-			cf = upper * CFrame.new(p.joint) * CFrame.Angles(swing, 0, p.side * 0.22) * p.base -- arms splayed wide
+			cf = upper * CFrame.new(p.joint) * CFrame.Angles(swing, 0, p.side * 0.3) * p.base -- arms splayed wide
 		elseif p.kind == "leg" then
 			local swing = -stride * p.side * (if chase then 0.7 else 0.35)
 			cf = hips * CFrame.new(p.joint) * CFrame.Angles(swing, 0, 0) * p.base

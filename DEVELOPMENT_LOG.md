@@ -531,3 +531,6 @@ Verification: Unit-tested (Lune) 316 passed, lint clean, builds. Not tested — 
   gulp/hooks keep their own finishers). Gore option A kept (stuffing and black goo, no blood).
 - Pending: "make the monster look like the cover image": no cover image found; asked Kai to send it.
 - Verification: Lint/typecheck clean · Unit-tested (Lune) 316 passed · builds. Not tested in Studio.
+- Monster matched closer to Kai's cover image (same grinning charcoal ape): head sunk lower between bigger
+  shoulders, thicker forearms, much bigger hands with four long fanned fingers and a thumb, wider grin (11 teeth a row),
+  pale cheeks and a bigger jaw, arms splayed wider. Lint clean, 316 tests pass; not seen in Studio.
